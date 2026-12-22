@@ -8,16 +8,16 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, code map, grill decisions, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta `oc-plan-reviewer` (clean), Task #1, Task #2.
-- Next: Task #3.
-- Step: `/oc-build` — Tasks #1 and #2 done; ready for Task #3.
+- Done: framing, code map, grill decisions, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta `oc-plan-reviewer` (clean), Task #1, Task #2, Task #3.
+- Next: sync `specs/init-and-modes/spec.md`, final whole-change review (§ 3), and `/oc-ship`.
+- Step: `/oc-build` — all tasks done; ready for spec sync and final whole-change review.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Use wildcard feature probing and wire-contract plan v4 errors | done | `src/engines/rulesync/rulesync-paths.ts`, `src/engines/rulesync/rulesync-paths.test.ts` | — | `npx vp test run --project core src/engines/rulesync/rulesync-paths.test.ts` | faster · high |
 | 2 | Unify shared-config feature and excluded-basename sets in core | done | `src/core/generated-clean.ts`, `src/core/generated.test.ts`, `src/engines/rulesync/rulesync-shared.ts`, `src/engines/rulesync/rulesync-shared.test.ts` | — | `npx vp test run --project core src/core/generated.test.ts src/engines/rulesync/rulesync-shared.test.ts` | faster · medium |
-| 3 | Unify global `rulesync.jsonc` builder and managed config keys | pending | `src/engines/rulesync/rulesync-config.ts`, `src/engines/rulesync/rulesync-config.test.ts`, `src/features/rulesync/rulesync-reconcile-global.ts`, `src/features/rulesync/rulesync-reconcile-global.test.ts`, `src/features/rulesync/rulesync-uninstall.ts`, `src/features/uninstall/uninstall-reverse.test.ts` | — | `npx vp test run --project core src/engines/rulesync/rulesync-config.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts src/features/uninstall/uninstall-reverse.test.ts` | faster · high |
+| 3 | Unify global `rulesync.jsonc` builder and managed config keys | done | `src/engines/rulesync/rulesync-config.ts`, `src/engines/rulesync/rulesync-config.test.ts`, `src/features/rulesync/rulesync-reconcile-global.ts`, `src/features/rulesync/rulesync-reconcile-global.test.ts`, `src/features/rulesync/rulesync-uninstall.ts`, `src/features/uninstall/uninstall-reverse.test.ts` | — | `npx vp test run --project core src/engines/rulesync/rulesync-config.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts src/features/uninstall/uninstall-reverse.test.ts` | faster · high |
 
 ### #1 Use wildcard feature probing and wire-contract plan v4 errors
 - **Scenarios**: `Runtime path derivation and generic shared JSON merging` (wildcard probing), `Rulesync JSON plan v4 wire-contract refusal`.
