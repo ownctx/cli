@@ -1,6 +1,6 @@
 ---
 type: refactor
-status: open
+status: approved
 summary: Decouple Rulesync probing via wildcard features, surface plan v4 wire-contract errors, and unify shared-config and global config definitions.
 paths: [src/core/generated-clean.ts, src/engines/rulesync/, src/features/rulesync/, specs/init-and-modes/]
 topics: [rulesync, init-and-modes, global-config, shared-config, plan-v4]
