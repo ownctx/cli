@@ -12,13 +12,7 @@
       "dictionaries": ["python"]
     },
     {
-      "filename": [
-        "README.md",
-        "CONTRIBUTING.md",
-        "SECURITY.md",
-        "ARCHITECTURE.md",
-        "docs/**/*.md"
-      ],
+      "filename": ["README.md", "CONTRIBUTING.md", "ARCHITECTURE.md", "docs/**/*.md"],
       "flagWords": ["simply", "easily", "seamless", "seamlessly", "powerful"]
     }
   ],

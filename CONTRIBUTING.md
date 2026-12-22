@@ -59,8 +59,8 @@ Every request, task, or question names its target with one of two labels.
   `dependencies`), `schemas/`, `docs/templates/` (runtime authoring guides served by `ownctx docs`, including
   [docs/templates/manifest.md](docs/templates/manifest.md)), and `CHANGELOG.md`, plus the context rendered into a host
   project (`.ownctx/`, `.rulesync/` in mode `rulesync`, or harness files in mode `native`).
-- **[repository]**: this workshop — repository-only prose docs (`docs/*.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`,
-  `SECURITY.md`), brand and demo assets (`brand/`, `assets/`), the `oc` context (`.rulesync/`, `rulesync.jsonc`,
+- **[repository]**: this workshop — repository-only prose docs (`docs/*.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`),
+  brand and demo assets (`brand/`, `assets/`), the `oc` context (`.rulesync/`, `rulesync.jsonc`,
   `.ownctx/`, `AGENTS.md`, and `.agents/`), tooling (`scripts/`, `test/`, `config/`, `vite.config.ts`, `.github/`), and
   records (`changes/` and `specs/`).
 
