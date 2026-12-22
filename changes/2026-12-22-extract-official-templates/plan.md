@@ -1,6 +1,6 @@
 # extract-official-templates — plan
 
-Status: confirmed 2026-12-22 · Lane: change
+Status: in progress · Lane: change
 Base: `main` @ bbce691 · Branch: `refactor/extract-official-templates`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
@@ -8,10 +8,10 @@ Language: French
 ## Resume
 
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: none.
-- Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + description noted for UI due to `GH_TOKEN` 403), Task #4 (`ownctx/cli` record/rules/docs migrated, `gate-changed` green), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green), Task #7 (`ownctx/.github` pushed @ `d72a55d` + `ownctx.code-workspace` updated).
-- Next: Task #2 (verify ruleset `30236237` fix and merge `ownctx/catalog#1`), Task #3 (`ownctx/catalog` PR 2 removing `official/` and `MAINTAINERS.md`), Task #8 (remove `MAINTAINERS.md` in `ownctx/cli` and `ownctx/templates`), and Task #6 (VHS demos).
-- Step: ready for `/oc-build`.
+- Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + `require_code_owner_review` noted for UI due to `GH_TOKEN` 403), Task #4 (`ownctx/cli` record/rules/docs migrated, `gate-changed` green), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green), Task #7 (`ownctx/.github` pushed @ `d72a55d` + `ownctx.code-workspace` updated).
+- In progress: Task #2 (`ownctx/catalog#1` open with CI green, waiting on GitHub UI ruleset `30236237` `"tittle"` → `"title"` fix and merge), Task #8 (`ownctx/cli` `MAINTAINERS.md` removed and committed with `gate-changed` green; `ownctx/templates#1` open, waiting on merge and switching `../templates` back to `main`).
+- Next: finish Task #2 & Task #8 after merges, Task #3 (`ownctx/catalog` PR 2 removing `official/` and `MAINTAINERS.md`), Task #6 (VHS demos), final whole-change review (§ 3), and `/oc-ship`.
+- Step: paused on GitHub UI actions (ruleset fixes + PR merges for `ownctx/catalog#1` and `ownctx/templates#1`).
 
 ## Tasks
 
@@ -24,7 +24,7 @@ Language: French
 | 5 | Migrate `ownctx/cli` tests to separate `catalog` + `templates` repos | done | `src/commands/templates.test.ts`, `src/core/schemas/record-schema.test.ts`, `src/features/catalogs/catalogs.test.ts`, `src/features/preview/preview.test.ts`, `src/features/templates/templates-{choice,list,pin,policy,resolve,source,trust}.test.ts`, `test/e2e/preview.test.ts` | — | targeted `vp test run` (`core`, `commands`, `e2e`) + `git grep` zero `catalog/official` | faster · high |
 | 6 | Make VHS demo tapes multi-repo, hermetic, and regenerate demos | pending | `assets/tapes/{setup.mjs,hero.tape,upgrade.tape}`, `assets/{demo-hero.gif,demo-upgrade.webp}` | `#1`, `#3`, `#8` | `vp run pack && VHS_NO_SANDBOX=1 mise x vhs@2.0.1 -- vhs` (both tapes) + size & env-leak audit | faster · high |
 | 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | done | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
-| 8 | Remove redundant `MAINTAINERS.md` and references in `ownctx/cli` and `ownctx/templates` | pending | `MAINTAINERS.md` (delete), `README.md`, `../templates/MAINTAINERS.md` (delete), `../templates/{README.md,.github/CODEOWNERS}` | `#1`, `#4` | `test ! -e MAINTAINERS.md && test ! -e ../templates/MAINTAINERS.md && npm run gate:changed -- markdownlint spellcheck docs:check` + `git grep -ni "maintainers\.md"` | faster · medium |
+| 8 | Remove redundant `MAINTAINERS.md` and references in `ownctx/cli` and `ownctx/templates` | in progress | `MAINTAINERS.md` (delete), `README.md`, `../templates/MAINTAINERS.md` (delete), `../templates/{README.md,.github/CODEOWNERS}` | `#1`, `#4` | `test ! -e MAINTAINERS.md && test ! -e ../templates/MAINTAINERS.md && npm run gate:changed -- markdownlint spellcheck docs:check` + `git grep -ni "maintainers\.md"` | faster · medium |
 
 ### #1 Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main`
 

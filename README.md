@@ -194,6 +194,5 @@ Thanks to [rulesync](https://github.com/dyoshikawa/rulesync) by [dyoshikawa](htt
 
 - **Questions and ideas**: [GitHub Discussions](https://github.com/ownctx/cli/discussions)
 - **Contributing**: [Contributing guide](https://github.com/ownctx/cli/blob/main/CONTRIBUTING.md)
-- **Maintainers**: [MAINTAINERS.md](https://github.com/ownctx/cli/blob/main/MAINTAINERS.md)
 - **Security**: report vulnerabilities privately via the [security policy](https://github.com/ownctx/cli/blob/main/SECURITY.md)
 - **License**: [MIT License](https://github.com/ownctx/cli/blob/main/LICENSE)
