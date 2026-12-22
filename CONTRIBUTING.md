@@ -38,9 +38,13 @@ definitions and `.rulesync/rules/tests.md` for test placement and Vitest project
 `release-please` maintains a release pull request on `main` using Conventional Commits (`fix` bumps patch, `feat`
 bumps minor, and `!` or `BREAKING CHANGE:` bumps major; `docs`, `chore`, `refactor`, and `test` do not open a release).
 A template written for `1.0` works across `1.x` (`>=1.0.0 <2.0.0`). Merging the release PR tags the release and runs
-`.github/workflows/release.yml`, which executes `npm run gate`, packs the tarball, and publishes `ownctx` on npm via
-trusted publishing.
+`.github/workflows/release.yml`, which executes `npm run gate`, packs the tarball, and stages `ownctx` on npm via
+`npm stage publish` with trusted publishing and provenance.
 
+- **Approving a staged release**: After the `publish` job finishes, a maintainer checks the queued version with
+  `npm stage list ownctx` and approves it with 2FA (`npm stage approve <stage-id>` or the Staged Packages tab on
+  npmjs.com). npm trusted publishing is limited to `npm stage publish` so CI alone cannot publish without maintainer
+  2FA.
 - **Dependency PRs**: Dependabot titles PRs `chore(deps): ...` or `chore(ci): ...` so updates ship with the next
   release. If a bundled library in `dist/` needs an immediate security release, retitle its PR `fix(deps): ...` before
   merging.
