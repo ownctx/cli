@@ -78,7 +78,7 @@ npx ownctx uninstall --all --dry-run
 **What it touches on disk**:
 
 - Deletes unmodified template-owned files, removes template-added keys from shared JSON/JSONC files, and updates `.ownctx/` metadata (removing `.ownctx/` when empty).
-- Preserves locally modified files by default (staging them safely under `--yes` unless you pass `--discard-edits`) and preserves fenced user content.
+- Preserves locally modified files by default (staging them safely under `--yes` unless you pass `--discard-edits`) and strips Rulesync-managed fenced blocks while preserving unmanaged user content outside them.
 
 See [Upgrade, uninstall, and detach](upgrade.md#uninstall-templates) and the [CLI reference](reference.md#ownctx-uninstall).
 
@@ -93,8 +93,11 @@ npx ownctx detach spec-driven --yes
 ```
 
 ```text
-Detached spec-driven (project scope).
-Removed .ownctx/ tracking metadata; all rendered files were kept intact.
+Preview (2 delete):
+  - delete .ownctx/bases/spec-driven.json
+  - delete .ownctx/record.json
+Detached spec-driven. Rendered context files were kept.
+Detached.
 ```
 
 **What it touches on disk**:
@@ -115,13 +118,13 @@ npx ownctx status
 ```
 
 ```text
-Scope: project (/path/to/repo)
-Installed templates:
-  spec-driven@1.2.0 (committed, rulesync, modules: specs, worktree)
-  template-author@1.0.0 (gitignored, rulesync)
-Local agents (rulesync.local.jsonc): claudecode, cursor
-Conflicts: none
-Integrity: all baselines match
+Target: /path/to/repo (project scope)
+Installed templates (2):
+  - spec-driven [committed] · git:gh:ownctx/templates/rulesync/spec-driven#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=specs, worktree · base=ok
+  - template-author [gitignored] · git:gh:ownctx/templates/rulesync/template-author#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=none · base=ok
+Local harnesses (rulesync.local.jsonc): claudecode, cursor
+Rulesync: <version> (repo)
+Integrity: ok
 ```
 
 **What it touches on disk**:
@@ -199,8 +202,12 @@ npx ownctx local claudecode cursor --yes
 ```
 
 ```text
-Updated rulesync.local.jsonc (targets: claudecode, cursor).
-Generated local agent files via rulesync; committed team files unchanged.
+Preview (1 update):
+  ~ update rulesync.local.jsonc
+Then runs:
+  rulesync generate
+Configured local harnesses: claudecode, cursor.
+Done.
 ```
 
 **What it touches on disk**:
@@ -221,8 +228,13 @@ npx ownctx persist committed spec-driven --yes
 ```
 
 ```text
-Moved spec-driven from gitignored to committed persistence.
-Updated .ownctx/record.json and removed private git exclude entries.
+Preview (1 create, 1 delete):
+  + create .ownctx/record.json
+  - delete .ownctx/record.local.json
+
+Next (run manually — ownctx never executes destructive Git commands):
+  git add -- .ownctx/record.json rulesync.jsonc .ownctx/bases/spec-driven.json .rulesync/rules/oc-core.md
+Moved spec-driven to committed.
 ```
 
 **What it touches on disk**:
@@ -243,8 +255,13 @@ npx ownctx reconfigure spec-driven
 ```
 
 ```text
-Reconfiguring spec-driven (current answers shown as defaults)...
-Updated 3 files via 3-way merge; local edits preserved.
+Preview (3 update):
+  ~ update .ownctx/bases/spec-driven.json
+  ~ update .ownctx/record.json
+  ~ update .rulesync/rules/oc-core.md
+Then runs:
+  rulesync generate
+Done.
 ```
 
 **What it touches on disk**:

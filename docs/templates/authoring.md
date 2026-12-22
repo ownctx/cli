@@ -73,7 +73,7 @@ JSON/JSONC files entry by entry while preserving user keys and comments
 ## Format-agnostic modules
 
 Modules are optional bundles of files, shared JSON/JSONC entries, and variables that users turn on at `install` or
-later with `npx ownctx module add <module>` and `npx ownctx module remove <module>` ([Optional modules](../modules.md)).
+later with `npx ownctx module add <module>` and `npx ownctx module remove <module>` ([Optional modules](https://github.com/ownctx/cli/blob/main/docs/modules.md)).
 
 Modules work identically across `rulesync` and native tool formats and accept any file path: skills, rules,
 subagents, commands, checks, workflows, TOML/YAML configs, or shared JSON/JSONC configuration files (such as

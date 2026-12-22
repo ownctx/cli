@@ -31,13 +31,13 @@ npx ownctx status --scope user --json
 ```
 
 ```text
-Scope: project (/path/to/repo)
-Installed templates:
-  spec-driven@1.2.0 (committed, rulesync, modules: specs, worktree)
-  template-author@1.0.0 (gitignored, rulesync)
-Local agents (rulesync.local.jsonc): claudecode, cursor
-Conflicts: none
-Integrity: all baselines match
+Target: /path/to/repo (project scope)
+Installed templates (2):
+  - spec-driven [committed] · git:gh:ownctx/templates/rulesync/spec-driven#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=specs, worktree · base=ok
+  - template-author [gitignored] · git:gh:ownctx/templates/rulesync/template-author#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=none · base=ok
+Local harnesses (rulesync.local.jsonc): claudecode, cursor
+Rulesync: <version> (repo)
+Integrity: ok
 ```
 
 `status` checks every committed and gitignored template, local `rulesync.local.jsonc` agents, pending
@@ -136,8 +136,13 @@ npx ownctx persist committed spec-driven --yes
 ```
 
 ```text
-Moved spec-driven from gitignored to committed persistence.
-Updated .ownctx/record.json and removed private git exclude entries.
+Preview (1 create, 1 delete):
+  + create .ownctx/record.json
+  - delete .ownctx/record.local.json
+
+Next (run manually — ownctx never executes destructive Git commands):
+  git add -- .ownctx/record.json rulesync.jsonc .ownctx/bases/spec-driven.json .rulesync/rules/oc-core.md
+Moved spec-driven to committed.
 ```
 
 You can also move templates back to personal storage with `npx ownctx persist gitignored --all --yes`. `persist` moves

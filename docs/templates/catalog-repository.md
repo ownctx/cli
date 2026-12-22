@@ -3,7 +3,7 @@
 A catalog is a Git repository that lists templates for `npx ownctx templates` and interactive `ownctx install`. Picking
 a catalog entry pins its underlying template source directly in `.ownctx/record.json` (or `.ownctx/record.local.json`),
 so later commands never read the catalog. The built-in catalog (`gh:ownctx/catalog`) and organization
-catalogs ([Teams and organizations](../teams.md#declare-organization-catalogs)) share this layout.
+catalogs ([Teams and organizations](https://github.com/ownctx/cli/blob/main/docs/teams.md#declare-organization-catalogs)) share this layout.
 
 ## Repository layout
 
@@ -55,7 +55,7 @@ Point `"$schema"` at `schemas/catalog.json` or `schemas/catalog-entry.json` from
 schema directly from the CLI with `npx ownctx docs schema catalog` and `npx ownctx docs schema catalog-entry`. For
 command usage and flags, see
 [CLI commands (`templates`)](https://github.com/ownctx/cli/blob/main/docs/commands.md#templates) (or run
-`npx ownctx templates --help`) and [CLI reference](../reference.md#the-catalog-files).
+`npx ownctx templates --help`) and [CLI reference](https://github.com/ownctx/cli/blob/main/docs/reference.md#the-catalog-files).
 
 Invalid catalog files appear as skipped with their reason while valid entries stay listed.
 

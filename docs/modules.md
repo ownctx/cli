@@ -17,9 +17,12 @@ npx ownctx module list --template spec-driven --json
 ```
 
 ```text
-spec-driven (committed, rulesync):
-  active:    specs, worktree
-  available: ci, decisions, hooks
+spec-driven [committed]:
+  - hooks [off] — silent after-edit formatter and linter safe-fix hook
+  - ci [off] — a pipeline when the project has none; advice when it has one
+  - specs [on] — living specs per capability, synced before review and verified against code
+  - decisions [off] — one-paragraph records of costly, invisible decisions
+  - worktree [on] — isolated Git worktrees for parallel changes across harnesses
 ```
 
 ## Add a module

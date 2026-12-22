@@ -57,8 +57,12 @@ npx ownctx local claudecode cursor --yes
 ```
 
 ```text
-Updated rulesync.local.jsonc (targets: claudecode, cursor).
-Generated local agent files via rulesync; committed team files unchanged.
+Preview (1 update):
+  ~ update rulesync.local.jsonc
+Then runs:
+  rulesync generate
+Configured local harnesses: claudecode, cursor.
+Done.
 ```
 
 `ownctx local` updates only `rulesync.local.jsonc` and `$GIT_COMMON_DIR/info/exclude`, cleans up unmodified generated
