@@ -1,6 +1,6 @@
 ---
 type: feat
-status: open
+status: approved
 summary: Rebalance documentation across ownctx repositories with a dedicated command guide, centralized org security policy, and exposed catalog-entry CLI schema.
 paths: [src/features/docs, src/commands, docs, .rulesync/rules/docs.md, specs]
 topics: [templates-and-catalogs, user-configuration, docs, catalog, templates, security]
