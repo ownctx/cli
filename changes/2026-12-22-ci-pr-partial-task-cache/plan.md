@@ -7,15 +7,15 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Opened branch `ci/pr-partial-task-cache`, resolved facts & research, completed grill, wrote `spec.md` and `plan.md`, passed `oc-plan-reviewer` Pass 1 (clean), confirmed plan & `commit, push, PR` approvals; completed Task #1 (`scripts/gate.ts` `GITHUB_OUTPUT` counters + tests, `gate:changed` green).
-- Next: Task #2 — Save partial Vite Task cache on PR gate failures and skip no-op saves in CI.
+- Done: Opened branch `ci/pr-partial-task-cache`, resolved facts & research, completed grill, wrote `spec.md` and `plan.md`, passed `oc-plan-reviewer` Pass 1 (clean), confirmed plan & `commit, push, PR` approvals; completed Task #1 (`f3b8eb6`, `scripts/gate.ts` + `test/gate.test.ts`) and Task #2 (`.github/workflows/ci.yml`, `zizmor` clean, `gate:changed` green).
+- Next: Final whole-change review (§ 3) and /oc-ship.
 - Step: build.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions | done | `scripts/gate.ts`, `test/gate.test.ts` | — | `npx vp test run --project core test/gate.test.ts` | faster · high |
-| 2 | Save partial Vite Task cache on PR gate failures and skip no-op saves in CI | pending | `.github/workflows/ci.yml` | 1 | `mise x zizmor@1.33.1 -- zizmor --persona regular .github/workflows/` and read of `.github/workflows/ci.yml` | faster · medium |
+| 2 | Save partial Vite Task cache on PR gate failures and skip no-op saves in CI | done | `.github/workflows/ci.yml` | 1 | `mise x zizmor@1.33.1 -- zizmor --persona regular .github/workflows/` and read of `.github/workflows/ci.yml` | faster · medium |
 
 ### #1 Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions
 - **Scenarios**: Append counters on a failing gate run under GitHub Actions; Append counters on a passing gate run under GitHub Actions; Skip `GITHUB_OUTPUT` outside GitHub Actions or when unset
