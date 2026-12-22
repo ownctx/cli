@@ -2,8 +2,9 @@
 
 Every `ownctx` template shares the same folder structure, manifest model, format-agnostic modules, variable system,
 Liquid rendering, and 3-way upgrade behavior. For format-specific file rules, see [Template formats](formats.md); for
-every schema field, see [Manifest reference](manifest.md); to read any guide or schema from the CLI, run
-`npx ownctx docs` or `npx ownctx docs schema`.
+every schema field, see [Manifest reference](manifest.md); for CLI command examples and disk impact, see
+[CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md) (or run `npx ownctx <command> --help`); to
+read any guide or schema from the CLI, run `npx ownctx docs` or `npx ownctx docs schema`.
 
 ## Folder layout
 
@@ -19,7 +20,7 @@ my-template/
 └── setup/          # optional per-module setup prompts declared by modules.<name>.setup
 ```
 
-- `files/` renders under `.rulesync/` for `rulesync` templates or at the output root for native harness templates.
+- `files/` renders under `.rulesync/` for `rulesync` templates or at the output root for native tool templates.
 - `partials/` and `layouts/` are never rendered on their own.
 - `scope` (`"project"`, `"user"`, or `"both"`, defaulting to `"project"`) controls where the template installs:
   installing a `project` template with `--scope user` (or `-u`) or a `user` template in a project refuses unless
@@ -47,14 +48,16 @@ missing and warns without blocking if an installed Rulesync copy falls outside i
 
 `files` in `manifest.json` is optional (defaulting to `[{ "source": "" }]`). When declared explicitly, `files` is an
 ordered list and must cover every file under `files/`. Each file under `files/` takes the first entry whose `source`
-matches it (a file path, a directory ending with `/`, or `""` for everything), so put specific entries first and
-`{ "source": "" }` last. `ownctx` refuses empty `files/` folders, unmatched files under `files/`, and entries that match
-no file.
+matches it (a file path, a directory ending with `/`, or `""` for everything). Put specific entries first and
+`{ "source": "" }` last: because matching stops at the first hit, putting `{ "source": "" }` first would catch every
+file and leave later entries unmatched. `ownctx` refuses empty `files/` folders, unmatched files under `files/`, and
+entries that match no file.
 
 Use `path` on a file or folder entry to remap its destination—for example, to avoid placing a live `CLAUDE.md` at your
 template root, relocate a folder between project and user scopes (`"path": ""` maps a subfolder straight to the output
 root), or ship mode-specific overlays under opposite `when` conditions—and `merge` on file entries to merge shared
-JSON/JSONC files entry by entry ([Template formats](formats.md#declarative-json-merging)):
+JSON/JSONC files entry by entry while preserving user keys and comments
+([Template formats](formats.md#declarative-json-merging)):
 
 ```json
 "files": [
@@ -70,9 +73,9 @@ JSON/JSONC files entry by entry ([Template formats](formats.md#declarative-json-
 ## Format-agnostic modules
 
 Modules are optional bundles of files, shared JSON/JSONC entries, and variables that users turn on at `install` or
-later with `npx ownctx module add <module>` and `npx ownctx module remove <module>` ([Optional modules](../modules.md)).
+later with `npx ownctx module add <module>` and `npx ownctx module remove <module>` ([Optional modules](https://github.com/ownctx/cli/blob/main/docs/modules.md)).
 
-Modules work identically across `rulesync` and native harness formats and accept any file path: skills, rules,
+Modules work identically across `rulesync` and native tool formats and accept any file path: skills, rules,
 subagents, commands, checks, workflows, TOML/YAML configs, or shared JSON/JSONC configuration files (such as
 `hooks.jsonc`, `models.jsonc`, `.claude/settings.json`, `.mcp.json`, `.agents/hooks.json`, or `.codex/hooks.json`).
 
@@ -191,7 +194,7 @@ Every render provides these read-only values under `ownctx` without manifest dec
 | `ownctx.rulesync.channel`      | string  | `repo` or `global` in mode `rulesync`; empty in mode `native`                                       |
 | `ownctx.generated`             | string  | `ignore` or `commit` in mode `rulesync`; empty in mode `native`                                     |
 | `ownctx.modules`               | list    | Active module IDs                                                                                   |
-| `ownctx.harnesses`             | list    | Selected harnesses, each holding `id` (canonical lowercase target or native harness ID)             |
+| `ownctx.harnesses`             | list    | Selected AI coding agents, each holding `id` (canonical lowercase target or native format ID)       |
 | `ownctx.layout.rootFile`       | string  | Root file the agent edits (`rulesync` format only)                                                  |
 | `ownctx.layout.rootPerRule`    | boolean | Whether each root rule has its own root file (`rulesync` format only)                               |
 | `ownctx.layout.rootRule`       | string  | File holding the context's core rule (`rulesync` format only)                                       |
@@ -199,7 +202,7 @@ Every render provides these read-only values under `ownctx` without manifest dec
 | `ownctx.layout.rulesFolded`    | boolean | Whether rules fold into the root file (`rulesync` format only)                                      |
 | `ownctx.layout.ruleFile`       | string  | Scoped rule path template with `<name>` placeholder; empty when rules fold (`rulesync` format only) |
 | `ownctx.layout.skillsFolder`   | string  | Directory where the agent edits skills (`rulesync` format only)                                     |
-| `ownctx.layout.hooksPath`      | string  | Hooks config file path; empty when the harness supports no hooks (`rulesync` format only)           |
+| `ownctx.layout.hooksPath`      | string  | Hooks config file path; empty when the agent supports no hooks (`rulesync` format only)             |
 | `ownctx.layout.contextEntries` | list    | Top-level files and folders owned by the rendered context (`rulesync` format only)                  |
 
 `ownctx.layout` is populated only for `rulesync`-format templates (pointing under `.rulesync/` in mode `rulesync`, and
@@ -226,8 +229,9 @@ undefined variables at render time.
 
 ## Design for `ownctx upgrade`
 
-Once teams adopt your template, they customize rendered files in Git and pull your new versions with `npx ownctx upgrade`
-([Upgrade, uninstall, and detach](../upgrade.md)). Design your releases so 3-way merges stay clean:
+Once teams adopt your template, they customize rendered files in Git and pull your new versions with
+`npx ownctx upgrade` ([CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md#upgrade), or run
+`npx ownctx upgrade --help`). Design your releases so 3-way merges stay clean:
 
 - **Follow `1.x` compatibility and semver**: set `"ownctx": ">=1.0.0 <2.0.0"` for templates targeting `ownctx` `1.0`, or
   `">=1.1.0 <2.0.0"` when using a manifest or engine feature added in `1.1`. Bump your template's patch version for
@@ -236,7 +240,9 @@ Once teams adopt your template, they customize rendered files in Git and pull yo
 - **Keep renders deterministic and idempotent**: avoid timestamps, random IDs, or non-deterministic ordering in rendered
   files. `ownctx` compares each file against `.ownctx/bases/<id>.json` and writes a file only when its content changes,
   so re-running `upgrade` with unchanged content produces zero diff.
-- **Understand how edits survive upgrades**:
+- **Understand how `.ownctx/bases/<id>.json` preserves local edits**: every `install` and `upgrade` saves the template's
+  exact rendered output in `.ownctx/bases/<id>.json`. On the next `upgrade`, `ownctx` runs a 3-way comparison between
+  that saved baseline, the team's current file on disk, and your new render:
   - Unedited files matching `.ownctx/bases/<id>.json` update cleanly.
   - Non-overlapping local edits merge in place via `git merge-file`.
   - Overlapping edits leave the team's live file untouched and stage conflicts in `.ownctx/conflicts/` (exit `1`).

@@ -22,7 +22,7 @@ export function docsCommand(topic: string | undefined, out: Output): void {
       "Template authoring docs (run `ownctx docs <topic>`):",
       ...topics.map((item) => `  ${item.id.padEnd(18)} ${item.summary}`),
       "",
-      "JSON Schemas (run `ownctx docs schema [manifest|catalog|config|managed]`):",
+      "JSON Schemas (run `ownctx docs schema [manifest|catalog|catalog-entry|config|managed]`):",
       ...schemas.map((item) => `  ${item.id.padEnd(18)} ${item.summary}`),
     ];
     out.say(lines.join("\n"));

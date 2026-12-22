@@ -1,13 +1,14 @@
 # Test and publish a template
 
 Validate your template deterministically, test its answer combinations and upgrade behavior locally, and ship it as a
-folder, an npm package, a Git repository, or a catalog entry.
+folder, an npm package, a Git repository, or a catalog entry. For full per-command examples and disk impact, see
+[CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md) (or run `npx ownctx <command> --help`).
 
 ## Validate a template with `ownctx validate`
 
 Run `ownctx validate` (default `.`) to check `manifest.json` schema and `ownctx` range, Liquid syntax, undeclared or
 unused variables, module consistency, internal path collisions, and an in-memory dry render across declared scopes,
-default harnesses, and modules without writing files or invoking Rulesync:
+default target agents, and modules without writing files or invoking Rulesync:
 
 ```sh
 npx ownctx validate ./my-template
@@ -42,7 +43,7 @@ Run `install --dry-run` inside a scratch Git repository beside your template fol
 modules, variables, and `rulesync` validation without writing files:
 
 ```sh
-# Harness-format template (standalone native, zero Rulesync):
+# Native-format template (standalone, zero Rulesync):
 npx ownctx install ../my-template --dry-run --yes --modules none
 npx ownctx install ../my-template --dry-run --yes --modules review --var testCommand="make test"
 
@@ -82,8 +83,8 @@ commands, checks, workflows, or model entries.
 
 ## Test 3-way upgrades with `upgrade --diff`
 
-Because `ownctx` pins local folder templates by their Git tree hash, keep your template in a Git repository when testing
-upgrades:
+Because `ownctx` pins local folder templates by their Git tree hash in `.ownctx/record.json` and stores the rendered
+baseline in `.ownctx/bases/<id>.json` for 3-way merges, keep your template in a Git repository when testing upgrades:
 
 1. Commit version `1.0.0` of your template in its Git repository.
 2. Render it into a scratch repository (`npx ownctx install ../my-template --yes --trust`) and commit the scratch files.
@@ -136,8 +137,8 @@ How `npx ownctx upgrade` advances depends on the source recorded in `.ownctx/rec
 - Set `"ownctx": ">=1.0.0 <2.0.0"` for templates targeting `ownctx` `1.0`.
 - Set `"ownctx": ">=1.1.0 <2.0.0"` if your template uses a manifest key or engine capability added in `1.1`.
 
-If a user's CLI version falls outside `manifest.ownctx`, `ownctx` refuses before rendering and prints the
-`npx ownctx@<version>` command that renders your template.
+If a user's CLI version falls outside `manifest.ownctx`, `ownctx` refuses before rendering and prints the upgrade and
+`npx ownctx@<version>` commands needed to render your template.
 
 ## Ship your template
 
@@ -182,7 +183,7 @@ lists every added or changed non-Markdown file (as `file` in native templates an
 Rulesync scripts, hooks, permissions, MCP servers, commands, checks, workflows, and model entries so users review what
 runs before confirming (or passing `--yes --trust`). Keep those entries minimal and clear. For threat scope and
 vulnerability reporting, see the
-[Security policy](https://github.com/ownctx/cli/blob/main/SECURITY.md).
+[Security policy](https://github.com/ownctx/.github/blob/main/SECURITY.md).
 
 ## List in a catalog
 

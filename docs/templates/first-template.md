@@ -38,7 +38,7 @@ Create `hello-template/manifest.json`:
 ```
 
 `id` names the template, `version` tracks releases in `.ownctx/record.json`, and `format` selects the `claudecode`
-native engine. For the simplest static template with no variables, `manifest.json` only needs `id`, `version`, and
+native engine. For a minimal static template with no variables, `manifest.json` only needs `id`, `version`, and
 `format`—omitting `ownctx`, `variables`, and `files` defaults `variables` to `{}` and renders every file under `files/`
 1:1. See [Manifest reference](manifest.md) for all keys.
 
@@ -88,7 +88,8 @@ Rulesync, and writes no `.ownctx/` metadata.
 ## 5. Add a variable and an optional module
 
 Update `hello-template/manifest.json` to add a `testCommand` variable and a `review` module. Place the narrower module
-entry before `{ "source": "" }` because each file matches the first entry that covers it:
+entry before `{ "source": "" }` because each file matches the first entry that covers it; putting `{ "source": "" }`
+first would catch every file under `files/` and leave the module entry below it unmatched (which validation refuses):
 
 ```json
 {
@@ -183,12 +184,15 @@ Open `CLAUDE.md`:
 ```
 
 `.ownctx/record.json` pins the local template folder and its Git tree hash, along with your chosen modules and
-variables. `.ownctx/bases/hello.json` stores the rendered baseline for future 3-way merges.
+variables. `.ownctx/bases/hello.json` stores the exact rendered baseline; on a later `ownctx upgrade`, `ownctx` compares
+that baseline against your current file and the new template render so local edits merge cleanly.
 
 ## Next steps
 
 - [Author a template](authoring.md): format-agnostic modules, combined `module` + `when`, computed variables, Liquid
   partials, and designing for `ownctx upgrade`.
-- [Template formats](formats.md): native harness formats (any lowercase harness ID) and multi-agent `rulesync` format.
+- [Template formats](formats.md): native tool formats (any lowercase agent ID) and multi-agent `rulesync` format.
 - [Test and publish a template](test-and-publish.md): validate templates, test answer matrices, preview upgrades with
   `--diff`, and ship on npm or Git.
+- [CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md): per-command examples and disk impact (or run
+  `npx ownctx <command> --help`).

@@ -1,30 +1,25 @@
 # Upgrade, uninstall, and detach
 
-Rendered context files belong to your repository or user directory: edit them directly and run them with zero
-dependency on `ownctx`. Keep `.ownctx/record.json` and `.ownctx/bases/<id>.json` committed if you want 3-way upgrades
-later, inspect state with `ownctx status`, move templates between committed and gitignored persistence with
-`ownctx persist`, drop `ownctx` metadata while keeping rendered files with `ownctx detach`, or remove installed
-templates cleanly with `ownctx uninstall`.
+Rendered context files belong to your repository or user directory: edit them directly in Git and run them with zero
+dependency on `ownctx`. Keep `.ownctx/record.json` and `.ownctx/bases/<id>.json` committed when you want edit-safe
+3-way upgrades later, drop `.ownctx/` anytime with `ownctx detach` while keeping every file, or remove a template
+cleanly with `ownctx uninstall`.
 
 ## What `.ownctx/` stores
 
-- `.ownctx/record.json` — committed record storing CLI version, optional `scope` (`"user"` when initialized
-  with `--scope user`), shared `rulesync`/`channel`/`generated` settings, and per-template `templates.<id>` entries
-  (pinned source, format, mode, harnesses, `importTarget`, modules, variables, and base SHA-256).
-- `.ownctx/record.local.json` — personal gitignored record (fenced inside `$GIT_COMMON_DIR/info/exclude`) for
-  templates installed with `--gitignored` or moved with `ownctx persist gitignored`.
-- `.ownctx/bases/<id>.json` — each template's rendered side from the last write (never your team's edits), used as its
-  3-way merge base (kept machine-independent in `--scope user` scope).
-- `.ownctx/generated.json` — machine-local paths, SHA-256 hashes, feature names, and `templates[]` ownership of
-  `rulesync --global` outputs in `--scope user` scope (keep this file unversioned in dotfiles repositories).
-- `.ownctx/setup/<id>/setup.md` — one-time setup prompt written on first `install` for `<id>` (deleted once setup
-  finishes).
-- `.ownctx/setup/<id>/<module>.md` — per-module ephemeral setup prompts written when a module declaring
-  `modules.<name>.setup` transitions from off to on (deleted once that module's setup finishes or the module is
-  removed).
-- `.ownctx/conflicts/` — temporary conflict staging area with its own `.gitignore` (`*`), created when a merge
-  overlaps or `uninstall --yes` stages locally modified template files.
-- `.ownctx/templates/` — your team's local templates (never managed or deleted by `ownctx`).
+- `.ownctx/record.json` — committed record of installed templates (pinned source, format, mode, modules, variables, and
+  baseline SHA-256) plus shared `rulesync` settings.
+- `.ownctx/record.local.json` — personal gitignored record (fenced in `$GIT_COMMON_DIR/info/exclude`) for templates
+  installed with `--gitignored` or moved with `ownctx persist gitignored`.
+- `.ownctx/bases/<id>.json` — each template's clean rendered files from your last write (never your local edits), used
+  as the 3-way merge base.
+- `.ownctx/generated.json` — machine-local ownership of `rulesync --global` outputs in `--scope user` scope (keep this
+  file unversioned in dotfiles repositories).
+- `.ownctx/setup/<id>/` — one-time template (`setup.md`) and per-module (`<module>.md`) setup prompts, deleted once
+  setup finishes.
+- `.ownctx/conflicts/` — temporary conflict staging folder (self-ignored via `.gitignore`) created when a merge
+  overlaps or `uninstall --yes` preserves locally edited files.
+- `.ownctx/templates/` — your team's local templates (never modified or deleted by `ownctx`).
 
 ## Inspect state and integrity with `ownctx status`
 
@@ -35,23 +30,29 @@ npx ownctx status
 npx ownctx status --scope user --json
 ```
 
-`status` reports every installed committed and gitignored template, its pinned source, format, mode, active modules,
-local `rulesync.local.jsonc` harnesses, pending `.ownctx/conflicts/`, active gitignored risk warnings, and integrity
-checks (verifying each `.ownctx/bases/<id>.json` SHA-256 hash, Rulesync availability, `$GIT_COMMON_DIR/info/exclude`
-block consistency, and split-mode detection). `status` exits `0` when healthy and `1` when integrity errors exist.
+```text
+Target: /path/to/repo (project scope)
+Installed templates (2):
+  - spec-driven [committed] · git:gh:ownctx/templates/rulesync/spec-driven#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=specs, worktree · base=ok
+  - template-author [gitignored] · git:gh:ownctx/templates/rulesync/template-author#main (e0f60be) · format=rulesync · mode=rulesync · harnesses=local · modules=none · base=ok
+Local harnesses (rulesync.local.jsonc): claudecode, cursor
+Rulesync: <version> (repo)
+Integrity: ok
+```
+
+`status` checks every committed and gitignored template, local `rulesync.local.jsonc` agents, pending
+`.ownctx/conflicts/`, `.ownctx/bases/<id>.json` SHA-256 integrity, Rulesync availability, and any enterprise policy
+drift. It exits `0` when healthy and `1` when integrity errors exist.
 
 ## Upgrade to a newer template version
 
-Preview upstream changes as a unified diff, then apply them across all installed templates (or name specific template
-IDs):
+Preview upstream changes as unified diffs, then apply them across all installed templates (or name specific IDs):
 
 ```sh
 npx ownctx upgrade --diff
 npx ownctx upgrade
 npx ownctx upgrade spec-driven --to latest --yes
 ```
-
-Example reconcile output:
 
 ```text
 Merges .rulesync/rules/oc-core.md: edited by the project, merged in place.
@@ -66,145 +67,131 @@ Then runs:
 
 ![Terminal demo of running ownctx upgrade with a 3-way merge summary](https://raw.githubusercontent.com/ownctx/cli/main/assets/demo-upgrade.webp)
 
-Common upgrade options:
+When multiple templates are installed, `upgrade` applies each template independently: if one template stages a conflict,
+the other templates still update cleanly and the command exits `1`.
 
-```sh
-npx ownctx upgrade --dry-run                 # preview all installed templates without writing
-npx ownctx upgrade spec-driven --to 2.0.0    # cross a template major (single template only)
-npx ownctx upgrade spec-driven --var specsFolder=specs
-npx ownctx upgrade --scope user              # upgrade user-scope templates
-npx ownctx@1.2.0 upgrade                     # run a specific CLI version
-```
-
-When 2+ templates are installed, `upgrade` executes each template atomically: if Template A succeeds and Template B
-stages a conflict or fails to fetch, Template A's files, `.ownctx/bases/<A>.json`, and record entry still update cleanly
-while Template B stages its conflicts without corrupting Template A, `--json` emits one document with per-template
-`results[]`, and the process exits `1`. Single-template flags (`--to`, `--var`) refuse with exit `2` when targeting 2+
-templates.
-
-### Version resolution by source
-
-`upgrade` moves each template independently of the CLI, using the pin recorded in `.ownctx/record.json` or
-`.ownctx/record.local.json`:
+### How versions resolve by source
 
 - **npm template**: updates to the latest version in the recorded major. If a newer major exists, `upgrade` reports it;
-  pass `--to <version>` or `--to latest` to cross majors. npm runs from the project root so your `.npmrc` applies.
+  pass `--to <version>` or `--to latest` to cross majors (single template only). npm runs from the project root so your
+  `.npmrc` applies.
 - **Git or local folder template**: a Git template moves to the head commit of its tracked ref (a pinned commit hash
-  stays put), and a local folder moves to its current files. Neither accepts `--to` (`TO_UNSUPPORTED`).
-- **Non-official templates**: if the update adds, changes, or removes non-Markdown files (or Rulesync scripts, hooks, or
-  tool configs), `upgrade` lists those changes before confirmation; under `--yes`, also pass `--trust`. If no such
-  file changed, no extra prompt appears.
-- **Range and version errors**: if the target manifest's `ownctx` range excludes the running CLI, `upgrade` exits with
-  `CLI_RANGE` and prints the required `npx ownctx@<version> upgrade` command. Unknown `--to` versions exit with
-  `UNKNOWN_VERSION`; majors with no published version exit with `NO_VERSION_IN_MAJOR`.
+  stays put), and a local folder moves to its current files.
+- **Non-official templates**: if an update adds, changes, or removes scripts, hooks, tool configs, or non-Markdown
+  files, `upgrade` previews those items before confirmation (pass `--trust` with `--yes`).
+- **CI update checks**: run `npx ownctx upgrade --dry-run --json` to inspect available updates without writing (exits
+  `0` whether or not an update exists).
 
-For CI update checks, run `npx ownctx upgrade --dry-run --json`. It writes nothing and exits `0` whether or not an
-update exists, reporting `report.template.recorded`, `target`, `latest`, and (when another CLI version is required)
-`command` (or `results[]` when upgrading multiple templates). Unreachable non-official npm packages exit `1` with
-`VERSION_LOOKUP`.
+See the [Command guide](commands.md#upgrade) and [CLI reference](reference.md#ownctx-upgrade) for all flags and exit
+codes.
 
-## How 3-way merge reconciliation works
+## How 3-way merge works
 
-`upgrade` (as well as `reconfigure`, `module add`, `module remove`, and `mode`) compares `.ownctx/bases/<id>.json`,
-your current file on disk, and the new template render:
+`.ownctx/bases/<id>.json` stores the clean files rendered by your last install or upgrade. When a new version arrives
+(or when you run `reconfigure`, `module`, or `mode`), `ownctx` compares that saved base, your current file on disk, and
+the new template render so it can preserve your local edits while applying upstream improvements:
 
-| File state                        | Behavior                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------- |
-| Unedited (matches base)           | Replaced by the new template version                                                  |
-| Edited without overlap            | Merged in place with `git merge-file`, preserving line endings                        |
-| Edited with overlap on same lines | Live file stays untouched; conflicted merge stages under `.ownctx/conflicts/`         |
-| New template path already on disk | Merged over an empty base; staged if it conflicts                                     |
-| Binary file                       | Never merged; unedited is replaced, edited stages as a conflict                       |
-| Deleted by your project           | Left deleted                                                                          |
-| Dropped by template               | Removed (with unedited generated copies) if unedited; edited copies stay under `Kept` |
-| Shared JSON / JSONC config        | Merged entry by entry (tracked entries updated/removed; user & other templates kept)  |
+| File state                        | Behavior                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| Unedited (matches base)           | Replaced by the new template version                                                   |
+| Edited without overlap            | Merged in place with `git merge-file`, preserving line endings                         |
+| Edited with overlap on same lines | Live file stays untouched; conflicted merge stages under `.ownctx/conflicts/`          |
+| New template path already on disk | Merged over an empty base; staged if it conflicts                                      |
+| Binary file                       | Never merged; unedited is replaced, edited stages as a conflict                        |
+| Deleted by your project           | Left deleted                                                                           |
+| Dropped by template               | Removed if unedited; edited copies stay under `Kept`                                   |
+| Shared JSON / JSONC config        | Merged entry by entry (tracked entries updated/removed; user and other templates kept) |
 
-- **Missing or altered `.ownctx/bases/<id>.json`**: if a template's base is missing, invalid, or fails its SHA-256 hash
-  check, `upgrade` warns and merges from an empty base so no local edit is overwritten. Pure reformatting or CRLF
-  checkout still matches the canonical hash.
-- **New or removed variables**: new variables take `--var`, then folder detection, then the manifest default (refusing
-  if required with no default). Variables removed from the template drop from the template's record entry.
-- **Mode `native` vs `rulesync`**: native harness-format templates rendered on their own harness write directly
-  without Rulesync. `rulesync` or converted templates validate with `rulesync --dry-run` first; mode `rulesync` runs
-  `rulesync generate` after writing, reconciles any coexisting native templates' shared JSON/JSONC entries, and cleans
-  up dropped features in `rulesync.jsonc` (syncing `rulesync.local.jsonc` in `--generated ignore`, or diff-cleaning
-  dropped global copies via `.ownctx/generated.json` `templates[]` ownership in `--scope user` scope).
-- **Project files and record checks**: files your project created on its own stay untouched, and
-  `.ownctx/setup/<id>/setup.md` and `.ownctx/setup/<id>/<module>.md` are never recreated on `upgrade`. If a record came
-  from a newer `ownctx` version, `upgrade` warns when the schema still matches and refuses (`NEWER_RECORD`) otherwise.
+- **Missing or altered base**: if `.ownctx/bases/<id>.json` is missing or fails its hash check, `upgrade` warns and
+  merges from an empty base so no local edit is overwritten.
+- **New or removed variables**: new variables take `--var`, then folder detection, then the manifest default; removed
+  variables drop from the record.
+- **Setup prompts and team files**: files your team created stay untouched, and one-time setup prompts are never
+  recreated on `upgrade`.
 
 ## Resolve staged conflicts
 
-When an upstream change overlaps your local edits (or when `uninstall --yes` preserves locally edited files), `ownctx`
-writes all non-conflicting changes, leaves conflicting live files intact, writes `.ownctx/conflicts/files/<path>` beside
-`.ownctx/conflicts/PROCEDURE.md`, and exits `1`:
+When an upstream update overlaps your local edits (or when `uninstall --yes` preserves locally edited files), `ownctx`
+writes all non-conflicting changes, leaves conflicting live files untouched, writes `.ownctx/conflicts/files/<path>`
+beside `.ownctx/conflicts/PROCEDURE.md`, and exits `1`:
 
 ```text
 Stages .rulesync/rules/oc-core.md: its merge conflicts, staged in .ownctx/conflicts/files/.rulesync/rules/oc-core.md.
 ```
 
-1. Open `.ownctx/conflicts/PROCEDURE.md` in your AI coding agent (or inspect `.ownctx/conflicts/files/<path>` manually).
-2. Resolve each conflict block, write the resolved result over your live file, and delete the staged copy.
+1. Open `.ownctx/conflicts/PROCEDURE.md` in your AI coding agent (or open `.ownctx/conflicts/files/<path>` directly).
+2. Resolve each conflict block, write the final file over your live path, and delete the staged copy.
 3. Delete `PROCEDURE.md` once `.ownctx/conflicts/files/` is empty.
 
-While any file remains in `.ownctx/conflicts/files/`, every writing command refuses and names the staged files. Pass
+While any file remains in `.ownctx/conflicts/files/`, writing commands refuse and name the pending files. Pass
 `--force` to clear stale conflicts before writing.
 
 ## Promote or demote persistence with `ownctx persist`
 
-Move templates between personal gitignored `.ownctx/record.local.json` and team-committed `.ownctx/record.json` without
-losing edits or bases:
+If you tried a template privately with `--gitignored` and now want to share it with your team, promote it to committed
+persistence without losing your edits or merge base:
 
 ```sh
-npx ownctx persist committed template-author --yes
-npx ownctx persist gitignored --all --yes
+npx ownctx persist committed spec-driven --yes
 ```
 
-`persist` moves each selected template entry between `.ownctx/record.local.json` and `.ownctx/record.json` (deleting
-whichever record file becomes empty), updates the `# Generated by ownctx` block in `$GIT_COMMON_DIR/info/exclude`, and
-prints the exact next-step `git add` or `git rm --cached` commands without running destructive Git mutations. Demoting
-only a subset of committed `rulesync` templates while committed `rulesync.jsonc` remains is refused so shared
-`.rulesync/` sources stay consistent.
+```text
+Preview (1 create, 1 delete):
+  + create .ownctx/record.json
+  - delete .ownctx/record.local.json
+
+Next (run manually — ownctx never executes destructive Git commands):
+  git add -- .ownctx/record.json rulesync.jsonc .ownctx/bases/spec-driven.json .rulesync/rules/oc-core.md
+Moved spec-driven to committed.
+```
+
+You can also move templates back to personal storage with `npx ownctx persist gitignored --all --yes`. `persist` moves
+entries between `.ownctx/record.local.json` and `.ownctx/record.json`, updates `$GIT_COMMON_DIR/info/exclude`, and
+prints the exact `git add` or `git rm --cached` commands to run next without running destructive Git operations itself.
+See the [Command guide](commands.md#persist).
+
+## Detach vs uninstall
+
+Choose whether you want to keep your rendered files or remove the template completely:
+
+| Question                         | `ownctx detach`                                              | `ownctx uninstall`                                                       |
+| -------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| **Rendered context files**       | Kept 100% intact on disk                                     | Unedited template files deleted; edited files preserved by default       |
+| **Shared JSON/JSONC configs**    | Kept as-is                                                   | Template entries removed; your entries and other templates' entries kept |
+| **`.ownctx/` tracking metadata** | Removed                                                      | Removed                                                                  |
+| **Best when**                    | You want to own the files in Git with zero `ownctx` metadata | You no longer want the template in your repository or user config        |
 
 ## Uninstall templates
 
-Remove one, several, or all installed templates' files, unmodified generated copies, and `ownctx` metadata while
-preserving user-owned and remaining-template-owned entries in shared configs and fenced files:
+Remove one, several, or all installed templates while keeping your own edits and other templates' shared config entries
+safe:
 
 ```sh
-npx ownctx uninstall --dry-run                  # preview deletions, reverse merges, and warnings
+npx ownctx uninstall --dry-run                  # preview deletions and shared-config edits
 npx ownctx uninstall --diff                     # preview unified diffs before deleting
-npx ownctx uninstall template-author --yes      # safe-by-default: preserves & stages local edits (exit 1)
+npx ownctx uninstall template-author --yes      # safe default: preserves and stages local edits (exit 1)
 npx ownctx uninstall --all --discard-edits -y   # delete locally modified template files too (exit 0)
 npx ownctx uninstall --scope user               # uninstall user-scope template(s)
 ```
 
-`ownctx uninstall` handles each file category against `.ownctx/bases/<id>.json`:
+| File or artifact                              | Behavior                                                                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Unedited template-owned file                  | Deleted (unless another installed template owns a shared entry)                                                              |
+| Locally modified template-owned file          | Default on `--yes`: kept on disk and staged in `.ownctx/conflicts/` (exit `1`). With `--discard-edits` or `--force`: deleted |
+| Shared JSON / JSONC configs                   | Template keys removed; your keys and other templates' keys stay intact                                                       |
+| Rulesync generated files and `rulesync.jsonc` | Recomputed when another `rulesync` template remains; removed only when the last `rulesync` template leaves                   |
+| `.ownctx/` metadata                           | Removes the template's entry, base, setup, and exclude entries (removes empty `.ownctx/` when none remain)                   |
 
-| File or artifact                                                          | Behavior                                                                                                                    |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Unedited template-owned file (`current === base`)                         | Deleted (unless another installed template still owns a shared entry)                                                       |
-| Locally modified template-owned file (`current !== base`)                 | Default on `--yes`: kept on disk and staged in `.ownctx/conflicts/` (exit `1`). With `--discard-edits` / `--force`: deleted |
-| Shared JSON / JSONC (`merge` entries and Rulesync shared configs)         | Reverse-merged so user and other templates' entries stay intact (never whole-deleted in `--scope user`)                     |
-| Rulesync fenced blocks (`<!-- Generated by Rulesync -->`, exclude blocks) | Stripped only when no other `rulesync` template remains (deleting the file only if whitespace remains)                      |
-| Unmodified generated copies (`rulesync` mode)                             | Deleted when no remaining template owns them (via local targets in project scope or `.ownctx/generated.json` in user scope) |
-| `rulesync.jsonc` and `rulesync.local.jsonc`                               | Recomputed and regenerated when another `rulesync` template remains; removed only when the last `rulesync` template leaves  |
-| `.ownctx/` metadata                                                       | Removes only the uninstalled template's entry, base, setup, and exclude entries (removes empty `.ownctx/` when none remain) |
-
-- **Safe-by-default `--yes`**: running `ownctx uninstall --yes` keeps locally modified template-owned files intact on
-  disk, stages them under `.ownctx/conflicts/files/<path>` beside an uninstall `PROCEDURE.md`, and exits `1`. Pass
-  `--discard-edits` (or `--force`) to delete modified template files without staging, or choose interactively on a TTY.
-- **Missing or altered base guard**: if a template's `.ownctx/bases/<id>.json` is missing, invalid, or fails its SHA-256
-  hash check, `ownctx uninstall` refuses without deleting project files. Pass `--force` to remove only that template's
-  `.ownctx/` metadata with a warning.
-- **User-scope safety**: in `--scope user`, `uninstall` never invokes `rulesync generate --delete`, never deletes shared
-  user config files, and never prunes `$HOME`, tool-home directories (`$CLAUDE_CONFIG_DIR`, etc.), or shared user roots
+- **Missing-base guard**: if `.ownctx/bases/<id>.json` is missing or altered, `uninstall` refuses to delete project
+  files; pass `--force` to drop only that template's `.ownctx/` metadata.
+- **User-scope safety**: in `--scope user`, `uninstall` never deletes shared user config files or home/tool directories
   such as `~/.claude`, `~/.codex`, `~/.gemini`, `~/.agents`, or `~/.config`.
+
+See the [Command guide](commands.md#uninstall) and [CLI reference](reference.md#ownctx-uninstall).
 
 ## Detach templates
 
-Remove `ownctx` tracking metadata for one, several, or all templates while keeping every rendered file, your local
-edits, and `.ownctx/templates/`:
+Drop `ownctx` tracking metadata while keeping every rendered file, your local edits, and `.ownctx/templates/`:
 
 ```sh
 npx ownctx detach --dry-run          # preview what deletes and stays
@@ -212,8 +199,6 @@ npx ownctx detach spec-driven --yes  # detach one template without prompting
 npx ownctx detach --all --yes        # detach every installed template
 npx ownctx detach --scope user       # preview or detach in user scope
 ```
-
-Example preview:
 
 ```text
 Preview (2 delete):
@@ -225,13 +210,13 @@ Kept:
   your rendered context files
 ```
 
-- **Deletes**: the detached template's entry in `record.json` or `record.local.json`, its `.ownctx/bases/<id>.json`,
-  `.ownctx/setup/<id>/`, its entries from `# Generated by ownctx` in `$GIT_COMMON_DIR/info/exclude`, its ownership in
-  `.ownctx/generated.json`, and empty `.ownctx/` when no templates remain.
-- **Keeps**: `.ownctx/templates/`, all rendered and generated files, merged shared-config entries, and (in mode
-  `rulesync`) `.rulesync/`, `rulesync.jsonc`, and ignore blocks so `rulesync generate` keeps working. If you want
-  single-harness native files without Rulesync before detaching, run `npx ownctx mode native --prune --yes` first.
-- **Refusals**: exits `1` on missing records (`NO_RECORD`) or unresolved files under `.ownctx/conflicts/files/`
-  (`PENDING_CONFLICTS` unless `--force` is passed).
-- **After detaching**: `detach` lists any residual `ownctx` mentions in rendered files and prints your package manager's
-  uninstall command (such as `npm uninstall ownctx`) without running it. You can run `npx ownctx install` again later.
+- **Deletes**: the detached template's record entry, `.ownctx/bases/<id>.json`, `.ownctx/setup/<id>/`, its entries in
+  `$GIT_COMMON_DIR/info/exclude`, its `.ownctx/generated.json` ownership, and empty `.ownctx/` when no templates remain.
+- **Keeps**: `.ownctx/templates/`, all rendered and generated files, merged config entries, and (in `rulesync` mode)
+  `.rulesync/` and `rulesync.jsonc` so `rulesync generate` keeps working. If you want single-agent native files without
+  Rulesync before detaching, run `npx ownctx mode native --prune --yes` first.
+- **After detaching**: `detach` lists any remaining `ownctx` mentions in rendered files and prints your package
+  manager's uninstall command (such as `npm uninstall ownctx`) without running it. You can run `npx ownctx install`
+  again anytime.
+
+See the [Command guide](commands.md#detach) and [CLI reference](reference.md#ownctx-detach).

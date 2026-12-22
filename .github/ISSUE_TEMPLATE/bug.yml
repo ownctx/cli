@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For a vulnerability, do not open an issue: see SECURITY.md.
+        For a vulnerability, do not open an issue: see [SECURITY.md](https://github.com/ownctx/.github/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:

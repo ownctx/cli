@@ -53,7 +53,7 @@ export function defineInstall(root: Command, out: Output): void {
           "ownctx install template-author --gitignored --yes",
           "ownctx install my-pack --scope user --yes",
         ],
-        "getting-started.md",
+        "commands.md#install",
       ),
     )
     .action(async (templates, options) => {
@@ -85,7 +85,7 @@ export function defineUpgrade(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx upgrade --yes", "ownctx upgrade spec-driven --to latest --diff"],
-        "upgrade.md#upgrade-to-a-newer-template-version",
+        "commands.md#upgrade",
       ),
     )
     .action(async (templates, options) => {
@@ -110,7 +110,7 @@ export function defineUninstall(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx uninstall template-author --yes", "ownctx uninstall --all --discard-edits --yes"],
-        "upgrade.md#uninstall-templates",
+        "commands.md#uninstall",
       ),
     )
     .action(async (templates, options) => {
@@ -134,7 +134,7 @@ export function defineDetach(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx detach spec-driven --yes", "ownctx detach --all --dry-run"],
-        "upgrade.md#detach-templates",
+        "commands.md#detach",
       ),
     )
     .action(async (templates, options) => {
@@ -151,10 +151,7 @@ export function defineStatus(root: Command, out: Output): void {
     .option("--json", JSON_DESC)
     .addHelpText(
       "after",
-      helpAfter(
-        ["ownctx status", "ownctx status --scope user --json"],
-        "upgrade.md#inspect-state-and-integrity-with-ownctx-status",
-      ),
+      helpAfter(["ownctx status", "ownctx status --scope user --json"], "commands.md#status"),
     )
     .action(async (options) => {
       const { status } = await import("./status.ts");
@@ -184,7 +181,7 @@ export function defineTemplates(root: Command, out: Output): void {
           "ownctx templates --scope user",
           "ownctx templates --format claudecode --json",
         ],
-        "getting-started.md#choose-and-install-multiple-templates",
+        "commands.md#templates",
       ),
     )
     .action(async (word, options) => {

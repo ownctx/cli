@@ -33,7 +33,7 @@ export function defineRender(root: Command, out: Output): void {
           "ownctx render ./my-template --out ./preview",
           "ownctx render spec-driven --out ./preview --json",
         ],
-        "templates/test-and-publish.md#preview-rendered-output-with-ownctx-render",
+        "commands.md#render",
       ),
     )
     .action(async (template, options) => {
@@ -55,7 +55,7 @@ export function defineValidate(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx validate ./my-template", "ownctx validate . --strict --json"],
-        "templates/test-and-publish.md#validate-a-template-with-ownctx-validate",
+        "commands.md#validate",
       ),
     )
     .action(async (path, options) => {
@@ -75,7 +75,7 @@ export function defineDocs(root: Command, out: Output): void {
         "after",
         helpAfter(
           ["ownctx docs", "ownctx docs authoring", "ownctx docs schema manifest"],
-          "templates/README.md",
+          "commands.md#docs",
         ),
       )
       .action(async (topic) => {
@@ -87,8 +87,12 @@ export function defineDocs(root: Command, out: Output): void {
 
   docs
     .command("schema")
-    .description("Print a built-in JSON Schema (manifest, catalog, config, or managed)")
-    .addArgument(new Argument("[name]", "Schema name (manifest, catalog, config, or managed)"))
+    .description(
+      "Print a built-in JSON Schema (manifest, catalog, catalog-entry, config, or managed)",
+    )
+    .addArgument(
+      new Argument("[name]", "Schema name (manifest, catalog, catalog-entry, config, or managed)"),
+    )
     .option("--json", JSON_DESC)
     .action(async (name) => {
       const { docsSchemaCommand } = await import("./docs.ts");

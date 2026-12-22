@@ -153,7 +153,7 @@ npm registry or mirror without `npx` (globally or repo-locally via `node_modules
 automatic global-to-local deferral), emit CLI version-mismatch messages that guide upgrading a global or
 local `ownctx` install alongside `npx`, and document user/system/managed configuration, all three config
 combinations (`catalogs`-only, `template`-only, combined), MDM deployment, private mirroring, and team
-workflows prominently in `docs/teams.md`, `docs/getting-started.md`, and `README.md`.
+workflows clearly in `docs/teams.md`, `docs/getting-started.md`, and concisely in `README.md`.
 
 #### Scenario: `config.json` combinations (`catalogs`-only, `template`-only, both) in `install`
 
@@ -174,10 +174,10 @@ workflows prominently in `docs/teams.md`, `docs/getting-started.md`, and `README
 
 - WHEN a developer or platform engineer reads `README.md`, `docs/teams.md`, `docs/getting-started.md`, and
   `.rulesync/rules/cli.md`
-- THEN `README.md` prominently highlights team and enterprise readiness (`## Built for teams and
-  organizations`), `docs/teams.md` introduces system/user/managed configuration (`config.json` and
-  `managed.json` OS paths, optional keys, MDM `defaults`/`policy`, and air-gapped `officialCatalog` /
-  `communityCatalog` toggles) before catalogs and default template, uses `ownctx` rather than `npx ownctx` in
-  team examples, and documents zero-dependency private mirroring of `ownctx` itself; `docs/getting-started.md`
-  clarifies interactive picker vs `--yes --trust` with `config.json`; and `.rulesync/rules/cli.md` notes the
-  opt-in `managed.json` enterprise policy carve-out.
+- THEN `README.md` highlights team and private-setup readiness concisely (private registries/Git, team
+  catalogs, and optional machine configuration) with a clear link to `docs/teams.md`; `docs/teams.md`
+  documents system/user/managed configuration (`config.json` and `managed.json` OS paths, optional keys, MDM
+  `defaults`/`policy`, and air-gapped `officialCatalog` / `communityCatalog` toggles), catalogs, default
+  template, zero-dependency private mirroring of `ownctx` itself, and uses `ownctx` rather than `npx ownctx`
+  in team examples; `docs/getting-started.md` clarifies interactive picker vs `--yes --trust` with
+  `config.json`; and `.rulesync/rules/cli.md` notes the opt-in `managed.json` enterprise policy carve-out.

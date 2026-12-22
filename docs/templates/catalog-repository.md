@@ -3,7 +3,7 @@
 A catalog is a Git repository that lists templates for `npx ownctx templates` and interactive `ownctx install`. Picking
 a catalog entry pins its underlying template source directly in `.ownctx/record.json` (or `.ownctx/record.local.json`),
 so later commands never read the catalog. The built-in catalog (`gh:ownctx/catalog`) and organization
-catalogs ([Teams and organizations](../teams.md#declare-organization-catalogs)) share this layout.
+catalogs ([Teams and organizations](https://github.com/ownctx/cli/blob/main/docs/teams.md#declare-organization-catalogs)) share this layout.
 
 ## Repository layout
 
@@ -30,7 +30,7 @@ Add one JSON file per template at `templates/<namespace>/<format>/<id>.json`:
 
 - `<namespace>` owns the entry (a lowercase GitHub login, organization, or team name using letters, digits, and
   hyphens).
-- `<format>` matches `manifest.json` (`rulesync` or any lowercase native harness ID such as `claudecode`,
+- `<format>` matches `manifest.json` (`rulesync` or any lowercase native agent ID such as `claudecode`,
   `antigravity-cli`, `codexcli`, `windsurf`, or `orca`). Format ports share `<namespace>` and `<id>` across format
   folders.
 - `<id>` matches `manifest.json`.
@@ -50,10 +50,12 @@ The listing displays the entry as `<namespace>/<id>`:
 
 Omit any version from `source`: `install` resolves and pins the latest version, and `ownctx upgrade` follows that pin, so
 template releases require no catalog pull requests. Set optional `"scope"` to `"project"` (default), `"user"`, or
-`"both"` so `npx ownctx templates --scope <project|user>` and interactive `install` filter entries by target scope. See
-[CLI reference](../reference.md#the-catalog-files) for every field; point `"$schema"` at `schemas/catalog.json` or
-`schemas/catalog-entry.json` from the `ownctx` package (or inspect with `npx ownctx docs schema catalog`) for editor
-completion.
+`"both"` so `npx ownctx templates --scope <project|user>` and interactive `install` filter entries by target scope.
+Point `"$schema"` at `schemas/catalog.json` or `schemas/catalog-entry.json` from the `ownctx` package, or inspect either
+schema directly from the CLI with `npx ownctx docs schema catalog` and `npx ownctx docs schema catalog-entry`. For
+command usage and flags, see
+[CLI commands (`templates`)](https://github.com/ownctx/cli/blob/main/docs/commands.md#templates) (or run
+`npx ownctx templates --help`) and [CLI reference](https://github.com/ownctx/cli/blob/main/docs/reference.md#the-catalog-files).
 
 Invalid catalog files appear as skipped with their reason while valid entries stay listed.
 
@@ -85,7 +87,7 @@ npx ownctx templates --author <namespace> --format claudecode
 npx ownctx templates --scope user
 ```
 
-Each row shows `<namespace>/<id>`, format, scope, catalog, categories, harness fit, and the `install` command to run:
+Each row shows `<namespace>/<id>`, format, scope, catalog, categories, agent fit, and the `install` command to run:
 
 ```sh
 npx ownctx install <source>

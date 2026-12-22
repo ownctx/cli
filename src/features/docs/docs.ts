@@ -74,6 +74,13 @@ const SCHEMA_TOPICS: readonly DocEntry[] = [
     file: "schemas/catalog.json",
   },
   {
+    id: "catalog-entry",
+    title: "Catalog Entry JSON Schema",
+    summary:
+      "JSON Schema validating a catalog entry under templates/<namespace>/<format>/<id>.json.",
+    file: "schemas/catalog-entry.json",
+  },
+  {
     id: "config",
     title: "Config JSON Schema",
     summary: "JSON Schema validating per-user or system config.json.",
