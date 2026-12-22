@@ -1,6 +1,6 @@
 ---
 type: ci
-status: open
+status: approved
 summary: Save partial Vite Task caches on failing pull request gate runs and skip unchanged cache saves via GITHUB_OUTPUT counters.
 paths: [.github/workflows/ci.yml, scripts/gate.ts, test/gate.test.ts]
 topics: [ci, vite-plus, cache, gate]
