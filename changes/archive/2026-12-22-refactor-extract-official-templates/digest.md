@@ -1,6 +1,6 @@
 ---
 type: refactor
-status: open
+status: approved
 summary: Extract official templates from ownctx/catalog into ownctx/templates and align CLI docs, tests, demos, specs, and repos.
 paths: [.ownctx/record.json, .rulesync/rules/, docs/, src/, test/, assets/tapes/, specs/templates-and-catalogs/]
 topics: [templates-and-catalogs, templates, catalog, vhs, docs]
