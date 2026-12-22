@@ -1,33 +1,35 @@
 # Template formats
 
 Every template declares `"format"` in `manifest.json`, selecting the engine `ownctx` uses to validate and render it.
-`"format"` accepts `"rulesync"` or any lowercase harness ID (`^[a-z][a-z0-9-]*$`).
+`"format"` accepts `"rulesync"` or any lowercase AI coding agent ID (`^[a-z][a-z0-9-]*$`).
 
-| Format                                                      | Best for                                                                   | `rulesync` required? |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------- |
-| Any lowercase harness ID (`claudecode`, `windsurf`, `orca`) | Single-agent or custom-agent teams wanting native files with no middleware | No (standalone)      |
-| `rulesync`                                                  | Multi-agent teams targeting any `rulesync` target                          | Yes                  |
+| Format                                                    | Best for                                                                   | `rulesync` required? |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------- |
+| Any lowercase agent ID (`claudecode`, `windsurf`, `orca`) | Single-agent or custom-agent teams wanting native files with no middleware | No (standalone)      |
+| `rulesync`                                                | Multi-agent teams targeting any `rulesync` target                          | Yes                  |
 
-See [Author a template](authoring.md) for shared manifest, module, variable, Liquid, and upgrade rules, and
-[Manifest reference](manifest.md) for the full `manifest.json` schema.
+See [Author a template](authoring.md) for shared manifest, module, variable, Liquid, and upgrade rules,
+[Manifest reference](manifest.md) for the full `manifest.json` schema, and
+[CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md) (or `npx ownctx <command> --help`) for command
+usage.
 
-## Native harness formats (any lowercase ID)
+## Native tool formats (any lowercase ID)
 
-A native harness-format template ships that harness's own files directly at the project root, renders every file
+A native-format template ships an AI coding agent's own files directly at the project root, renders every file
 (including front matter, TOML, YAML, and JSON) through pure Liquid with zero path allowlists or vendor schema
-refusals, and never looks up, installs, or runs Rulesync when installed for its own harness:
+refusals, and never looks up, installs, or runs Rulesync when installed for that same agent:
 
 ```sh
 npx ownctx install ./my-claude-template
 ```
 
 Without a Rulesync opt-in flag (`--mode rulesync`, `--rulesync-install`, `--generated`, or another `--harness`),
-`install` targets that harness in mode `native` and skips the Harnesses, Mode, and Rulesync prompts (including under
-`--yes`). Later `upgrade`, `module add`, and `module remove` commands never invoke Rulesync either unless you switch to
-mode `rulesync` with `npx ownctx mode rulesync`.
+`install` targets that agent in mode `native` and skips the agent, mode, and Rulesync prompts (including under `--yes`).
+Later `upgrade`, `module add`, and `module remove` commands never invoke Rulesync either unless you switch to mode
+`rulesync` with `npx ownctx mode rulesync`.
 
-Any lowercase harness ID works out of the box—whether it matches a canonical Rulesync target (`claudecode`,
-`antigravity-cli`, `codexcli`, `openclaw`, `hermesagent`) or an unlisted harness or agent manager (`windsurf`, `orca`,
+Any lowercase agent ID works out of the box—whether it matches a canonical Rulesync target (`claudecode`,
+`antigravity-cli`, `codexcli`, `openclaw`, `hermesagent`) or an unlisted tool or agent manager (`windsurf`, `orca`,
 `paperclip`, `gemini-cli`), and any file path under `files/` (such as `.codex/config.toml`, `.agents/workflows/run.md`,
 `SOUL.md`, `config.yaml`, or `openclaw.json`) renders directly at the project root.
 
@@ -63,9 +65,10 @@ preserving team entries, other templates' entries, and comments across `install`
 - `"json"` merges top-level entries by key (equivalent to `{ "*": "keyed" }`).
 - A 2-level shape object maps top-level keys (or `"*"` fallback) to `"keyed"`, `"items"`, or a nested key map.
 - `merge` is allowed only on individual file entries (refused on folder entries ending with `/` or `""`).
-- On `upgrade`, `module remove`, or `uninstall` (including when a merged file is dropped from the next render),
-  `ownctx` updates or removes only the entries tracked in `.ownctx/bases/<id>.json` that no other installed template
-  owns, leaving user entries, coexisting templates' entries, and comments intact.
+- **How user keys survive**: `ownctx` records the exact keys or array items your template contributes in
+  `.ownctx/bases/<id>.json`. On `upgrade`, `module remove`, or `uninstall` (including when a merged file is dropped from
+  the next render), `ownctx` updates or removes only those tracked entries that no other installed template owns,
+  leaving user keys, coexisting templates' entries, and JSONC comments intact.
 - When mixed `rulesync` and `native` templates share a JSON/JSONC file (such as `.claude/settings.json` or `.mcp.json`),
   `ownctx` runs `rulesync generate` and then reconciles every installed native template's tracked entries so `rulesync`
   never overwrites them.
@@ -89,10 +92,10 @@ Non-official native templates list every non-Markdown file generically as `file`
 
 A template with `"format": "rulesync"` holds `.rulesync/` sources under `files/`. `ownctx` renders them into
 `.rulesync/` (or a temporary folder in mode `native`), validates them with the installed `rulesync` binary via
-`--dry-run`, and generates each selected harness's files (project mode, or `rulesync --global` when `scope` is `"user"`
-or `"both"` and `--scope user` / `-u` is passed). In contrast, native user templates (`scope: "user"` or `"both"` with a
-native format) render directly in pure Liquid at the target directory with zero `rulesync` dependency. Preview either
-scope with `npx ownctx render <source> --out <dir> --scope <project|user>`.
+`--dry-run`, and generates files for each selected AI coding agent (project mode, or `rulesync --global` when `scope` is
+`"user"` or `"both"` and `--scope user` / `-u` is passed). In contrast, native user templates (`scope: "user"` or
+`"both"` with a native format) render directly in pure Liquid at the target directory with zero `rulesync` dependency.
+Preview either scope with `npx ownctx render <source> --out <dir> --scope <project|user>`.
 
 Declare an optional `"rulesync"` semver range in `manifest.json` (for example `"rulesync": ">=45.0.0"`) to name the
 tested Rulesync range: `ownctx` uses it as the default install spec when no Rulesync copy is installed and warns without
@@ -115,10 +118,10 @@ Where a file renders under `.rulesync/` sets its feature and trust behavior:
 If `rulesync` refuses a file during pre-write validation, `ownctx` stops and prints Rulesync's output verbatim. Store
 secrets in `mcp.jsonc` as environment references (`${NAME}`) or list them in `envVars`.
 
-### Pure-Liquid front matter and harness branching
+### Pure-Liquid front matter and per-agent branching
 
 All `rulesync`-format template files—including YAML front matter—render through pure Liquid. To keep `.rulesync/`
-sources harness-neutral across multi-developer repositories using `rulesync.local.jsonc`, emit Rulesync's native
+sources agent-neutral across multi-developer repositories using `rulesync.local.jsonc`, emit Rulesync's native
 per-target front matter blocks (`claudecode:`, `codexcli:`, `antigravity-cli:`) directly—Rulesync strips unused target
 blocks automatically during `rulesync generate` (see
 [`rulesync/spec-driven/partials/subagent-front-matter.liquid`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/partials/subagent-front-matter.liquid)):
@@ -142,11 +145,13 @@ failures do not stall a session.
 `rulesync` converts templates when a user's target differs from `manifest.format`—for example, running
 `npx ownctx install ./my-claude-template --harness codexcli` or `npx ownctx mode rulesync`. `ownctx` renders the
 template in its native format, runs `rulesync import --targets <target>` in a temporary folder, and then writes
-`.rulesync/` (mode `rulesync`) or generates the destination harness (mode `native`).
+`.rulesync/` (mode `rulesync`) or generates files for the destination agent (mode `native`).
 
 If `manifest.format` is not a known Rulesync target (such as `windsurf` or `orca`), users select the Rulesync import
 target interactively or pass `--from <target>` (`install` and `mode`), which is saved as `importTarget` in
-`.ownctx/record*.json`. Cross-format conversion may drop harness-specific keys or unsupported file kinds; the preview
+`.ownctx/record*.json`. Cross-format conversion may drop agent-specific keys or unsupported file kinds; the preview
 warns once before writing and appends `rulesync import` warnings verbatim (also exposed in `--json` `warnings`) without
-blocking. See [Modes and Rulesync](../modes.md#cross-format-conversion-and---from) for mode switching and `rulesync`
-lookup rules.
+blocking. See [CLI commands (`mode`)](https://github.com/ownctx/cli/blob/main/docs/commands.md#mode) (or run
+`npx ownctx mode --help`) and
+[Modes and Rulesync](https://github.com/ownctx/cli/blob/main/docs/modes.md#switch-modes-or-convert-formats) for mode
+switching and `rulesync` lookup rules.

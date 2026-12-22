@@ -1,7 +1,7 @@
 # Templates and authoring
 
 An `ownctx` template is a folder containing `manifest.json` and a `files/` directory of Liquid templates. `ownctx`
-renders those files either directly at project-root paths for any lowercase native harness format (`claudecode`,
+renders those files either directly at project-root paths for any lowercase native tool format (`claudecode`,
 `antigravity-cli`, `codexcli`, `windsurf`, `orca`, etc.) with zero Rulesync dependency, or into `.rulesync/` sources
 for multi-agent generation with `rulesync`.
 
@@ -18,7 +18,7 @@ for multi-agent generation with `rulesync`.
 - [Author a template](authoring.md): folder layout, manifest `files[]` entries, format-agnostic `modules` (including
   combined `module` + `when`), variables, built-in `ownctx.*` values, Liquid checks, partials, and designing for
   `ownctx upgrade`.
-- [Template formats](formats.md): choose between standalone `native` harness formats (any lowercase harness ID) and
+- [Template formats](formats.md): choose between standalone native tool formats (any lowercase agent ID) and
   multi-agent `rulesync` format, declarative JSON `merge`, hooks configuration, and cross-format conversion with
   `--from`.
 - [Test and publish a template](test-and-publish.md): check templates with `npx ownctx validate`, inspect renders with
@@ -30,16 +30,17 @@ for multi-agent generation with `rulesync`.
 ## Reference
 
 Read any authoring guide or JSON Schema directly from the installed CLI with `ownctx docs [topic]` or
-`ownctx docs schema [manifest|catalog|config|managed]`:
+`ownctx docs schema [manifest|catalog|catalog-entry|config|managed]`:
 
 - [Manifest reference](manifest.md): every `manifest.json` key, generated from the validation schema.
-- [CLI reference](../reference.md#commands): `ownctx install`, `ownctx render`, `ownctx validate`, `ownctx docs`,
-  `ownctx templates`, and other commands.
+- [CLI commands](../commands.md): purpose, examples, and disk impact for every command, including `install`, `render`,
+  `validate`, `docs`, and `templates`.
+- [CLI reference](../reference.md#commands): generated flag tables, schemas, and exit codes.
 
 ## Real-world examples
 
 - [`spec-driven`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md): official
   multi-agent `rulesync`-format template demonstrating optional modules, folder detection, computed variables, and
   Liquid partials.
-- [`template-author`](https://github.com/ownctx/templates/tree/main/rulesync/template-author): official skill
+- [`template-author`](https://github.com/ownctx/templates/blob/main/rulesync/template-author/README.md): official skill
   template guiding agents through `ownctx docs` and `ownctx validate`.
