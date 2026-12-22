@@ -10,7 +10,7 @@ import { GENERATED_FILE, lowerName } from "./schemas/record-schema.ts";
 import { parseData, parseJson } from "./schemas/validate.ts";
 import { byCodePoint, forwardSlashes } from "./text.ts";
 
-/** Rulesync's 6 documented tool-home environment variables in global scope. */
+/** Rulesync's documented tool-home environment variables in global scope. */
 export const TOOL_HOME_ENV_VARS = [
   "CLAUDE_CONFIG_DIR",
   "KIRO_HOME",
@@ -18,6 +18,7 @@ export const TOOL_HOME_ENV_VARS = [
   "KIMI_CODE_HOME",
   "DEEPAGENTS_HOME",
   "PI_CODING_AGENT_DIR",
+  "FREEHAND_HOME",
 ] as const;
 
 const entrySchema = v.strictObject({
@@ -52,9 +53,9 @@ export const sha256Of = (content: Buffer | string): string =>
 
 /** Resolves the effective user home directory from `env` (falling back to `os.homedir()`). */
 export function homeOf(env: NodeJS.ProcessEnv): string {
-  if (env === process.env) return homedir();
+  if (env === process.env) return resolve(homedir());
   const explicit = env["HOME"] ?? env["USERPROFILE"];
-  return explicit !== undefined && explicit !== "" ? resolve(explicit) : homedir();
+  return explicit !== undefined && explicit !== "" ? resolve(explicit) : resolve(homedir());
 }
 
 /** Returns deduplicated resolved paths for any configured Rulesync tool-home environment variables. */
@@ -69,7 +70,7 @@ export function configuredToolHomes(env: NodeJS.ProcessEnv): string[] {
 
 /**
  * Resolves a path emitted by `rulesync generate --json` (in global scope) to its absolute path(s)
- * on disk, honoring Rulesync's 6 documented tool-home environment variables before `homedir()`.
+ * on disk, honoring Rulesync's documented tool-home environment variables before `homedir()`.
  */
 export function resolveGlobalOutputPaths(
   planPath: string,

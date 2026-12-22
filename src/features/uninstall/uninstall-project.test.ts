@@ -401,4 +401,59 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       "Bash(user-tpl)",
     );
   });
+
+  it("preserves arbitrary direct child harness roots in user scope while pruning empty ~/.rulesync", async () => {
+    await using tpl = await createFixture(
+      nativeTemplate(
+        "user-generic-roots",
+        {
+          ".freehand/sub/note.md": "# Note\n",
+          ".rulesync/rules/rule.md": "# Rule\n",
+        },
+        [{ source: ".freehand/sub/" }, { source: ".rulesync/rules/" }],
+      ),
+    );
+    await using env = await sandbox();
+    const userRoot = env.home;
+    await initProject(
+      userRoot,
+      { template: tpl.path, user: true, yes: true, trust: true },
+      recording(),
+      SETTINGS,
+    );
+
+    const applied = await uninstallProject(userRoot, { user: true, yes: true }, recording());
+    expect(applied).toBe(true);
+    expect(existsSync(join(userRoot, ".freehand/sub/note.md"))).toBe(false);
+    expect(existsSync(join(userRoot, ".freehand/sub"))).toBe(false);
+    expect(existsSync(join(userRoot, ".freehand"))).toBe(true);
+    expect(existsSync(join(userRoot, ".rulesync/rules/rule.md"))).toBe(false);
+    expect(existsSync(join(userRoot, ".rulesync/rules"))).toBe(false);
+    expect(existsSync(join(userRoot, ".rulesync"))).toBe(false);
+  });
+
+  it("does not apply user-scope root protection during project-scope uninstall", async () => {
+    await using tpl = await createFixture(
+      nativeTemplate(
+        "project-no-user-protection",
+        {
+          ".freehand/sub/note.md": "# Note\n",
+        },
+        [{ source: ".freehand/sub/" }],
+      ),
+    );
+    await using env = await sandbox();
+    await initProject(
+      env.home,
+      { template: tpl.path, yes: true, trust: true },
+      recording(),
+      SETTINGS,
+    );
+
+    const applied = await uninstallProject(env.home, { scope: "project", yes: true }, recording());
+    expect(applied).toBe(true);
+    expect(existsSync(join(env.home, ".freehand/sub/note.md"))).toBe(false);
+    expect(existsSync(join(env.home, ".freehand/sub"))).toBe(false);
+    expect(existsSync(join(env.home, ".freehand"))).toBe(false);
+  });
 });

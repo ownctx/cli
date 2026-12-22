@@ -49,26 +49,22 @@ export const textOf = (root: string, path: string): string | null =>
 
 /**
  * Deletes the folders the deleted `paths` left empty, walking up toward `root` and stopping before
- * `root`, `stopAt`, or any directory listed in `protectedRoots`.
+ * `root`, `stopAt`, or any directory for which `isProtected` returns true.
  */
 export function pruneFolders(
   root: string,
   paths: readonly string[],
   options: {
-    readonly protectedRoots?: ReadonlySet<string>;
+    readonly isProtected?: (dir: string) => boolean;
     readonly stopAt?: string;
   } = {},
 ): void {
   const resolvedRoot = resolve(root);
   const stop = options.stopAt === undefined ? null : resolve(root, options.stopAt);
-  const protectedRoots =
-    options.protectedRoots === undefined
-      ? null
-      : new Set([...options.protectedRoots].map((dir) => resolve(dir)));
   for (const path of paths) {
     for (let dir = dirname(path); dir !== "."; dir = dirname(dir)) {
       const full = resolve(root, dir);
-      if (full === resolvedRoot || full === stop || protectedRoots?.has(full) === true) break;
+      if (full === resolvedRoot || full === stop || options.isProtected?.(full) === true) break;
       if (!existsSync(full) || readdirSync(full).length > 0) break;
       rmdirSync(full);
     }

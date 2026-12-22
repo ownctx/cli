@@ -7,16 +7,16 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), Stage 2 confirmation (`commit, push, PR`), and Task #1 (`gate-changed` green: 7 passed).
-- Next: Tasks #2 (generic user-root pruning + `FREEHAND_HOME`) and #3 (CI workflow pins, `actions.lock`, and `--strict` context budget).
-- Step: Task #1 done.
+- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), Stage 2 confirmation (`commit, push, PR`), Task #1 (`30f717d`), and Task #2 (`gate-changed` green: 7 passed).
+- Next: Commit Task #3, then Task #4 (re-verify library rules, codify two-contract Rulesync philosophy, and regenerate context).
+- Step: Task #2 done; Task #3 ready to commit.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Upgrade npm devDependencies and regenerate Rulesync tables & schemas | done | `package.json`, `package-lock.json`, `src/core/harnesses.generated.ts`, `schemas/manifest.json`, `vite.config.ts` (if needed), `docs/reference.md` & `docs/templates/manifest.md` (if changed) | — | `vp run docs:check && vp check && vp run pack && npx vp test run --project core src/core/schemas/json-schema.test.ts src/engines/rulesync/ test/docs-schemas.test.ts && npx vp test run --project e2e test/e2e/package.test.ts` | stronger · medium |
-| 2 | Make user-root pruning generic (remove per-tool list) and add `FREEHAND_HOME` | pending | `src/core/generated.ts`, `src/core/generated-clean.ts`, `src/core/files.ts`, `src/features/uninstall/uninstall-project.ts`, `src/core/generated.test.ts`, `src/features/uninstall/uninstall-project.test.ts` | #1 | `npx vp test run --project core src/core/generated.test.ts src/features/uninstall/uninstall-project.test.ts` | faster · high |
-| 3 | Sync CI workflow pins, release Actions, `actions.lock`, and `--strict` context budget | pending | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/actions.lock`, `scripts/context-budget.ts` | #1 | `node scripts/context-budget.ts && zizmor .github/workflows/` | faster · high |
+| 2 | Make user-root pruning generic (remove per-tool list) and add `FREEHAND_HOME` | done | `src/core/generated.ts`, `src/core/generated-clean.ts`, `src/core/files.ts`, `src/features/uninstall/uninstall-project.ts`, `src/core/generated.test.ts`, `src/features/uninstall/uninstall-project.test.ts` | #1 | `npx vp test run --project core src/core/generated.test.ts src/features/uninstall/uninstall-project.test.ts` | faster · high |
+| 3 | Sync CI workflow pins, release Actions, `actions.lock`, and `--strict` context budget | in progress | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/actions.lock`, `scripts/context-budget.ts` | #1 | `node scripts/context-budget.ts && zizmor .github/workflows/` | faster · high |
 | 4 | Re-verify library rules, codify two-contract Rulesync philosophy, and regenerate context | pending | `.rulesync/rules/project.md`, `.rulesync/rules/lib-rulesync.md`, `.rulesync/rules/lib-vite-plus.md`, `CONTRIBUTING.md`, `AGENTS.md` | #1, #3 | `vp run context:budget && vp run markdownlint && vp run spellcheck` | faster · high |
 
 ### #1 Upgrade npm devDependencies and regenerate Rulesync tables & schemas
