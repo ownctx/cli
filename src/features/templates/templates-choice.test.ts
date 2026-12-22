@@ -267,29 +267,34 @@ describe("multi-template install choice (bare install and duplicate-id guards)",
 
   it("resolves dynamic official route before policy.allowedSources: ['official'] check", async () => {
     await using project = await sandbox();
-    await using officialRepo = await bareRepo();
-    await officialRepo.commit({
+    await using catalogRepo = await bareRepo();
+    await catalogRepo.commit({
       "catalog.json": JSON.stringify({
         name: "ownctx",
         description: "Official catalog",
         categories: ["workflow"],
       }),
       "templates/ownctx/cursor/spec-driven.json": JSON.stringify({
-        source: "gh:ownctx/catalog/official/cursor/spec-driven",
+        source: "gh:ownctx/templates/cursor/spec-driven",
         description: "Official spec-driven",
         categories: ["workflow"],
       }),
-      "official/cursor/spec-driven/manifest.json": JSON.stringify({
+    });
+    await using templatesRepo = await bareRepo();
+    await templatesRepo.commit({
+      "cursor/spec-driven/manifest.json": JSON.stringify({
         id: "spec-driven",
         version: "1.0.0",
         format: "cursor",
       }),
-      "official/cursor/spec-driven/files/AGENTS.md": "# Official\n",
+      "cursor/spec-driven/files/AGENTS.md": "# Official\n",
     });
 
-    vi.stubEnv("GIT_CONFIG_COUNT", "1");
-    vi.stubEnv("GIT_CONFIG_KEY_0", `url.${officialRepo.url}.insteadOf`);
+    vi.stubEnv("GIT_CONFIG_COUNT", "2");
+    vi.stubEnv("GIT_CONFIG_KEY_0", `url.${catalogRepo.url}.insteadOf`);
     vi.stubEnv("GIT_CONFIG_VALUE_0", "https://github.com/ownctx/catalog.git");
+    vi.stubEnv("GIT_CONFIG_KEY_1", `url.${templatesRepo.url}.insteadOf`);
+    vi.stubEnv("GIT_CONFIG_VALUE_1", "https://github.com/ownctx/templates.git");
 
     await using chosen = await chooseTemplateForInstall(
       project.project,
@@ -301,7 +306,7 @@ describe("multi-template install choice (bare install and duplicate-id guards)",
         settings: {
           template: undefined,
           catalogs: [],
-          official: officialRepo.url,
+          official: catalogRepo.url,
           officialCatalog: true,
           community: "",
           policy: { allowedSources: ["official"] },
@@ -312,7 +317,7 @@ describe("multi-template install choice (bare install and duplicate-id guards)",
     expect(chosen.manifest.id).toBe("spec-driven");
     expect(chosen.pin).toMatchObject({
       source: "git",
-      location: "gh:ownctx/catalog/official/cursor/spec-driven",
+      location: "gh:ownctx/templates/cursor/spec-driven",
     });
   });
 });

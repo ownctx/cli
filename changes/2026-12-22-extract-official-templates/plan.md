@@ -1,6 +1,6 @@
 # extract-official-templates — plan
 
-Status: confirmed 2026-12-22 · Lane: change
+Status: in progress 2026-12-22 · Lane: change
 Base: `main` @ bbce691 · Branch: `refactor/extract-official-templates`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
@@ -9,20 +9,21 @@ Language: French
 
 - Read first: `spec.md`, then this file's tasks and decision log.
 - Done: none.
-- Next: Task #1 (create and bootstrap `ownctx/templates`) and Task #5 (migrate `ownctx/cli` tests in parallel).
-- Step: ready for `/oc-build`.
+- Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + description noted for UI due to `GH_TOKEN` 403), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green).
+- Next: Tasks #2 (`ownctx/catalog` PR 1), #4 (`ownctx/cli` record/rules/docs), and #7 (`ownctx/.github` + workspace).
+- Step: executing Tasks #2, #4, and #7 in parallel.
 
 ## Tasks
 
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main` | pending | `../templates/**` (new repo + GitHub repo & `protect-main` ruleset) | — | `ownctx validate --strict`, `gh actions-lock --verify`, `gh run list -R ownctx/templates --branch main` | stronger · medium |
-| 2 | Patch `ownctx/catalog` ruleset (`tittle` → `title`) and update `templates/ownctx/` via PR 1 | pending | `../catalog/templates/ownctx/rulesync/{spec-driven,template-author}.json`, `ownctx/catalog` ruleset `30236237` | `#1` | `vp run pack &&` offline `ownctx templates --refresh --json` + `gh api` ruleset check | faster · high |
+| 1 | Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main` | done | `../templates/**` (new repo + GitHub repo & `protect-main` ruleset) | — | `ownctx validate --strict`, `gh actions-lock --verify`, `gh run list -R ownctx/templates --branch main` | stronger · medium |
+| 2 | Patch `ownctx/catalog` ruleset (`tittle` → `title`) and update `templates/ownctx/` via PR 1 | in progress | `../catalog/templates/ownctx/rulesync/{spec-driven,template-author}.json`, `ownctx/catalog` ruleset `30236237` | `#1` | `vp run pack &&` offline `ownctx templates --refresh --json` + `gh api` ruleset check | faster · high |
 | 3 | Remove `official/` and clean `ownctx/catalog` `.github/` and docs via PR 2 | pending | `../catalog/official/**` (delete), `../catalog/.github/{CODEOWNERS,workflows/ci.yml}`, `../catalog/{README,CONTRIBUTING}.md` | `#2` | `vp run pack && test ! -e ../catalog/official &&` offline `ownctx templates --refresh --json` + `gh actions-lock --verify` | faster · high |
-| 4 | Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs | pending | `.ownctx/record.json`, `.rulesync/rules/{project,template-practices}.md`, `AGENTS.md`, `.agents/**`, `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/{README,getting-started,modules}.md`, `docs/templates/{README,formats}.md` | `#1` | `vp run pack && npm run context && npm run gate:changed -- markdownlint spellcheck docs:check context:budget && node dist/cli.mjs status` + `git grep` | faster · medium |
-| 5 | Migrate `ownctx/cli` tests to separate `catalog` + `templates` repos | pending | `src/commands/templates.test.ts`, `src/core/schemas/record-schema.test.ts`, `src/features/catalogs/catalogs.test.ts`, `src/features/preview/preview.test.ts`, `src/features/templates/templates-{choice,list,pin,policy,resolve,source,trust}.test.ts`, `test/e2e/preview.test.ts` | — | targeted `vp test run` (`core`, `commands`, `e2e`) + `git grep` zero `catalog/official` | faster · high |
+| 4 | Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs | in progress | `.ownctx/record.json`, `.rulesync/rules/{project,template-practices}.md`, `AGENTS.md`, `.agents/**`, `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/{README,getting-started,modules}.md`, `docs/templates/{README,formats}.md` | `#1` | `vp run pack && npm run context && npm run gate:changed -- markdownlint spellcheck docs:check context:budget && node dist/cli.mjs status` + `git grep` | faster · medium |
+| 5 | Migrate `ownctx/cli` tests to separate `catalog` + `templates` repos | done | `src/commands/templates.test.ts`, `src/core/schemas/record-schema.test.ts`, `src/features/catalogs/catalogs.test.ts`, `src/features/preview/preview.test.ts`, `src/features/templates/templates-{choice,list,pin,policy,resolve,source,trust}.test.ts`, `test/e2e/preview.test.ts` | — | targeted `vp test run` (`core`, `commands`, `e2e`) + `git grep` zero `catalog/official` | faster · high |
 | 6 | Make VHS demo tapes multi-repo, hermetic, and regenerate demos | pending | `assets/tapes/{setup.mjs,hero.tape,upgrade.tape}`, `assets/{demo-hero.gif,demo-upgrade.webp}` | `#1`, `#3` | `vp run pack && VHS_NO_SANDBOX=1 mise x vhs@2.0.1 -- vhs` (both tapes) + size & env-leak audit | faster · high |
-| 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | pending | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
+| 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | in progress | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
 
 ### #1 Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main`
 
@@ -134,3 +135,4 @@ Language: French
 | `ownctx/catalog` PR sequencing (Pass-1 review) | Patch ruleset `30236237` first, then PR 1 (`templates/ownctx/` only) followed by PR 2 (`official/` deletion + `.github/` + docs) | `catalog/.github/workflows/ci.yml:68-73` fails any PR mixing `templates/` with non-`templates/` files, and `"tittle"` blocks merges until fixed | the lead · `../catalog/.github/workflows/ci.yml:68-73` |
 | `ownctx/templates` ruleset & CI hardening (Pass-1 review) | Push initial `main` and confirm green CI before creating `protect-main`; omit `namespace`/catalog jobs and fail `validate` on zero matched manifests | Creating `protect-main` before initial push blocks bootstrap; empty-glob `continue` would make CI vacuous | the lead · `../catalog/.github/workflows/ci.yml:29-116` |
 | VHS hermeticity with `mise` shims & system config (Pass-1 review) | Add `OWNCTX_NO_SYSTEM_CONFIG=1` and scrub `OWNCTX_*`/git env in `setup.mjs` + tapes; set `HOME` after `setup.mjs` and pin `process.execPath` in `$DEMO_DIR/bin/npx`; run via `mise x vhs@2.0.1 -- vhs` | Prevents `/etc/ownctx/*` and `~/.gitconfig` leaks without breaking `mise` shims (`vhs` shim requires `mise x vhs@2.0.1`) | the lead · `specs/user-configuration/spec.md:30-32`, `assets/tapes/hero.tape:3` |
+| `ownctx/templates` pre-existing repo & GitHub ruleset/description writes | Push initial `main` (`e0f60be`) to developer-created `git@github.com:ownctx/templates.git` (CI green); delegate GitHub UI ruleset/description updates to developer | Developer pre-created `ownctx/templates` + `protect-main` (`30264065`) and `GH_TOKEN` lacks `Administration: write` (HTTP 403 on `PATCH repos/*` and `PUT repos/*/rulesets/*`) | the developer + `gh api` HTTP 403, 2026-12-22 |

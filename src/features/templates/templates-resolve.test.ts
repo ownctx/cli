@@ -25,26 +25,29 @@ const gitManifest = (version: string, id = "from-git"): string =>
 describe("dynamic official route (resolveTemplateInput)", () => {
   it("resolves ownctx/<id> and bare <id> from verified official catalog entries and pins to concrete Git source", async () => {
     await using project = await sandbox();
-    await using officialRepo = await bareRepo();
-    const commit = await officialRepo.commit({
+    await using catalogRepo = await bareRepo();
+    await catalogRepo.commit({
       "catalog.json": JSON.stringify({
         name: "ownctx",
         description: "Official catalog",
         categories: ["workflow"],
       }),
       "templates/ownctx/rulesync/spec-driven.json": JSON.stringify({
-        source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        source: "gh:ownctx/templates/rulesync/spec-driven",
         description: "Official spec-driven workflow",
         categories: ["workflow"],
       }),
-      "official/rulesync/spec-driven/manifest.json": gitManifest("1.0.0", "spec-driven"),
-      "official/rulesync/spec-driven/files/rules/a.md": "official rule\n",
+    });
+    await using templatesRepo = await bareRepo();
+    const commit = await templatesRepo.commit({
+      "rulesync/spec-driven/manifest.json": gitManifest("1.0.0", "spec-driven"),
+      "rulesync/spec-driven/files/rules/a.md": "official rule\n",
     });
 
     const settings = {
       template: undefined,
       catalogs: [],
-      official: officialRepo.url,
+      official: catalogRepo.url,
       officialCatalog: true,
       community: "",
       communityCatalog: false,
@@ -52,21 +55,23 @@ describe("dynamic official route (resolveTemplateInput)", () => {
 
     const byShorthand = await resolveTemplateInput("ownctx/spec-driven", settings, recording());
     expect(byShorthand).toEqual({
-      source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+      source: "gh:ownctx/templates/rulesync/spec-driven",
       pick: {
-        source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        source: "gh:ownctx/templates/rulesync/spec-driven",
         format: "rulesync",
-        catalog: officialRepo.url,
+        catalog: catalogRepo.url,
       },
     });
 
     const byBare = await resolveTemplateInput("spec-driven", settings, recording());
     expect(byBare).toEqual(byShorthand);
 
-    // Fetch the resolved gh:ownctx/catalog subpath offline via Git insteadOf.
-    vi.stubEnv("GIT_CONFIG_COUNT", "1");
-    vi.stubEnv("GIT_CONFIG_KEY_0", `url.${officialRepo.url}.insteadOf`);
+    // Fetch the resolved gh:ownctx/templates subpath offline via Git insteadOf.
+    vi.stubEnv("GIT_CONFIG_COUNT", "2");
+    vi.stubEnv("GIT_CONFIG_KEY_0", `url.${catalogRepo.url}.insteadOf`);
     vi.stubEnv("GIT_CONFIG_VALUE_0", "https://github.com/ownctx/catalog.git");
+    vi.stubEnv("GIT_CONFIG_KEY_1", `url.${templatesRepo.url}.insteadOf`);
+    vi.stubEnv("GIT_CONFIG_VALUE_1", "https://github.com/ownctx/templates.git");
 
     await using resolved = await resolveTemplate(
       project.project,
@@ -77,7 +82,7 @@ describe("dynamic official route (resolveTemplateInput)", () => {
       id: "spec-driven",
       version: "1.0.0",
       source: "git",
-      location: "gh:ownctx/catalog/official/rulesync/spec-driven",
+      location: "gh:ownctx/templates/rulesync/spec-driven",
       ref: "main",
       commit,
     });
@@ -94,7 +99,7 @@ describe("dynamic official route (resolveTemplateInput)", () => {
         categories: ["workflow"],
       }),
       "templates/ownctx/rulesync/spec-driven.json": JSON.stringify({
-        source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        source: "gh:ownctx/templates/rulesync/spec-driven",
         description: "Official spec-driven workflow",
         categories: ["workflow"],
       }),
@@ -171,7 +176,7 @@ describe("dynamic official route (resolveTemplateInput)", () => {
         categories: ["workflow"],
       }),
       "templates/ownctx/rulesync/spec-driven.json": JSON.stringify({
-        source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        source: "gh:ownctx/templates/rulesync/spec-driven",
         description: "Official spec-driven workflow",
         categories: ["workflow"],
       }),

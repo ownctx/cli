@@ -162,9 +162,9 @@ describe("role-isolated built-in official and community catalogs", () => {
     await builtin.commit({
       "catalog.json": catalogFile("ownctx"),
       "templates/ownctx/rulesync/spec-driven.json": entry(
-        "gh:ownctx/catalog/official/rulesync/spec-driven",
+        "gh:ownctx/templates/rulesync/spec-driven",
       ),
-      "templates/ownctx/rulesync/spoofed.json": entry("gh:ownctx-evil/catalog/official/spoofed"),
+      "templates/ownctx/rulesync/spoofed.json": entry("gh:ownctx-evil/templates/rulesync/spoofed"),
       "templates/ruby/rulesync/rails-kit.json": entry("@ruby/rails-kit"),
     });
 
@@ -187,7 +187,7 @@ describe("role-isolated built-in official and community catalogs", () => {
     expect(both.catalogs[0]?.skipped).toEqual([
       {
         file: "templates/ownctx/rulesync/spoofed.json",
-        reason: expect.stringContaining("gh:ownctx-evil/catalog/official/spoofed"),
+        reason: expect.stringContaining("gh:ownctx-evil/templates/rulesync/spoofed"),
       },
     ]);
 
@@ -239,7 +239,7 @@ describe("role-isolated built-in official and community catalogs", () => {
     await builtin.commit({
       "catalog.json": catalogFile("ownctx"),
       "templates/ownctx/rulesync/spec-driven.json": entry(
-        "gh:ownctx/catalog/official/rulesync/spec-driven",
+        "gh:ownctx/templates/rulesync/spec-driven",
       ),
       "templates/ruby/rulesync/rails-kit.json": entry("@ruby/rails-kit"),
     });

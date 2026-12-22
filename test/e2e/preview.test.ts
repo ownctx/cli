@@ -35,13 +35,14 @@ const PROJECT = { "package.json": '{ "name": "app" }\n' };
 async function createOfficialCatalogFixture(
   root: string,
   env: Readonly<Record<string, string | undefined>>,
-): Promise<string> {
-  const repo = join(root, "official-catalog");
-  await mkdir(join(repo, "official", "rulesync"), { recursive: true });
-  await mkdir(join(repo, "templates", "ownctx", "rulesync"), { recursive: true });
-  await cp(FIXTURE_TEMPLATE, join(repo, "official", "rulesync", "fixture"), { recursive: true });
+): Promise<{ readonly catalogUrl: string; readonly templatesUrl: string }> {
+  const catalogRepo = join(root, "official-catalog");
+  const templatesRepo = join(root, "official-templates");
+  await mkdir(join(catalogRepo, "templates", "ownctx", "rulesync"), { recursive: true });
+  await mkdir(join(templatesRepo, "rulesync"), { recursive: true });
+  await cp(FIXTURE_TEMPLATE, join(templatesRepo, "rulesync", "fixture"), { recursive: true });
   await writeFile(
-    join(repo, "catalog.json"),
+    join(catalogRepo, "catalog.json"),
     JSON.stringify({
       name: "ownctx",
       description: "Official test catalog",
@@ -49,30 +50,37 @@ async function createOfficialCatalogFixture(
     }),
   );
   await writeFile(
-    join(repo, "templates", "ownctx", "rulesync", "fixture.json"),
+    join(catalogRepo, "templates", "ownctx", "rulesync", "fixture.json"),
     JSON.stringify({
       description: "Fixture template",
-      source: "gh:ownctx/catalog/official/rulesync/fixture",
+      source: "gh:ownctx/templates/rulesync/fixture",
       categories: ["workflow"],
       license: "MIT",
       scope: "project",
     }),
   );
   await writeFile(
-    join(repo, "templates", "ownctx", "rulesync", "second.json"),
+    join(catalogRepo, "templates", "ownctx", "rulesync", "second.json"),
     JSON.stringify({
       description: "Second official template",
-      source: "gh:ownctx/catalog/official/rulesync/fixture",
+      source: "gh:ownctx/templates/rulesync/fixture",
       categories: ["workflow"],
       license: "MIT",
       scope: "project",
     }),
   );
   const gitEnv = { ...env, GIT_CONFIG_COUNT: undefined };
-  await spawn("git", ["init", "-b", "main"], { cwd: repo, env: gitEnv });
-  await spawn("git", ["add", "."], { cwd: repo, env: gitEnv });
-  await spawn("git", ["commit", "-m", "init"], { cwd: repo, env: gitEnv });
-  return pathToFileURL(repo).href;
+  await Promise.all(
+    [catalogRepo, templatesRepo].map(async (repo) => {
+      await spawn("git", ["init", "-b", "main"], { cwd: repo, env: gitEnv });
+      await spawn("git", ["add", "."], { cwd: repo, env: gitEnv });
+      await spawn("git", ["commit", "-m", "init"], { cwd: repo, env: gitEnv });
+    }),
+  );
+  return {
+    catalogUrl: pathToFileURL(catalogRepo).href,
+    templatesUrl: pathToFileURL(templatesRepo).href,
+  };
 }
 
 describe("confirmation", () => {
@@ -96,13 +104,18 @@ describe("confirmation", () => {
 describe("the questions on a terminal, then the confirmation", () => {
   it("records the channel picked with the arrow keys and the typed name, asked from template through mode and variables", async () => {
     await using project = await scratch({ files: PROJECT });
-    const catalogUrl = await createOfficialCatalogFixture(project.home, project.env);
+    const { catalogUrl, templatesUrl } = await createOfficialCatalogFixture(
+      project.home,
+      project.env,
+    );
     const env = {
       ...project.env,
       OWNCTX_OFFICIAL_CATALOG: "true",
-      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_COUNT: "2",
       GIT_CONFIG_KEY_0: `url.${catalogUrl}.insteadOf`,
       GIT_CONFIG_VALUE_0: "https://github.com/ownctx/catalog.git",
+      GIT_CONFIG_KEY_1: `url.${templatesUrl}.insteadOf`,
+      GIT_CONFIG_VALUE_1: "https://github.com/ownctx/templates.git",
     };
     using terminal = ownctxTty(["install"], { cwd: project.project, env });
     const answer = async (question: string, keys: string): Promise<void> => {

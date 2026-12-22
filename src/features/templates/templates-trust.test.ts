@@ -185,7 +185,7 @@ describe("an official template", () => {
       isOfficial({
         ...pin,
         source: "git",
-        location: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        location: "gh:ownctx/templates/rulesync/spec-driven",
         ref: "main",
         commit: SHA,
       }),
@@ -194,7 +194,7 @@ describe("an official template", () => {
       isOfficial({
         ...pin,
         source: "git",
-        location: "https://github.com/ownctx/catalog.git",
+        location: "https://github.com/ownctx/templates.git",
         ref: "main",
         commit: SHA,
       }),
@@ -221,7 +221,7 @@ describe("an official template", () => {
       isOfficial({
         ...pin,
         source: "git",
-        location: "gh:ownctx-evil/catalog/official/rulesync/spec-driven",
+        location: "gh:ownctx-evil/templates/rulesync/spec-driven",
         ref: "main",
         commit: SHA,
       }),

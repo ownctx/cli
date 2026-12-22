@@ -31,20 +31,17 @@ describe("matchSourcePattern and canonical source matching", () => {
   it("matches official by source origin (@ownctx/* and gh:ownctx/*) and local keyword, never bundled or ownctx-evil", () => {
     expect(matchSourcePattern("@ownctx/template-spec-driven@^1.0.0", "official")).toBe(true);
     expect(matchSourcePattern("@ownctx/spec-driven", "official")).toBe(true);
+    expect(matchSourcePattern("gh:ownctx/templates/rulesync/spec-driven#main", "official")).toBe(
+      true,
+    );
     expect(
-      matchSourcePattern("gh:ownctx/catalog/official/rulesync/spec-driven#main", "official"),
-    ).toBe(true);
-    expect(
-      matchSourcePattern(
-        "https://github.com/ownctx/catalog/official/rulesync/spec-driven",
-        "official",
-      ),
+      matchSourcePattern("https://github.com/ownctx/templates/rulesync/spec-driven", "official"),
     ).toBe(true);
     expect(matchSourcePattern("git@github.com:OWNCTX/catalog.git", "official")).toBe(true);
 
-    expect(
-      matchSourcePattern("gh:ownctx-evil/catalog/official/rulesync/spec-driven", "official"),
-    ).toBe(false);
+    expect(matchSourcePattern("gh:ownctx-evil/templates/rulesync/spec-driven", "official")).toBe(
+      false,
+    );
     expect(matchSourcePattern("https://github.com/ownctx-evil/kit.git", "official")).toBe(false);
     expect(matchSourcePattern("@ownctx-evil/kit", "official")).toBe(false);
     expect(matchSourcePattern("@acme/template-kit", "official")).toBe(false);
@@ -134,11 +131,11 @@ describe("isSourceAllowed, isCatalogBlocked, and pinToSource", () => {
         id: "kit",
         version: "1.0.0",
         source: "git",
-        location: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        location: "gh:ownctx/templates/rulesync/spec-driven",
         ref: "main",
         commit: "a".repeat(40),
       }),
-    ).toBe("gh:ownctx/catalog/official/rulesync/spec-driven");
+    ).toBe("gh:ownctx/templates/rulesync/spec-driven");
     expect(
       pinToSource(
         {
@@ -163,7 +160,7 @@ describe("policy enforcement guards and choice filters", () => {
       expect.objectContaining({ code: "POLICY_VIOLATION", exitCode: 1 }),
     );
     expect(() =>
-      checkSourceAllowed("gh:ownctx/catalog/official/rulesync/spec-driven", {
+      checkSourceAllowed("gh:ownctx/templates/rulesync/spec-driven", {
         allowedSources: ["official"],
       }),
     ).not.toThrow();

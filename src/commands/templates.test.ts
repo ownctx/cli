@@ -262,7 +262,7 @@ describe("filters, user scope, and --json", () => {
       catalog: "ownctx",
       categories: ["workflow"],
       fit: null,
-      source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+      source: "gh:ownctx/templates/rulesync/spec-driven",
       version: null,
       description: "Spec-driven workflow",
     };

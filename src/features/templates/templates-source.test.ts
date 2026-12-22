@@ -152,7 +152,7 @@ describe("catalogEntrySource", () => {
     "npm:@acme/kit",
     "npm:kit",
     "kit",
-    "gh:ownctx/catalog/official/rulesync/spec-driven",
+    "gh:ownctx/templates/rulesync/spec-driven",
     "gh:acme/kits/web#main",
     "gh:acme/kits/web#-release",
     "https://example.com/kit.git",
