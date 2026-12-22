@@ -7,7 +7,9 @@ import {
   activeTargets,
   CONFIG_FILE,
   droppedFeatures,
+  globalConfig,
   LOCAL_CONFIG,
+  OWNCTX_CONFIG_KEYS,
   readConfig,
   readLocalConfig,
   storedLocalTargets,
@@ -155,6 +157,49 @@ describe("user-scope global rulesync.jsonc", () => {
       global: true,
     });
     expect(again.listChanges()).toEqual([]);
+  });
+
+  it("builds canonical globalConfig preserving custom keys and explicit safety-flag overrides, covered by OWNCTX_CONFIG_KEYS", () => {
+    const canonical = globalConfig(["claudecode"], [...BASE, "hooks"]);
+    expect(canonical).toMatchObject({
+      $schema: expect.stringMatching(/config-schema\.json$/u),
+      targets: ["claudecode"],
+      features: [...BASE, "hooks"],
+      global: true,
+      delete: false,
+      preserveUnmanagedRuleContent: true,
+      preserveUnownedHooks: true,
+      preserveUnownedSkills: true,
+      preserveUnownedMcpServers: true,
+    });
+    expect(canonical).not.toHaveProperty("deriveSubprojectPathFromGlobs");
+
+    const overridden = globalConfig(["cursor"], [...BASE, "mcp"], {
+      $schema: "https://example.com/custom-schema.json",
+      targets: ["old"],
+      features: ["rules"],
+      global: false,
+      deriveSubprojectPathFromGlobs: true,
+      delete: true,
+      preserveUnownedHooks: false,
+      customKey: "keep-me",
+    });
+    expect(overridden).toEqual({
+      $schema: "https://example.com/custom-schema.json",
+      targets: ["cursor"],
+      features: [...BASE, "mcp"],
+      global: true,
+      delete: true,
+      preserveUnmanagedRuleContent: true,
+      preserveUnownedHooks: false,
+      preserveUnownedSkills: true,
+      preserveUnownedMcpServers: true,
+      customKey: "keep-me",
+    });
+
+    expect(OWNCTX_CONFIG_KEYS).toEqual(
+      new Set([...Object.keys(canonical), "deriveSubprojectPathFromGlobs"]),
+    );
   });
 });
 
