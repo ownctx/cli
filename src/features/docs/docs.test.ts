@@ -59,11 +59,12 @@ describe("bundled authoring docs", () => {
 });
 
 describe("bundled JSON Schemas", () => {
-  it("lists and reads manifest, catalog, config, and managed JSON Schemas as valid JSON from PACKAGE_ROOT", () => {
+  it("lists and reads manifest, catalog, catalog-entry, config, and managed JSON Schemas as valid JSON from PACKAGE_ROOT", () => {
     const schemas: readonly DocEntry[] = listSchemaTopics();
     expect(schemas.map((schema) => schema.id)).toEqual([
       "manifest",
       "catalog",
+      "catalog-entry",
       "config",
       "managed",
     ]);
@@ -100,6 +101,7 @@ describe("bundled JSON Schemas", () => {
     expect(caught.code).toBe("UNKNOWN_SCHEMA");
     expect(caught.message).toContain("manifest");
     expect(caught.message).toContain("catalog");
+    expect(caught.message).toContain("catalog-entry");
     expect(caught.message).toContain("config");
     expect(caught.message).toContain("managed");
   });

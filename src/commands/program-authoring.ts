@@ -87,8 +87,12 @@ export function defineDocs(root: Command, out: Output): void {
 
   docs
     .command("schema")
-    .description("Print a built-in JSON Schema (manifest, catalog, config, or managed)")
-    .addArgument(new Argument("[name]", "Schema name (manifest, catalog, config, or managed)"))
+    .description(
+      "Print a built-in JSON Schema (manifest, catalog, catalog-entry, config, or managed)",
+    )
+    .addArgument(
+      new Argument("[name]", "Schema name (manifest, catalog, catalog-entry, config, or managed)"),
+    )
     .option("--json", JSON_DESC)
     .action(async (name) => {
       const { docsSchemaCommand } = await import("./docs.ts");

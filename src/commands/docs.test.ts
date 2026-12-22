@@ -13,7 +13,8 @@ describe("ownctx docs", () => {
     expect(human.exitCode()).toBe(0);
     expect(human.stdout()).toContain("authoring");
     expect(human.stdout()).toContain("manifest");
-    expect(human.stdout()).toContain("schema [manifest|catalog|config|managed]");
+    expect(human.stdout()).toContain("catalog-entry");
+    expect(human.stdout()).toContain("schema [manifest|catalog|catalog-entry|config|managed]");
 
     const json = await cli(dir.path, ["docs", "--json"]);
     expect(json.exitCode()).toBe(0);
@@ -35,6 +36,7 @@ describe("ownctx docs", () => {
         schemas: [
           expect.objectContaining({ id: "manifest" }),
           expect.objectContaining({ id: "catalog" }),
+          expect.objectContaining({ id: "catalog-entry" }),
           expect.objectContaining({ id: "config" }),
           expect.objectContaining({ id: "managed" }),
         ],
@@ -79,6 +81,31 @@ describe("ownctx docs", () => {
       report: {
         id: "catalog",
         file: "schemas/catalog.json",
+        content: expect.stringContaining("$schema"),
+      },
+    });
+
+    const catalogEntryRaw = await cli(dir.path, ["docs", "schema", "catalog-entry"]);
+    expect(catalogEntryRaw.exitCode()).toBe(0);
+    expect(JSON.parse(catalogEntryRaw.stdout())).toMatchObject({
+      $schema: expect.stringContaining("json-schema.org"),
+      additionalProperties: false,
+      required: ["source", "description", "categories"],
+      properties: expect.objectContaining({
+        source: expect.any(Object),
+        description: expect.any(Object),
+        categories: expect.any(Object),
+      }),
+    });
+
+    const catalogEntryJson = await cli(dir.path, ["docs", "schema", "catalog-entry", "--json"]);
+    expect(catalogEntryJson.exitCode()).toBe(0);
+    expect(catalogEntryJson.document()).toMatchObject({
+      ok: true,
+      command: "docs schema",
+      report: {
+        id: "catalog-entry",
+        file: "schemas/catalog-entry.json",
         content: expect.stringContaining("$schema"),
       },
     });
