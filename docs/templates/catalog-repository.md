@@ -109,17 +109,34 @@ See `CONTRIBUTING.md` in this repository.
 1. Fork this repository and add `templates/<namespace>/<format>/<id>.json`:
    - `<namespace>` is your lowercase GitHub login or organization name.
    - `<format>` and `<id>` match your template's `manifest.json`.
-2. Set `source` to an `ownctx install` source with no version (`@<scope>/<name>`, or `gh:<org>/<repo>[/<path>]` with an
-   optional `#<branch>`), choose `categories` from `catalog.json`, and set optional `scope` (`"project"`, `"user"`, or
-   `"both"`).
+2. Example (`templates/alice/claudecode/api-rules.json`):
 
-3. Preview your entry with your fork declared in your user config's `catalogs`:
-
-   ```sh
-   npx ownctx templates --refresh
+   ```json
+   {
+     "$schema": "https://raw.githubusercontent.com/ownctx/cli/main/schemas/catalog-entry.json",
+     "source": "gh:alice/api-rules",
+     "description": "API design rules and review checklist.",
+     "scope": "project",
+     "categories": ["backend", "rules"],
+     "tags": ["api", "rest"],
+     "license": "MIT"
+   }
    ```
 
-4. Open a pull request touching one namespace. CI validates every file against the schemas and checks the namespace.
+   Omit any version from `source`: use `gh:<org>/<repo>[/<path>]` (optional `#<branch>`) or an npm package
+   (`@<scope>/<name>` or `npm:<package>`). Pick `categories` from `catalog.json`; `scope` defaults to `"project"`
+   (or `"user"` / `"both"`).
+
+3. Commit your entry on a branch, then preview it locally before opening a pull request:
+
+   ```sh
+   OWNCTX_CATALOGS="file://$PWD#$(git branch --show-current)" npx ownctx templates --refresh
+   ```
+
+   To preview a pushed fork branch instead, use `gh:<you>/catalog#<branch>`.
+
+4. Open a pull request touching one namespace with a Conventional Commits title (for example,
+   `feat: add alice/api-rules`). CI validates every file against the schemas and checks the namespace.
 
 To move or remove an entry, open a pull request on the same namespace.
 ````

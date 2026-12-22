@@ -20,7 +20,6 @@
 
 ## Follow-ups
 
-<!-- What did not land, the scenarios waiting on an upstream report included, and each handoff the change wrote,
-with its path. -->
+<!-- What did not land, including scenarios waiting on an upstream report or follow-up links. -->
 
 <!-- Delete a section with nothing to say. -->
