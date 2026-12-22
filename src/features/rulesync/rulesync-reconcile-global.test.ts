@@ -1,0 +1,50 @@
+import { readdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { createFixture } from "fs-fixture";
+import { describe, expect, it } from "vite-plus/test";
+import { TOOL_HOME_ENV_VARS } from "../../core/generated.ts";
+import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
+import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
+
+describe("generateGlobalBase", () => {
+  it("regenerates previous .rulesync/ sources in a scratch home and maps outputs to real home paths", async () => {
+    await using realHome = await createFixture();
+    const rulesync = await repositoryRulesync();
+    // Populate every tool-home env var so `isolatedGlobalEnv` cannot inherit a host directory.
+    const toolHomes = Object.fromEntries(
+      TOOL_HOME_ENV_VARS.map((name) => [name, join(realHome.path, name)]),
+    );
+    const sourceEnv: NodeJS.ProcessEnv = {
+      HOME: realHome.path,
+      USERPROFILE: realHome.path,
+      XDG_CONFIG_HOME: join(realHome.path, ".config"),
+      APPDATA: join(realHome.path, "AppData", "Roaming"),
+      ...toolHomes,
+    };
+    const previousBase = new Map<string, string>([
+      [
+        ".rulesync/rules/core.md",
+        '---\nroot: true\ntargets: ["*"]\ndescription: "core rule"\n---\n\n# Core Rule\n',
+      ],
+      [
+        ".rulesync/hooks.jsonc",
+        JSON.stringify({
+          version: 1,
+          hooks: { stop: [{ command: "sh ownctx-global-base-test.sh", timeout: 600 }] },
+        }),
+      ],
+    ]);
+
+    const outputs = await generateGlobalBase(
+      previousBase,
+      ["claudecode", "claudecode"],
+      rulesync,
+      sourceEnv,
+    );
+
+    const claudeDir = resolve(realHome.path, "CLAUDE_CONFIG_DIR");
+    expect(outputs.get(join(claudeDir, "settings.json"))).toContain("ownctx-global-base-test.sh");
+    expect(outputs.get(join(claudeDir, "CLAUDE.md"))).toContain("# Core Rule");
+    expect(await readdir(realHome.path)).toEqual([]);
+  });
+});

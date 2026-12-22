@@ -51,12 +51,37 @@ describe("the dry-run JSON", () => {
     ]);
   });
 
-  it("refuses a plan of a version it does not know", () => {
+  it.each([5, 3])(
+    "refuses unsupported plan version %i with a plan v4 wire-contract error",
+    (version) => {
+      const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
+      const plan = { ...recorded.data.plan, version };
+      const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, plan } });
+      const expected = new RegExp(
+        `returned unsupported plan version ${String(version)} \\(ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx\\)`,
+        "u",
+      );
+      expect(() => parseDryRun(stdout)).toThrow(expected);
+      expect(() => writtenOf(stdout)).toThrow(expected);
+    },
+  );
+
+  it("refuses a successful document missing data.plan with a plan v4 wire-contract error", () => {
     const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
-    const plan = { ...recorded.data.plan, version: 5 };
+    const { plan: _omitted, ...dataWithoutPlan } = recorded.data;
+    const stdout = JSON.stringify({ ...recorded, data: dataWithoutPlan });
+    const expected =
+      /returned no JSON plan v4 \(ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx\)/u;
+    expect(() => parseDryRun(stdout)).toThrow(expected);
+    expect(() => writtenOf(stdout)).toThrow(expected);
+  });
+
+  it("reports an unexpected shape for malformed operations on plan version 4", () => {
+    const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
+    const plan = { ...recorded.data.plan, operations: [{ action: "invalid" }] };
     const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, plan } });
-    expect(() => parseDryRun(stdout)).toThrow(/unexpected shape \(data\.plan\.version: /u);
-    expect(() => writtenOf(stdout)).toThrow(/unexpected shape \(data\.plan\.version: /u);
+    expect(() => parseDryRun(stdout)).toThrow(/unexpected shape \(data\.plan\.operations\./u);
+    expect(() => writtenOf(stdout)).toThrow(/unexpected shape \(data\.plan\.operations\./u);
   });
 
   // The win32 file is the Linux recording with the skill paths rulesync joins natively on Windows.
@@ -78,8 +103,26 @@ describe("probeTargetPaths, derived live from rulesync generate --dry-run --json
       roots: ["CLAUDE.md"],
       features: { hooks: [".claude/settings.json"] },
     });
+    expect(paths.get("claudecode")?.writes).toEqual(
+      expect.arrayContaining(["rules", "skills", "hooks"]),
+    );
     expect(paths.get("codexcli")).toMatchObject({ roots: ["AGENTS.md"], nested: ["AGENTS.md"] });
     expect(paths.get("copilot")?.features.hooks).toEqual([".github/hooks/copilot-hooks.json"]);
+    expect(paths.get("unknown-target")).toBeNull();
+  });
+
+  it("derives global-scope paths, hooks, and writes live from the installed rulesync", async () => {
+    const rulesync = await repositoryRulesync();
+    const paths = await probeTargetPaths(["claudecode", "unknown-target"], rulesync, {
+      global: true,
+    });
+    expect(paths.get("claudecode")).toMatchObject({
+      roots: ["CLAUDE.md"],
+      features: { hooks: [".claude/settings.json"] },
+    });
+    expect(paths.get("claudecode")?.writes).toEqual(
+      expect.arrayContaining(["rules", "skills", "hooks"]),
+    );
     expect(paths.get("unknown-target")).toBeNull();
   });
 });

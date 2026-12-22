@@ -13,6 +13,23 @@ export const LOCAL_CONFIG = "rulesync.local.jsonc";
 const NEUTRAL_TARGET = "agentsmd";
 const CONFIG_SCHEMA =
   "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json";
+// User-scope safety: never wipe unowned user rules, hooks, skills, or MCP servers.
+const GLOBAL_SAFETY_CONFIG = {
+  delete: false,
+  preserveUnmanagedRuleContent: true,
+  preserveUnownedHooks: true,
+  preserveUnownedSkills: true,
+  preserveUnownedMcpServers: true,
+} as const;
+/** Settings keys managed by ownctx in `rulesync.jsonc`; any extra key keeps the file on uninstall. */
+export const OWNCTX_CONFIG_KEYS: ReadonlySet<string> = new Set([
+  "$schema",
+  "targets",
+  "features",
+  "global",
+  "deriveSubprojectPathFromGlobs",
+  ...Object.keys(GLOBAL_SAFETY_CONFIG),
+]);
 /** The rulesync features ownctx generates and imports; `commands` carries a project's own commands. */
 export const FEATURES: readonly string[] = ["rules", "skills", "subagents", "commands"];
 /**
@@ -97,9 +114,15 @@ function templateFeatures(existing: Config, template: TemplateFeatures): string[
   return [...shipped, ...own.filter((f) => !dropped.has(f))];
 }
 
-function configFor(input: WriteConfigInput): Config {
-  const { existing, targets, excluded, template } = input;
-  const features = [...new Set([...FEATURES, ...templateFeatures(existing, template)])];
+/**
+ * Builds the canonical user-scope global `rulesync.jsonc` object, keeping `$schema`, any custom
+ * user keys, and explicit overrides of the safety flags from `existing`.
+ */
+export function globalConfig(
+  targets: readonly string[],
+  features: readonly string[],
+  existing: Config = {},
+): Config {
   const {
     $schema,
     targets: _targets,
@@ -108,21 +131,28 @@ function configFor(input: WriteConfigInput): Config {
     deriveSubprojectPathFromGlobs: _derive,
     ...rest
   } = existing;
-  if (input.global === true) {
-    return {
-      $schema: $schema ?? CONFIG_SCHEMA,
-      targets,
-      features,
-      global: true,
-      // User-scope safety: never wipe unowned user rules, hooks, skills, or MCP servers.
-      delete: false,
-      preserveUnmanagedRuleContent: true,
-      preserveUnownedHooks: true,
-      preserveUnownedSkills: true,
-      preserveUnownedMcpServers: true,
-      ...rest,
-    };
-  }
+  return {
+    $schema: $schema ?? CONFIG_SCHEMA,
+    targets,
+    features,
+    global: true,
+    ...GLOBAL_SAFETY_CONFIG,
+    ...rest,
+  };
+}
+
+function configFor(input: WriteConfigInput): Config {
+  const { existing, targets, excluded, template } = input;
+  const features = [...new Set([...FEATURES, ...templateFeatures(existing, template)])];
+  if (input.global === true) return globalConfig(targets, features, existing);
+  const {
+    $schema,
+    targets: _targets,
+    features: _features,
+    global: _global,
+    deriveSubprojectPathFromGlobs: _derive,
+    ...rest
+  } = existing;
   const baseProject = {
     global: false,
     deriveSubprojectPathFromGlobs: true,

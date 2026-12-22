@@ -16,7 +16,7 @@ import {
   writeGenerated,
 } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
-import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
+import { FEATURES, globalConfig } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { planWrites, type PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
@@ -81,16 +81,7 @@ export async function generateGlobalBase(
       ...entries,
       [
         "rulesync.jsonc",
-        `${JSON.stringify({
-          targets: [...new Set(previousTargets)],
-          features,
-          global: true,
-          delete: false,
-          preserveUnmanagedRuleContent: true,
-          preserveUnownedHooks: true,
-          preserveUnownedSkills: true,
-          preserveUnownedMcpServers: true,
-        })}\n`,
+        `${JSON.stringify(globalConfig([...new Set(previousTargets)], features))}\n`,
       ],
     ]);
     const { stdout } = await runRulesync(

@@ -4,6 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as v from "valibot";
 import { writeFiles } from "../../core/files.ts";
+import { isTable } from "../../core/jsonc.ts";
 import { withTemp } from "../../core/temp.ts";
 import { forwardSlashes } from "../../core/text.ts";
 import { type Rulesync, RulesyncError, runRulesync } from "./rulesync-run.ts";
@@ -23,19 +24,6 @@ export const SAMPLE_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 const FEATURE_NAMES = ["rules", "skills", "subagents", "commands", "hooks"] as const;
-
-const PROBE_FEATURES = [
-  "rules",
-  "skills",
-  "subagents",
-  "commands",
-  "hooks",
-  "mcp",
-  "permissions",
-  "checks",
-  "models",
-  "workflows",
-] as const;
 
 // Minimal inline sample sources covering every Rulesync feature and rule scope for dry-run probing.
 const PROBE_SOURCES: readonly (readonly [string, string])[] = [
@@ -130,6 +118,21 @@ export function planWrites(
     json = JSON.parse(stdout);
   } catch {
     throw new RulesyncError("RULESYNC_FAILED", `${command} printed no JSON`);
+  }
+  if (isTable(json) && json["success"] === true && isTable(json["data"])) {
+    const plan = json["data"]["plan"];
+    if (!isTable(plan)) {
+      throw new RulesyncError(
+        "RULESYNC_FAILED",
+        `${command} returned no JSON plan v4 (ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx)`,
+      );
+    }
+    if (plan["version"] !== 4) {
+      throw new RulesyncError(
+        "RULESYNC_FAILED",
+        `${command} returned unsupported plan version ${String(plan["version"])} (ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx)`,
+      );
+    }
   }
   const parsed = v.safeParse(PlanDocument, json);
   if (!parsed.success) {
@@ -233,7 +236,8 @@ export async function probeTargetPaths(
       await writeFiles(join(folder, "source"), PROBE_SOURCES);
       const config = {
         targets: [],
-        features: PROBE_FEATURES,
+        // Wildcard feature selection delegates feature expansion to the installed rulesync binary.
+        features: ["*"],
         global,
         ...(global ? {} : { deriveSubprojectPathFromGlobs: true }),
       };

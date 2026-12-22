@@ -17,14 +17,15 @@ const FENCE_END = "<!-- End of Rulesync -->";
 
 const JSON_EXT = /\.(?:json|jsonc)$/iu;
 const CONFIG_EXT = /\.(?:json|jsonc|toml|ya?ml)$/iu;
-const SHARED_FEATURES: ReadonlySet<string> = new Set([
+/** Rulesync features whose generated config files are merged rather than replaced whole. */
+export const SHARED_FEATURES: ReadonlySet<string> = new Set([
   "hooks",
   "mcp",
   "permissions",
   "models",
-  "settings",
 ]);
-const EXCLUDED_SHARED_BASENAMES: ReadonlySet<string> = new Set([
+/** Ownctx and Rulesync metadata basenames excluded from shared-config classification. */
+export const EXCLUDED_SHARED_BASENAMES: ReadonlySet<string> = new Set([
   "rulesync.jsonc",
   "rulesync.local.jsonc",
   ".rulesync-hooks-lock.json",

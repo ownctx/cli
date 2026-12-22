@@ -48,13 +48,18 @@ describe("generic and feature-driven shared JSON/JSONC merging across scopes and
     expect(isShared("/home/alice/.claude/settings.json")).toBe(true);
     expect(isShared("/home/alice/.config/opencode/opencode.jsonc", "mcp")).toBe(true);
     expect(isShared(".kiro/agents/default.json", "hooks")).toBe(true);
-    expect(isShared(".future-tool/config.json", "hooks")).toBe(true);
+    for (const feature of ["hooks", "mcp", "permissions", "models"]) {
+      expect(isShared(".future-tool/config.json", feature)).toBe(true);
+    }
+    expect(isShared(".future-tool/config.json", "settings")).toBe(false);
     expect(isShared("CLAUDE.md")).toBe(false);
     expect(isShared(".codex/config.toml", "mcp")).toBe(false);
     expect(isShared(".rulesync/mcp.jsonc")).toBe(false);
     expect(isShared(".claude/skills/ol-hooks/data.json", "skills")).toBe(false);
     expect(isShared(".claude/skills/ol-hooks/data.json")).toBe(false);
-    expect(isShared("rulesync.jsonc")).toBe(false);
+    for (const base of ["rulesync.jsonc", "rulesync.local.jsonc", ".rulesync-hooks-lock.json"]) {
+      expect(isShared(base, "hooks")).toBe(false);
+    }
   });
 
   it("adds template env variables and MCP servers beside existing entries without taking $schema", () => {

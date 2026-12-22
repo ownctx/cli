@@ -3,19 +3,13 @@
 import { isDeepStrictEqual } from "node:util";
 import { isTable, readJsonc, tableOf } from "../../core/jsonc.ts";
 import { entriesOf, mergeEntries, type Shape } from "../../core/entries.ts";
+import { EXCLUDED_SHARED_BASENAMES, SHARED_FEATURES } from "../../core/generated-clean.ts";
 import { forwardSlashes } from "../../core/text.ts";
 
 const JSON_FILE = /\.(?:json|jsonc)$/iu;
 
-const SHARED_FEATURES: ReadonlySet<string> = new Set(["hooks", "mcp", "permissions", "models"]);
-
-// Non-config per-entity folders (skills, subagents, commands) and ownctx/rulesync metadata excluded
-// when classifying a generated path without feature metadata.
-const EXCLUDED_BASENAMES = new Set([
-  "rulesync.jsonc",
-  "rulesync.local.jsonc",
-  ".rulesync-hooks-lock.json",
-]);
+// Non-config per-entity folders (skills, subagents, commands) excluded when classifying a generated
+// path without feature metadata.
 const NON_SHARED_SEGMENTS = new Set([
   ".rulesync",
   ".ownctx",
@@ -34,7 +28,7 @@ export function isShared(path: string, feature?: string): boolean {
   if (!JSON_FILE.test(normalized)) return false;
   const segments = normalized.split("/");
   const base = segments.at(-1) ?? "";
-  if (EXCLUDED_BASENAMES.has(base)) return false;
+  if (EXCLUDED_SHARED_BASENAMES.has(base)) return false;
   if (segments.includes(".rulesync") || segments.includes(".ownctx")) return false;
   if (feature !== undefined) return SHARED_FEATURES.has(feature) || feature === "rules";
   return !segments.slice(0, -1).some((segment) => NON_SHARED_SEGMENTS.has(segment));

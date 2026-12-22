@@ -5,7 +5,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { cleanDroppedGlobal, isProtectedUserRoot, stripRulesyncFence } from "./generated-clean.ts";
+import {
+  cleanDroppedGlobal,
+  isProtectedUserRoot,
+  isSharedConfig,
+  stripRulesyncFence,
+} from "./generated-clean.ts";
 import {
   droppedGenerated,
   pathsOwnedOnlyBy,
@@ -254,5 +259,21 @@ describe("cleanDroppedGlobal category precedence", () => {
     const rootHome = resolve("/");
     expect(isProtectedUserRoot(rootHome, { HOME: rootHome })).toBe(true);
     expect(isProtectedUserRoot(resolve(rootHome, "tmp"), { HOME: rootHome })).toBe(false);
+  });
+});
+
+describe("isSharedConfig", () => {
+  it("protects settings and config.toml by basename while excluding metadata files and speculative settings feature", () => {
+    expect(isSharedConfig("/home/alice/.claude/settings.json", "other")).toBe(true);
+    expect(isSharedConfig("/home/alice/.claude/settings.jsonc", "other")).toBe(true);
+    expect(isSharedConfig("/home/alice/.codex/config.toml", "other")).toBe(true);
+    expect(isSharedConfig("/home/alice/.tool/custom.json", "settings")).toBe(false);
+
+    for (const feature of ["hooks", "mcp", "permissions", "models"]) {
+      expect(isSharedConfig("/home/alice/.tool/custom.json", feature)).toBe(true);
+    }
+    for (const base of ["rulesync.jsonc", "rulesync.local.jsonc", ".rulesync-hooks-lock.json"]) {
+      expect(isSharedConfig(`/home/alice/${base}`, "hooks")).toBe(false);
+    }
   });
 });

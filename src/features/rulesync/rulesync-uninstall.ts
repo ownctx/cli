@@ -11,6 +11,7 @@ import {
   CONFIG_FILE,
   droppedFeatures,
   LOCAL_CONFIG,
+  OWNCTX_CONFIG_KEYS,
   readConfig,
   readLocalConfig,
   targetsOf,
@@ -24,20 +25,6 @@ import { isShared, mergeShared } from "../../engines/rulesync/rulesync-shared.ts
 import type { PostWrite } from "../plan/plan.ts";
 import { rulesyncPostWrite } from "./rulesync-plan.ts";
 import { sourcesLeft } from "./rulesync-reconcile-sources.ts";
-
-// Settings keys managed by ownctx in `rulesync.jsonc`; any extra key keeps the file on uninstall.
-const OWNCTX_CONFIG_KEYS: ReadonlySet<string> = new Set([
-  "$schema",
-  "targets",
-  "features",
-  "global",
-  "deriveSubprojectPathFromGlobs",
-  "delete",
-  "preserveUnmanagedRuleContent",
-  "preserveUnownedHooks",
-  "preserveUnownedSkills",
-  "preserveUnownedMcpServers",
-]);
 
 /** Whether `path` (with optional Rulesync `feature`) is a shared Rulesync JSON/JSONC file. */
 export const isRulesyncSharedFile = (path: string, feature?: string): boolean =>
