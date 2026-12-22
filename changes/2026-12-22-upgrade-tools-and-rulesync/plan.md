@@ -1,15 +1,15 @@
 # upgrade-tools-and-rulesync — plan
 
-Status: in progress 2026-12-22 · Lane: change
+Status: shipped 2026-12-22 · Lane: change
 Base: `main` @ 7db56b4 · Branch: `feat/upgrade-tools-and-rulesync`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), Stage 2 confirmation (`commit, push, PR`), Tasks #1 (`30f717d`), #2 (`49e666d`), #3 (`6ac8e90`), and #4 (library rules re-verified, two-contract Rulesync philosophy codified, context regenerated via `npm run context`, `gate-changed` green: 7 passed).
-- Next: Final whole-change review (§ 3) and `/oc-ship`.
-- Step: Self-hosting fresh-session checkpoint — ready to resume in a fresh session for § 3 review and `/oc-ship`.
+- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), Stage 2 confirmation (`commit, push, PR`), Tasks #1 (`30f717d`), #2 (`49e666d`), #3 (`6ac8e90`), #4 (`6318201`), final whole-change `oc-reviewer` review (`none`), full `npm run gate` (`9 passed (7 replayed), 0 failed, 0 skipped`), and `digest.md` written.
+- Next: Human review, then archive via `/oc-ship`.
+- Step: archive
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
