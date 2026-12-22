@@ -1,15 +1,15 @@
 # ci-pr-partial-task-cache — plan
 
-Status: in progress 2026-12-22 · Lane: change
+Status: shipped 2026-12-22 · Lane: change
 Base: `main` @ e32f255 · Branch: `ci/pr-partial-task-cache`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Opened branch `ci/pr-partial-task-cache`, resolved facts & research, completed grill, wrote `spec.md` and `plan.md`, passed `oc-plan-reviewer` Pass 1 (clean), confirmed plan & `commit, push, PR` approvals; completed Task #1 (`f3b8eb6`, `scripts/gate.ts` + `test/gate.test.ts`) and Task #2 (`.github/workflows/ci.yml`, `zizmor` clean, `gate:changed` green).
-- Next: Final whole-change review (§ 3) and /oc-ship.
-- Step: build.
+- Done: Completed Task #1 (`f3b8eb6`) and Task #2 (`1a9b62e`), passed fresh `oc-reviewer` (`e32f255...HEAD`, clean), passed full `npm run gate` (9/9), wrote `digest.md`, pushed branch, and opened draft PR.
+- Next: Archive the change folder after human review.
+- Step: archive.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
