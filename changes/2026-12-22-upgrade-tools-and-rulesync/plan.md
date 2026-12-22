@@ -1,20 +1,20 @@
 # upgrade-tools-and-rulesync — plan
 
-Status: confirmed 2026-12-22 · Lane: change
+Status: in progress 2026-12-22 · Lane: change
 Base: `main` @ 7db56b4 · Branch: `feat/upgrade-tools-and-rulesync`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), and Stage 2 confirmation (`commit, push, PR`).
-- Next: Task #1 (Upgrade npm devDependencies and regenerate Rulesync tables & schemas).
-- Step: Ready for `/oc-build`.
+- Done: framing, grill research, spec, plan, Pass-1 & Pass-2 delta `oc-plan-reviewer` reviews (clean), Stage 2 confirmation (`commit, push, PR`), and Task #1 (`gate-changed` green: 7 passed).
+- Next: Tasks #2 (generic user-root pruning + `FREEHAND_HOME`) and #3 (CI workflow pins, `actions.lock`, and `--strict` context budget).
+- Step: Task #1 done.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Upgrade npm devDependencies and regenerate Rulesync tables & schemas | pending | `package.json`, `package-lock.json`, `src/core/harnesses.generated.ts`, `schemas/manifest.json`, `vite.config.ts` (if needed), `docs/reference.md` & `docs/templates/manifest.md` (if changed) | — | `vp run docs:check && vp check && vp run pack && npx vp test run --project core src/core/schemas/json-schema.test.ts src/engines/rulesync/ test/docs-schemas.test.ts && npx vp test run --project e2e test/e2e/package.test.ts` | stronger · medium |
+| 1 | Upgrade npm devDependencies and regenerate Rulesync tables & schemas | done | `package.json`, `package-lock.json`, `src/core/harnesses.generated.ts`, `schemas/manifest.json`, `vite.config.ts` (if needed), `docs/reference.md` & `docs/templates/manifest.md` (if changed) | — | `vp run docs:check && vp check && vp run pack && npx vp test run --project core src/core/schemas/json-schema.test.ts src/engines/rulesync/ test/docs-schemas.test.ts && npx vp test run --project e2e test/e2e/package.test.ts` | stronger · medium |
 | 2 | Make user-root pruning generic (remove per-tool list) and add `FREEHAND_HOME` | pending | `src/core/generated.ts`, `src/core/generated-clean.ts`, `src/core/files.ts`, `src/features/uninstall/uninstall-project.ts`, `src/core/generated.test.ts`, `src/features/uninstall/uninstall-project.test.ts` | #1 | `npx vp test run --project core src/core/generated.test.ts src/features/uninstall/uninstall-project.test.ts` | faster · high |
 | 3 | Sync CI workflow pins, release Actions, `actions.lock`, and `--strict` context budget | pending | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/actions.lock`, `scripts/context-budget.ts` | #1 | `node scripts/context-budget.ts && zizmor .github/workflows/` | faster · high |
 | 4 | Re-verify library rules, codify two-contract Rulesync philosophy, and regenerate context | pending | `.rulesync/rules/project.md`, `.rulesync/rules/lib-rulesync.md`, `.rulesync/rules/lib-vite-plus.md`, `CONTRIBUTING.md`, `AGENTS.md` | #1, #3 | `vp run context:budget && vp run markdownlint && vp run spellcheck` | faster · high |
@@ -69,3 +69,4 @@ Language: French
 | How to codify the Rulesync decoupling philosophy and handle `.ownctx/record.json` / test literals? | Option B + Pass-1 single-source fix: `.rulesync/rules/lib-rulesync.md` as single authoritative source for the two-contract model and compact upgrade checklist, with 1-sentence pointers in `.rulesync/rules/project.md` and `CONTRIBUTING.md`; keep `.ownctx/record.json` and test literals untouched | Aligns with RFC 9413 / Terraform / Copier / Tolerant Reader and `AGENTS.md` single-source-of-truth rule; `.ownctx/record.json` is provenance and varied test literals prove version independence | the developer, 2026-12-22; Pass-1 `oc-plan-reviewer`; `research/decoupling-philosophy.md` |
 | Include unrelated audit refactors (`PROBE_FEATURES`, `plan.version !== 4` wording, `SHARED_FEATURES` dedup) in this change? | Option C1: Defer to dedicated stacked follow-up change(s) in a linked worktree based on `feat/upgrade-tools-and-rulesync` | YAGNI and scope discipline: keep this change clean and focused on the tool upgrade + generic root cleanup + philosophy codification | the developer, 2026-12-22; `research/rulesync-coupling-audit.md` |
 | Adopt `preserveUnownedSkills: string[]` or programmatic `watch()`? | No code change | `rulesync-config.ts` already preserves user-set `preserveUnownedSkills` via `...rest`; `ownctx` keeps zero runtime deps and invokes Rulesync via CLI only | the lead · `src/engines/rulesync/rulesync-config.ts:121`, `research/rulesync-50-to-53.md` |
+| Add `rovo`, `traecn`, `warpfactory` to `cspell.json` during Task #1? | Yes | `npm run docs:write` added the 4 new Rulesync 53.1.0 targets to `docs/templates/manifest.md`; `spellcheck` requires non-English target IDs in `cspell.json` | the lead · `gate-changed` (`spellcheck` FAIL) |
