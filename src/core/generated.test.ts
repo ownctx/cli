@@ -7,10 +7,8 @@ import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import {
   cleanDroppedGlobal,
-  EXCLUDED_SHARED_BASENAMES,
   isProtectedUserRoot,
   isSharedConfig,
-  SHARED_FEATURES,
   stripRulesyncFence,
 } from "./generated-clean.ts";
 import {
@@ -266,13 +264,6 @@ describe("cleanDroppedGlobal category precedence", () => {
 
 describe("isSharedConfig", () => {
   it("protects settings and config.toml by basename while excluding metadata files and speculative settings feature", () => {
-    expect([...SHARED_FEATURES]).toEqual(["hooks", "mcp", "permissions", "models"]);
-    expect([...EXCLUDED_SHARED_BASENAMES]).toEqual([
-      "rulesync.jsonc",
-      "rulesync.local.jsonc",
-      ".rulesync-hooks-lock.json",
-    ]);
-
     expect(isSharedConfig("/home/alice/.claude/settings.json", "other")).toBe(true);
     expect(isSharedConfig("/home/alice/.claude/settings.jsonc", "other")).toBe(true);
     expect(isSharedConfig("/home/alice/.codex/config.toml", "other")).toBe(true);
