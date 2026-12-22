@@ -1,15 +1,15 @@
 # rebalance-docs-and-repos — plan
 
-Status: in progress 2026-12-22 · Lane: change
+Status: shipped 2026-12-22 · Lane: change
 Base: `main` @ cde6108 · Branch: `docs/rebalance-docs-and-repos`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, research (`research/{code-map,competitors-and-ecosystem,modern-cli-docs-practices,readme-depth-and-self-discovery,docs-audit,strengths-map}.md`), grill (Batches 1–2), `spec.md`, `plan.md`, Pass-1 and clean Pass-2 `oc-plan-reviewer` review, plan confirmation, Tasks #1–#6 (`ownctx/cli` commits `e6476c5`, `97f761d`, `d7b0caf`, `7cd9bc4`, `02c909d`; sibling branches `docs/rebalance-docs-and-repos` committed at `../.github` `1ed3022`, `../templates` `0498c8b`, `../catalog` `6087483`; self-hosting fresh-session checkpoint reached after `.rulesync/rules/docs.md` update).
-- Next: Final whole-change review (§ 3) and /oc-ship (sync `specs/` deltas, run `oc-reviewer` over `cde6108...HEAD` and sibling repo diffs, apply any confirmed fixes, then `/oc-ship` across `ownctx/cli` and sibling repos per `Approvals: commit, push, PR`).
-- Step: review-and-ship.
+- Done: framing, research (`research/{code-map,competitors-and-ecosystem,modern-cli-docs-practices,readme-depth-and-self-discovery,docs-audit,strengths-map}.md`), grill (Batches 1–2), `spec.md`, `plan.md`, Pass-1 and clean Pass-2 `oc-plan-reviewer` review, plan confirmation, Tasks #1–#6 (`ownctx/cli` commits `e6476c5`, `97f761d`, `d7b0caf`, `7cd9bc4`, `02c909d`; sibling branches `docs/rebalance-docs-and-repos` committed at `../.github` `1ed3022`, `../templates` `0498c8b`, `../catalog` `6087483`), living `specs/` sync (`40a065a`), fresh whole-change `oc-reviewer` review and 3 confirmed fixes (`7a490a0`), full `npm run gate` (`9 passed`) + sibling validations, `digest.md`, push, and draft PRs across all 4 repos.
+- Next: human review, then `/oc-ship` archive once approved.
+- Step: archive.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
