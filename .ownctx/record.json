@@ -9,9 +9,9 @@
         "id": "spec-driven",
         "version": "0.1.0",
         "source": "git",
-        "location": "gh:ownctx/catalog/official/rulesync/spec-driven",
+        "location": "gh:ownctx/templates/rulesync/spec-driven",
         "ref": "main",
-        "commit": "96d51d710acf2762dfefe14ddc65dfaf44acaeac"
+        "commit": "e0f60beaf5e0d182d67a4025afb07ed3f7e67d5b"
       },
       "format": "rulesync",
       "mode": "rulesync",

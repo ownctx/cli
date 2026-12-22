@@ -34,11 +34,11 @@ async function scopedFixture() {
   await builtin.commit({
     "catalog.json": catalogFile("ownctx"),
     "templates/ownctx/rulesync/spec-driven.json": catalogEntry(
-      "gh:ownctx/catalog/official/rulesync/spec-driven",
+      "gh:ownctx/templates/rulesync/spec-driven",
       "project",
     ),
     "templates/ownctx/rulesync/template-author.json": catalogEntry(
-      "gh:ownctx/catalog/official/rulesync/template-author",
+      "gh:ownctx/templates/rulesync/template-author",
       "both",
     ),
     "templates/acme/rulesync/proj-default.json": catalogEntry("@acme/proj-default"),
@@ -150,7 +150,7 @@ describe("askTemplate scope filtering and [official] display", () => {
     ]);
     expect(seen[0]?.[0]?.hint).toContain("ownctx install template-author");
     expect(userPick).toMatchObject({
-      source: "gh:ownctx/catalog/official/rulesync/template-author",
+      source: "gh:ownctx/templates/rulesync/template-author",
     });
 
     const projectPick = await askTemplate({
@@ -169,7 +169,7 @@ describe("askTemplate scope filtering and [official] display", () => {
       "local-default",
     ]);
     expect(projectPick).toMatchObject({
-      source: "gh:ownctx/catalog/official/rulesync/spec-driven",
+      source: "gh:ownctx/templates/rulesync/spec-driven",
     });
   });
 
@@ -345,7 +345,7 @@ describe("managed policy filtering, default promotion, and picker deduplication"
       seen.filter((choice) => String(choice.label).startsWith("template-author")),
     ).toHaveLength(1);
     expect(deduped).toMatchObject({
-      source: "gh:ownctx/catalog/official/rulesync/template-author",
+      source: "gh:ownctx/templates/rulesync/template-author",
     });
 
     vi.mocked(select).mockImplementation(() => Promise.reject(new Error("should not prompt")));

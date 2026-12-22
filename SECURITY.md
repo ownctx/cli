@@ -15,8 +15,8 @@ acknowledgment within 7 days and an initial assessment within 14 days.
 
 ## Scope
 
-- Security reports cover the `ownctx` CLI, official templates in `ownctx/catalog` (`@ownctx/*` and `gh:ownctx/*`),
-  and the release pipeline (`.github/workflows/` and npm provenance).
+- Security reports cover the `ownctx` CLI, official templates in `ownctx/templates` (`@ownctx/*` and
+  `gh:ownctx/*`), the `ownctx/catalog` index, and the release pipeline (`.github/workflows/` and npm provenance).
 - `ownctx` calls `npm`, `git`, and optionally `rulesync`; sends no telemetry; and does not execute template scripts
   or hooks during `install`, `upgrade`, `templates`, `validate`, or `render`.
 - Non-official templates show an interactive preview of scripts, hooks, and tool-config artifacts before writing (or

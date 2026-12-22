@@ -4,13 +4,14 @@ import { execFileSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 const [scenario, demoArg] = process.argv.slice(2);
 if (scenario !== "hero" && scenario !== "upgrade") {
@@ -18,15 +19,36 @@ if (scenario !== "hero" && scenario !== "upgrade") {
 }
 
 const repo = process.cwd();
-const catalogSrc = resolve(process.env.OWNCTX_CATALOG_DIR ?? resolve(repo, "../ownctx-catalog"));
+const catalogSrc = resolve(process.env.OWNCTX_CATALOG_DIR ?? resolve(repo, "../catalog"));
+const templatesSrc = resolve(process.env.OWNCTX_TEMPLATES_DIR ?? resolve(repo, "../templates"));
 const demo = resolve(demoArg ?? resolve(repo, ".tmp/demo-fixtures", scenario));
 const app = resolve(demo, "my-app");
 const bin = resolve(demo, "bin");
+const home = resolve(demo, "home");
 const catalogWork = resolve(demo, "catalog-work");
 const catalogBare = resolve(demo, "catalog.git");
+const templatesWork = resolve(demo, "templates-work");
+const templatesBare = resolve(demo, "templates.git");
+
+function cleanEnv(extra = {}) {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("OWNCTX_")) delete env[key];
+  }
+  return {
+    ...env,
+    HOME: home,
+    XDG_CONFIG_HOME: resolve(demo, "config"),
+    XDG_CACHE_HOME: resolve(demo, "cache"),
+    OWNCTX_NO_SYSTEM_CONFIG: "1",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    ...extra,
+  };
+}
 
 function git(cwd, ...args) {
-  execFileSync("git", args, { cwd, stdio: "ignore" });
+  execFileSync("git", args, { cwd, env: cleanEnv(), stdio: "ignore" });
 }
 
 function initRepo(cwd) {
@@ -35,8 +57,8 @@ function initRepo(cwd) {
   git(cwd, "config", "user.email", "dev@example.com");
 }
 
-function setSpecDrivenVersion(catalogDir, version) {
-  const manifestPath = resolve(catalogDir, "official/rulesync/spec-driven/manifest.json");
+function setSpecDrivenVersion(templatesDir, version) {
+  const manifestPath = resolve(templatesDir, "rulesync/spec-driven/manifest.json");
   const data = JSON.parse(readFileSync(manifestPath, "utf8"));
   data.version = version;
   writeFileSync(manifestPath, `${JSON.stringify(data, null, 2)}\n`);
@@ -47,17 +69,35 @@ function setupCatalog() {
     recursive: true,
     filter: (src) => basename(src) !== ".git",
   });
-  setSpecDrivenVersion(catalogWork, "1.0.0");
   initRepo(catalogWork);
   git(catalogWork, "add", ".");
-  git(catalogWork, "commit", "-qm", "feat: initial catalog v1.0.0");
-  execFileSync("git", ["clone", "--bare", "-q", catalogWork, catalogBare], { stdio: "ignore" });
+  git(catalogWork, "commit", "-qm", "feat: initial catalog");
+  execFileSync("git", ["clone", "--bare", "-q", catalogWork, catalogBare], {
+    env: cleanEnv(),
+    stdio: "ignore",
+  });
   git(catalogWork, "remote", "add", "origin", catalogBare);
 }
 
-function pushCatalogV2() {
-  const tplDir = resolve(catalogWork, "official/rulesync/spec-driven");
-  setSpecDrivenVersion(catalogWork, "1.1.0");
+function setupTemplates() {
+  cpSync(templatesSrc, templatesWork, {
+    recursive: true,
+    filter: (src) => basename(src) !== ".git",
+  });
+  setSpecDrivenVersion(templatesWork, "1.0.0");
+  initRepo(templatesWork);
+  git(templatesWork, "add", ".");
+  git(templatesWork, "commit", "-qm", "feat: initial templates v1.0.0");
+  execFileSync("git", ["clone", "--bare", "-q", templatesWork, templatesBare], {
+    env: cleanEnv(),
+    stdio: "ignore",
+  });
+  git(templatesWork, "remote", "add", "origin", templatesBare);
+}
+
+function pushTemplatesV2() {
+  const tplDir = resolve(templatesWork, "rulesync/spec-driven");
+  setSpecDrivenVersion(templatesWork, "1.1.0");
 
   const core = resolve(tplDir, "files/rules/{{prefix}}-core.md");
   writeFileSync(
@@ -68,10 +108,10 @@ function pushCatalogV2() {
     ),
   );
 
-  const check = resolve(tplDir, "files/skills/{{prefix}}-check/SKILL.md");
+  const gate = resolve(tplDir, "files/skills/{{prefix}}-gate/SKILL.md");
   writeFileSync(
-    check,
-    `${readFileSync(check, "utf8")}\n- Prefer the narrowest failing test before rerunning the full gate.\n`,
+    gate,
+    `${readFileSync(gate, "utf8")}\n- Prefer the narrowest failing test before rerunning the full gate.\n`,
   );
 
   const releaseDir = resolve(tplDir, "files/skills/{{prefix}}-release");
@@ -81,9 +121,9 @@ function pushCatalogV2() {
     '---\nname: "{{prefix}}-release"\ndescription: Prepare a versioned release checklist and verify changelog notes.\ntargets: ["*"]\n---\n# Release checklist\n\nVerify tests, tag, and changelog before publishing.\n',
   );
 
-  git(catalogWork, "add", ".");
-  git(catalogWork, "commit", "-qm", "feat(spec-driven): release 1.1.0");
-  git(catalogWork, "push", "-q", "origin", "main");
+  git(templatesWork, "add", ".");
+  git(templatesWork, "commit", "-qm", "feat(spec-driven): release 1.1.0");
+  git(templatesWork, "push", "-q", "origin", "main");
 }
 
 function setupApp() {
@@ -105,12 +145,17 @@ function setupApp() {
 }
 
 function writeNpxShim() {
-  const realNpx = execFileSync("which", ["npx"], { encoding: "utf8" }).trim();
+  const siblingNpx = resolve(dirname(process.execPath), "npx");
+  const realNpx = existsSync(siblingNpx)
+    ? siblingNpx
+    : execFileSync("which", ["npx"], { encoding: "utf8" }).trim();
+  // Pin node directly so `#!/usr/bin/env node` in rulesync bypasses mise shims after HOME changes.
+  symlinkSync(process.execPath, resolve(bin, "node"));
   writeFileSync(
     resolve(bin, "npx"),
     [
       "#!/usr/bin/env bash",
-      `if [ "$1" = "ownctx" ]; then shift; exec node "${resolve(repo, "dist/cli.mjs")}" "$@"; fi`,
+      `if [ "$1" = "ownctx" ]; then shift; exec "${process.execPath}" "${resolve(repo, "dist/cli.mjs")}" "$@"; fi`,
       `exec "${realNpx}" "$@"`,
       "",
     ].join("\n"),
@@ -119,17 +164,16 @@ function writeNpxShim() {
 }
 
 function seedUpgrade() {
-  const env = {
-    ...process.env,
+  const env = cleanEnv({
     PATH: `${bin}:${process.env.PATH}`,
-    XDG_CONFIG_HOME: resolve(demo, "config"),
-    XDG_CACHE_HOME: resolve(demo, "cache"),
-    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_COUNT: "2",
     GIT_CONFIG_KEY_0: `url.file://${catalogBare}.insteadOf`,
     GIT_CONFIG_VALUE_0: "https://github.com/ownctx/catalog.git",
-  };
+    GIT_CONFIG_KEY_1: `url.file://${templatesBare}.insteadOf`,
+    GIT_CONFIG_VALUE_1: "https://github.com/ownctx/templates.git",
+  });
   execFileSync(
-    "node",
+    process.execPath,
     [
       resolve(repo, "dist/cli.mjs"),
       "install",
@@ -151,13 +195,14 @@ function seedUpgrade() {
   );
   git(app, "add", "CLAUDE.md");
   git(app, "commit", "-qm", "docs: add team conventions to CLAUDE.md");
-  pushCatalogV2();
+  pushTemplatesV2();
 }
 
 rmSync(demo, { recursive: true, force: true });
 for (const dir of [
   resolve(app, "node_modules/.bin"),
   bin,
+  home,
   resolve(demo, "config"),
   resolve(demo, "cache"),
 ]) {
@@ -165,6 +210,7 @@ for (const dir of [
 }
 
 setupCatalog();
+setupTemplates();
 setupApp();
 writeNpxShim();
 if (scenario === "upgrade") seedUpgrade();

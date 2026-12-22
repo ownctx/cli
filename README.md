@@ -161,8 +161,8 @@ If your local edit overlaps an upstream change on the same lines, `upgrade` leav
 - **Lifecycle commands**: `install` (`init`), `upgrade`, `uninstall`, `detach`, `status`, `templates`.
 - **Configuration & modules**: `module` (`add`, `remove`, `list`), `mode`, `local`, `persist`, `reconfigure`.
 - **Authoring & diagnostics**: `render`, `validate`, `docs` (`schema`).
-- **`spec-driven` (official template in [`ownctx/catalog`](https://github.com/ownctx/catalog))**: install with `npx ownctx install spec-driven` or pick it from interactive `npx ownctx install`. Uses `rulesync` format to target `rulesync` agents, with a lean rule hierarchy, five subagents (including dedicated `<p>-plan-reviewer` and `<p>-reviewer` with a double-locked adaptive review loop and `stronger · medium` audit routing), a check gate contract, three delivery lanes (`trivial`, `bug`, and `change`), and five optional modules (`decisions`, `specs`, `hooks`, `ci`, and `worktree`). See the [`spec-driven` guide](https://github.com/ownctx/catalog/blob/main/official/rulesync/spec-driven/README.md).
-- **`template-author` (official authoring template in [`ownctx/catalog`](https://github.com/ownctx/catalog))**: guides an AI coding agent to extract an existing repository's agent context into a parameterized, validated `ownctx` template under `.ownctx/templates/<id>/` using `ownctx docs` and `ownctx validate`. Install temporarily with `npx ownctx install template-author --gitignored --yes` and remove cleanly with `npx ownctx uninstall template-author --yes`.
+- **`spec-driven` (official template in [`ownctx/templates`](https://github.com/ownctx/templates))**: install with `npx ownctx install spec-driven` or pick it from interactive `npx ownctx install`. Uses `rulesync` format to target `rulesync` agents, with a lean rule hierarchy, five subagents (including dedicated `<p>-plan-reviewer` and `<p>-reviewer` with a double-locked adaptive review loop and `stronger · medium` audit routing), a check gate contract, three delivery lanes (`trivial`, `bug`, and `change`), and five optional modules (`decisions`, `specs`, `hooks`, `ci`, and `worktree`). See the [`spec-driven` guide](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md).
+- **`template-author` (official authoring template in [`ownctx/templates`](https://github.com/ownctx/templates))**: guides an AI coding agent to extract an existing repository's agent context into a parameterized, validated `ownctx` template under `.ownctx/templates/<id>/` using `ownctx docs` and `ownctx validate`. Install temporarily with `npx ownctx install template-author --gitignored --yes` and remove cleanly with `npx ownctx uninstall template-author --yes`.
 
 ## Supported AI coding agents
 
@@ -194,6 +194,5 @@ Thanks to [rulesync](https://github.com/dyoshikawa/rulesync) by [dyoshikawa](htt
 
 - **Questions and ideas**: [GitHub Discussions](https://github.com/ownctx/cli/discussions)
 - **Contributing**: [Contributing guide](https://github.com/ownctx/cli/blob/main/CONTRIBUTING.md)
-- **Maintainers**: [MAINTAINERS.md](https://github.com/ownctx/cli/blob/main/MAINTAINERS.md)
 - **Security**: report vulnerabilities privately via the [security policy](https://github.com/ownctx/cli/blob/main/SECURITY.md)
 - **License**: [MIT License](https://github.com/ownctx/cli/blob/main/LICENSE)

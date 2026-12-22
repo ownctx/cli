@@ -9,7 +9,7 @@ for multi-agent generation with `rulesync`.
 
 - [Your first template](first-template.md): build a minimal standalone template with a variable and optional module,
   validate it with `npx ownctx validate`, preview it with `npx ownctx render`, and install it with `npx ownctx install`.
-- **Extract from an existing repository**: install the official `template-author` template from `ownctx/catalog`
+- **Extract from an existing repository**: install the official `template-author` template from `ownctx/templates`
   (`npx ownctx install template-author --gitignored --yes`) to let your AI coding agent turn existing repository rules,
   skills, hooks, and MCP configs into a validated template under `.ownctx/templates/<id>/`.
 
@@ -38,8 +38,8 @@ Read any authoring guide or JSON Schema directly from the installed CLI with `ow
 
 ## Real-world examples
 
-- [`spec-driven`](https://github.com/ownctx/catalog/blob/main/official/rulesync/spec-driven/README.md): official
+- [`spec-driven`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md): official
   multi-agent `rulesync`-format template demonstrating optional modules, folder detection, computed variables, and
   Liquid partials.
-- [`template-author`](https://github.com/ownctx/catalog/tree/main/official/rulesync/template-author): official skill
+- [`template-author`](https://github.com/ownctx/templates/tree/main/rulesync/template-author): official skill
   template guiding agents through `ownctx docs` and `ownctx validate`.

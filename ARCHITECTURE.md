@@ -5,7 +5,7 @@ invariants rather than listing every helper file (`git ls-files src` lists curre
 
 ## Bird's-eye view
 
-`ownctx` renders one or more agent context templates (official templates hosted in `gh:ownctx/catalog`, npm packages,
+`ownctx` renders one or more agent context templates (official templates hosted in `gh:ownctx/templates`, npm packages,
 Git refs, or local folders) with a project's or user's answers through a per-format engine: `rulesync` for shared
 `.rulesync/` sources, or standalone `native` for any lowercase harness format without Rulesync. Installed state lives in
 `.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal `--gitignored`, fenced in
@@ -78,6 +78,6 @@ network/spawn restrictions, and kebab-case filenames via `config/lint.ts`.
 | Zero-dependency `vp pack` ESM bundle on Node `>=24.15.0` | Fast `npx ownctx` with no transitive install tree; native TS for repo scripts         | Runtime `dependencies`; raw `.ts` on npm; standalone binaries       |
 | Agent-first `--json` contract + `process.exitCode`       | Deterministic stdout parsing and flushed pipes (`0`/`1`/`2`/`130`)                    | `process.exit()` truncation; prompting on EOF                       |
 | In-memory `HostTree` + stored `.ownctx/bases/<id>.json`  | Atomic previews, offline 3-way merges, clean staged conflicts in `.ownctx/conflicts/` | Conflict markers in live files; re-rendering old versions via `npx` |
-| Catalog-hosted official templates (`gh:ownctx/catalog`)  | Single release pipeline for CLI; official templates versioned in Git                  | Bundling templates inside the npm CLI tarball                       |
+| Repo-hosted official templates (`gh:ownctx/templates`)   | Single release pipeline for CLI; official templates versioned in Git                  | Bundling templates inside the npm CLI tarball                       |
 | Documented tool CLIs (`rulesync --json`, `git`) only     | Survives upstream updates; keeps standalone native templates Rulesync-free            | Bundling `rulesync`; internal API patches; per-harness adapters     |
 | Non-blocking local CLI + opt-in `managed.json` policy    | Keeps local workflows unblocked while letting IT enforce source/mode rules            | Host-filesystem sandboxing; heuristic secret scanners               |

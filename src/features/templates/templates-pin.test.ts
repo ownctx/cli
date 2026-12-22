@@ -20,11 +20,11 @@ describe("pinName formatting", () => {
         id: "spec-driven",
         version: "0.1.0",
         source: "git",
-        location: "gh:ownctx/catalog/official/rulesync/spec-driven",
+        location: "gh:ownctx/templates/rulesync/spec-driven",
         ref: "main",
         commit: SHA,
       }),
-    ).toBe(`gh:ownctx/catalog/official/rulesync/spec-driven#${SHA}`);
+    ).toBe(`gh:ownctx/templates/rulesync/spec-driven#${SHA}`);
     expect(
       pinName({
         id: "house",

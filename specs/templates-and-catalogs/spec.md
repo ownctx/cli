@@ -13,29 +13,29 @@ Git repositories, local folders, and catalogs.
 ### Requirement: Template discovery and source resolution
 
 The system SHALL resolve official templates dynamically from verified `ownctx/` entries in the built-in
-catalog (`gh:ownctx/catalog`, hosting `spec-driven` and `template-author` with zero bundled templates in the
-CLI package), resolve `ownctx/<id>`, bare `<id>`, npm packages, Git sources, and local folders (rejecting
-legacy `bundled` / `bundled:<id>` cleanly), and list available templates via `ownctx templates [word]` with
-unified `--scope <project|user>` / `-u, --user`, `--format`, `--category`, `--author`, `--refresh`, and
-`--json`. `ownctx/<id>` SHALL resolve strictly against verified `ownctx/` entries (refusing with
-`POLICY_VIOLATION` when `policy.officialCatalog: false`, or `UNUSABLE_SOURCE` when disabled/missing without
-querying npm); bare `<id>` SHALL check verified `ownctx/` entries first when `officialCatalog` is enabled —
-failing closed with an actionable error directing unscoped npm users to `npm:<id>` if the official catalog
-is unreachable with no cached snapshot, and falling through to unscoped npm only when the catalog was read
-from network or cache without `<id>` or when `officialCatalog` is disabled — running `checkSourceAllowed` on
-the resolved concrete source before fetching/cloning and pinning the concrete Git/npm source. Bare
-non-interactive `ownctx install --yes` with no configured `template` SHALL auto-select when exactly one
-allowed template exists or refuse cleanly (`MISSING_TEMPLATE`) naming `ownctx install <template>` and
-`config.json`. Both `ownctx templates` and interactive `ownctx install` SHALL order verified official entries
-first (right after any promoted configured `(default)`), render `<id> [official]` in the interactive picker
-and a styled `[official]` badge on TTY (`official` off-TTY, `official: true` in `--json`) with
-`ownctx install <id>` as the install command, support `--author ownctx`, honor `officialCatalog` and
-`communityCatalog` controls (role-isolating `ownctx/` vs non-`ownctx/` entries, rejecting spoofed `ownctx/`
-entries pointing outside `ownctx` as skipped, and performing zero network fetches when both are disabled),
-deduplicate a configured default `template` against official and catalog entries (or surface unlisted
-defaults in `ownctx templates`), filter template rows and choices by `managed.json` `policy.allowedSources`
-/ `policy.blockedSources`, and filter non-policy catalog repository URLs by `policy.blockedSources` while
-always keeping `policy.catalogs`.
+catalog (`gh:ownctx/catalog`, indexing official templates such as `spec-driven` and `template-author` hosted
+in `gh:ownctx/templates/<format>/<id>` with zero bundled templates in the CLI package), resolve `ownctx/<id>`,
+bare `<id>`, npm packages, Git sources, and local folders (rejecting legacy `bundled` / `bundled:<id>`
+cleanly), and list available templates via `ownctx templates [word]` with unified `--scope <project|user>` /
+`-u, --user`, `--format`, `--category`, `--author`, `--refresh`, and `--json`. `ownctx/<id>` SHALL resolve
+strictly against verified `ownctx/` entries (refusing with `POLICY_VIOLATION` when
+`policy.officialCatalog: false`, or `UNUSABLE_SOURCE` when disabled/missing without querying npm); bare `<id>`
+SHALL check verified `ownctx/` entries first when `officialCatalog` is enabled — failing closed with an
+actionable error directing unscoped npm users to `npm:<id>` if the official catalog is unreachable with no
+cached snapshot, and falling through to unscoped npm only when the catalog was read from network or cache
+without `<id>` or when `officialCatalog` is disabled — running `checkSourceAllowed` on the resolved concrete
+source before fetching/cloning and pinning the concrete Git/npm source. Bare non-interactive
+`ownctx install --yes` with no configured `template` SHALL auto-select when exactly one allowed template
+exists or refuse cleanly (`MISSING_TEMPLATE`) naming `ownctx install <template>` and `config.json`. Both
+`ownctx templates` and interactive `ownctx install` SHALL order verified official entries first (right after
+any promoted configured `(default)`), render `<id> [official]` in the interactive picker and a styled
+`[official]` badge on TTY (`official` off-TTY, `official: true` in `--json`) with `ownctx install <id>` as
+the install command, support `--author ownctx`, honor `officialCatalog` and `communityCatalog` controls
+(role-isolating `ownctx/` vs non-`ownctx/` entries, rejecting spoofed `ownctx/` entries pointing outside
+`ownctx` as skipped, and performing zero network fetches when both are disabled), deduplicate a configured
+default `template` against official and catalog entries (or surface unlisted defaults in `ownctx templates`),
+filter template rows and choices by `managed.json` `policy.allowedSources` / `policy.blockedSources`, and
+filter non-policy catalog repository URLs by `policy.blockedSources` while always keeping `policy.catalogs`.
 
 #### Scenario: Official catalog discovery, `[official]` UI, and `--scope` filtering
 

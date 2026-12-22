@@ -121,7 +121,7 @@ All `rulesync`-format template files—including YAML front matter—render thro
 sources harness-neutral across multi-developer repositories using `rulesync.local.jsonc`, emit Rulesync's native
 per-target front matter blocks (`claudecode:`, `codexcli:`, `antigravity-cli:`) directly—Rulesync strips unused target
 blocks automatically during `rulesync generate` (see
-[`official/rulesync/spec-driven/partials/subagent-front-matter.liquid`](https://github.com/ownctx/catalog/blob/main/official/rulesync/spec-driven/partials/subagent-front-matter.liquid)):
+[`rulesync/spec-driven/partials/subagent-front-matter.liquid`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/partials/subagent-front-matter.liquid)):
 
 ```yaml
 ---

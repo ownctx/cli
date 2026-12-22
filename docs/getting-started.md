@@ -127,7 +127,7 @@ Pass any source directly to `npx ownctx install <source>` (or pass multiple sour
 ```sh
 npx ownctx install spec-driven                    # official id resolved from ownctx/catalog
 npx ownctx install ownctx/spec-driven             # explicit official catalog shorthand
-npx ownctx install template-author                # official template-authoring helper from ownctx/catalog
+npx ownctx install template-author                # official template-authoring helper (ownctx/templates)
 npx ownctx install @acme/template-kit@^1.0.0      # npm package (also npm:<package>[@<range>])
 npx ownctx install gh:acme/templates/kit#main     # GitHub shorthand or any Git URL#<ref>
 npx ownctx install ./local/template               # local folder, committed or uncommitted

@@ -7,7 +7,7 @@ globs: [".rulesync/**"]
 # template practices
 
 - **`[package]` vs `[repository]` split**: carry any practice that holds for every project rendering
-  `spec-driven` into `ownctx/catalog` (`official/rulesync/spec-driven/`), and keep in
+  `spec-driven` into `ownctx/templates` (`rulesync/spec-driven/`), and keep in
   `.rulesync/rules/` only what belongs to `ownctx` itself (its code, its libraries, its workshop). Lessons
   `/oc-learn` writes follow the same split.
   <!-- evidence: the developer's "from now on", 2026-12-04, on the lessons of a template change; remove when: this
@@ -20,9 +20,9 @@ globs: [".rulesync/**"]
   - Place strictly orthogonal additions in their natural section (or before any `## Report` block), and keep
     YAML `description` untouched unless trigger routing changes.
 - **Re-render and 3-way merge workflow**:
-  - After updating `spec-driven` in `ownctx/catalog` (`official/rulesync/spec-driven`), build
-    and sync with `npx vp pack`, `node dist/cli.mjs upgrade` (against `ownctx/catalog` `main`, or test locally
-    with `node dist/cli.mjs install <catalog-checkout>/official/rulesync/spec-driven --yes --force --var prefix=oc --var worktreesFolder=.worktrees --var specsFolder=specs --mode rulesync --rulesync-install repo --harness <yours> --modules specs,hooks,worktree`),
+  - After updating `spec-driven` in `ownctx/templates` (`rulesync/spec-driven`), build
+    and sync with `npx vp pack`, `node dist/cli.mjs upgrade` (against `ownctx/templates` `main`, or test locally
+    with `node dist/cli.mjs install <templates-checkout>/rulesync/spec-driven --yes --force --var prefix=oc --var worktreesFolder=.worktrees --var specsFolder=specs --mode rulesync --rulesync-install repo --harness <yours> --modules specs,hooks,worktree`),
     and `npm run context`.
   - Inspect every staged file in `.ownctx/conflicts/` before resolving and removing it, keep
     `.ownctx/bases/spec-driven.json` current, and verify intentional in-place customizations survive a second
