@@ -35,7 +35,7 @@ export function defineModule(root: Command, out: Output): void {
             "ownctx module add hooks --yes",
             "ownctx module remove hooks --yes",
           ],
-          "modules.md",
+          "commands.md#module",
         ),
       ),
     out,
@@ -111,7 +111,7 @@ export function defineMode(root: Command, out: Output): void {
           "ownctx mode native --prune --yes",
           "ownctx mode rulesync --rulesync-install repo --yes",
         ],
-        "modes.md#switch-modes-or-channels-with-ownctx-mode",
+        "commands.md#mode",
       ),
     )
     .action(async (to, template, options) => {
@@ -145,7 +145,7 @@ export function defineLocal(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx local cursor --yes", "ownctx local claudecode codexcli --yes"],
-        "modes.md#configure-or-drop-local-harnesses",
+        "commands.md#local",
       ),
     )
     .action(async (harnesses, options) => {
@@ -170,7 +170,7 @@ export function definePersist(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx persist committed template-author --yes", "ownctx persist gitignored --all --yes"],
-        "upgrade.md#promote-or-demote-persistence-with-ownctx-persist",
+        "commands.md#persist",
       ),
     )
     .action(async (targetPersistence, templates, options) => {
@@ -202,7 +202,7 @@ export function defineReconfigure(root: Command, out: Output): void {
       "after",
       helpAfter(
         ["ownctx reconfigure", "ownctx reconfigure spec-driven"],
-        "getting-started.md#configure-local-harnesses-or-reconfigure-answers",
+        "commands.md#reconfigure",
       ),
     )
     .action(async (template, options) => {
