@@ -1,6 +1,6 @@
 # extract-official-templates — plan
 
-Status: in progress 2026-12-22 · Lane: change
+Status: confirmed 2026-12-22 · Lane: change
 Base: `main` @ bbce691 · Branch: `refactor/extract-official-templates`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
@@ -10,8 +10,8 @@ Language: French
 - Read first: `spec.md`, then this file's tasks and decision log.
 - Done: none.
 - Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + description noted for UI due to `GH_TOKEN` 403), Task #4 (`ownctx/cli` record/rules/docs migrated, `gate-changed` green), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green), Task #7 (`ownctx/.github` pushed @ `d72a55d` + `ownctx.code-workspace` updated).
-- Next: Mid-build replan (`oc-plan § Change or abandon`) to include `MAINTAINERS.md` cleanup across `cli`, `catalog`, and `templates`; Task #2 (`ownctx/catalog#1` open and CI green, awaiting ruleset `tittle`→`title` fix & merge).
-- Step: paused mid-build for replan.
+- Next: Task #2 (verify ruleset `30236237` fix and merge `ownctx/catalog#1`), Task #3 (`ownctx/catalog` PR 2 removing `official/` and `MAINTAINERS.md`), Task #8 (remove `MAINTAINERS.md` in `ownctx/cli` and `ownctx/templates`), and Task #6 (VHS demos).
+- Step: ready for `/oc-build`.
 
 ## Tasks
 
@@ -19,11 +19,12 @@ Language: French
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main` | done | `../templates/**` (new repo + GitHub repo & `protect-main` ruleset) | — | `ownctx validate --strict`, `gh actions-lock --verify`, `gh run list -R ownctx/templates --branch main` | stronger · medium |
 | 2 | Patch `ownctx/catalog` ruleset (`tittle` → `title`) and update `templates/ownctx/` via PR 1 | in progress | `../catalog/templates/ownctx/rulesync/{spec-driven,template-author}.json`, `ownctx/catalog` ruleset `30236237` | `#1` | `vp run pack &&` offline `ownctx templates --refresh --json` + `gh api` ruleset check | faster · high |
-| 3 | Remove `official/` and clean `ownctx/catalog` `.github/` and docs via PR 2 | pending | `../catalog/official/**` (delete), `../catalog/.github/{CODEOWNERS,workflows/ci.yml}`, `../catalog/{README,CONTRIBUTING}.md` | `#2` | `vp run pack && test ! -e ../catalog/official &&` offline `ownctx templates --refresh --json` + `gh actions-lock --verify` | faster · high |
+| 3 | Remove `official/` and `MAINTAINERS.md` and clean `ownctx/catalog` `.github/` and docs via PR 2 | pending | `../catalog/official/**` (delete), `../catalog/MAINTAINERS.md` (delete), `../catalog/.github/{CODEOWNERS,workflows/ci.yml}`, `../catalog/{README,CONTRIBUTING}.md` | `#2` | `npx vp run pack && test ! -e ../catalog/official && test ! -e ../catalog/MAINTAINERS.md &&` offline `ownctx templates --refresh --json` + `gh actions-lock --verify` | faster · high |
 | 4 | Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs | done | `.ownctx/record.json`, `.rulesync/rules/{project,template-practices}.md`, `AGENTS.md`, `.agents/**`, `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/{README,getting-started,modules}.md`, `docs/templates/{README,formats}.md` | `#1` | `vp run pack && npm run context && npm run gate:changed -- markdownlint spellcheck docs:check context:budget && node dist/cli.mjs status` + `git grep` | faster · medium |
 | 5 | Migrate `ownctx/cli` tests to separate `catalog` + `templates` repos | done | `src/commands/templates.test.ts`, `src/core/schemas/record-schema.test.ts`, `src/features/catalogs/catalogs.test.ts`, `src/features/preview/preview.test.ts`, `src/features/templates/templates-{choice,list,pin,policy,resolve,source,trust}.test.ts`, `test/e2e/preview.test.ts` | — | targeted `vp test run` (`core`, `commands`, `e2e`) + `git grep` zero `catalog/official` | faster · high |
-| 6 | Make VHS demo tapes multi-repo, hermetic, and regenerate demos | pending | `assets/tapes/{setup.mjs,hero.tape,upgrade.tape}`, `assets/{demo-hero.gif,demo-upgrade.webp}` | `#1`, `#3` | `vp run pack && VHS_NO_SANDBOX=1 mise x vhs@2.0.1 -- vhs` (both tapes) + size & env-leak audit | faster · high |
+| 6 | Make VHS demo tapes multi-repo, hermetic, and regenerate demos | pending | `assets/tapes/{setup.mjs,hero.tape,upgrade.tape}`, `assets/{demo-hero.gif,demo-upgrade.webp}` | `#1`, `#3`, `#8` | `vp run pack && VHS_NO_SANDBOX=1 mise x vhs@2.0.1 -- vhs` (both tapes) + size & env-leak audit | faster · high |
 | 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | done | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
+| 8 | Remove redundant `MAINTAINERS.md` and references in `ownctx/cli` and `ownctx/templates` | pending | `MAINTAINERS.md` (delete), `README.md`, `../templates/MAINTAINERS.md` (delete), `../templates/{README.md,.github/CODEOWNERS}` | `#1`, `#4` | `test ! -e MAINTAINERS.md && test ! -e ../templates/MAINTAINERS.md && npm run gate:changed -- markdownlint spellcheck docs:check` + `git grep -ni "maintainers\.md"` | faster · medium |
 
 ### #1 Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main`
 
@@ -46,22 +47,22 @@ Language: French
   - Owned files (PR 1 touches **only** `templates/ownctx/` so `../catalog/.github/workflows/ci.yml:68-73` `namespace` job passes): `../catalog/templates/ownctx/rulesync/spec-driven.json:3`, `../catalog/templates/ownctx/rulesync/template-author.json:3`.
   - Applicable rules: user global rules (`gh run list`/`gh run view`).
 - **Deliverables**:
-  - Patch `repos/ownctx/catalog/rulesets/30236237` via `gh api -X PUT` to fix `"tittle"` → `"title"`.
+  - Developer fixes `"tittle"` → `"title"` on `repos/ownctx/catalog/rulesets/30236237` via GitHub UI (`GH_TOKEN` lacks `Administration: write`, HTTP 403), verified read-only via `gh api repos/ownctx/catalog/rulesets/30236237`.
   - On a branch in `../catalog`, update **only** `templates/ownctx/rulesync/spec-driven.json` and `templates/ownctx/rulesync/template-author.json` so `"source"` points to `gh:ownctx/templates/rulesync/spec-driven` and `gh:ownctx/templates/rulesync/template-author`.
   - Verify offline with `vp run pack && OWNCTX_NO_SYSTEM_CONFIG=1 OWNCTX_OFFICIAL_CATALOG="file://$PWD/../catalog#HEAD" OWNCTX_COMMUNITY_CATALOG="file://$PWD/../catalog#HEAD" node dist/cli.mjs templates --refresh --json` (zero `skipped`/`unreachable`, both entries `official: true` pointing to `gh:ownctx/templates/rulesync/<id>`).
   - Ship PR 1 (`feat(ownctx): point official entries to ownctx/templates`) and merge it into `ownctx/catalog` `main` (per the chosen shipping preset; if `commit`-only, keep locally staged/committed cleanly).
 
-### #3 Remove `official/` and clean `ownctx/catalog` `.github/` and docs via PR 2
+### #3 Remove `official/` and `MAINTAINERS.md` and clean `ownctx/catalog` `.github/` and docs via PR 2
 
-- **Scenarios**: `ownctx/catalog` indexes `ownctx/templates` via `templates/ownctx/` and removes `official/` in two CI-compliant PRs.
+- **Scenarios**: `ownctx/catalog` indexes `ownctx/templates` via `templates/ownctx/` and removes `official/` in two CI-compliant PRs; Redundant `MAINTAINERS.md` files and references are removed across `ownctx` repositories.
 - **Anchors**:
-  - Owned files (PR 2 touches **zero** `templates/` files so `../catalog/.github/workflows/ci.yml:68-73` `namespace` job exits `0`): `../catalog/official/` (delete via `trash` + `git add -A`), `../catalog/.github/CODEOWNERS:1-6`, `../catalog/.github/workflows/ci.yml:1,29-36`, `../catalog/README.md:6-20,45-81`, `../catalog/CONTRIBUTING.md:3-5,51-56`.
+  - Owned files (PR 2 touches **zero** `templates/` files so `../catalog/.github/workflows/ci.yml:68-73` `namespace` job exits `0`): `../catalog/official/` (delete via `trash` + `git add -A`), `../catalog/MAINTAINERS.md` (delete via `trash` + `git add -A`), `../catalog/.github/CODEOWNERS:1-6` (remove `/official/` and `MAINTAINERS.md` comment), `../catalog/.github/workflows/ci.yml:1,29-36`, `../catalog/README.md:6-20,45-90` (including `:83,89` `MAINTAINERS.md` references), `../catalog/CONTRIBUTING.md:3-5,51-56`.
   - Applicable rules: user global rules (`trash`, `gh run list`/`gh run view`).
 - **Deliverables**:
-  - Starting from updated `ownctx/catalog` `main` (after `#2`), delete `official/` completely with `trash` and stage with `git add -A -- official`.
-  - Remove `/official/ @ownctx/maintainers` from `.github/CODEOWNERS` and remove the `Validate official templates with ownctx` step from `.github/workflows/ci.yml` (update line 1 header comment).
-  - Update `README.md` (`:6-20,45-81`) and `CONTRIBUTING.md` (`:3-5,51-56`) so `ownctx/catalog` is documented strictly as a pure JSON index pointing official entries to `ownctx/templates` (and local `insteadOf` testing notes both `ownctx/catalog` and `ownctx/templates` when needed).
-  - Verify `test ! -e ../catalog/official`, `gh actions-lock --verify`, and offline `ownctx templates --refresh --json` (zero `skipped`/`unreachable`), then ship PR 2 (`refactor: remove official templates from catalog index`) per the chosen shipping preset.
+  - Starting from updated `ownctx/catalog` `main` (after `#2`), delete `official/` and `MAINTAINERS.md` completely with `trash` and stage with `git add -A -- official MAINTAINERS.md`.
+  - Remove `/official/ @ownctx/maintainers` and the `# Active maintainers are listed in MAINTAINERS.md.` comment from `.github/CODEOWNERS`, and remove the `Validate official templates with ownctx` step from `.github/workflows/ci.yml` (update line 1 header comment).
+  - Update `README.md` (`:6-20,45-90`, removing `MAINTAINERS.md` layout line `:83` and mention `:89`) and `CONTRIBUTING.md` (`:3-5,51-56`) so `ownctx/catalog` is documented strictly as a pure JSON index pointing official entries to `ownctx/templates` (and local `insteadOf` testing notes both `ownctx/catalog` and `ownctx/templates` when needed).
+  - Verify `test ! -e ../catalog/official && test ! -e ../catalog/MAINTAINERS.md`, `gh actions-lock --verify`, `git grep -ni "maintainers\.md"` (zero hits), and offline `ownctx templates --refresh --json` (zero `skipped`/`unreachable`), then ship PR 2 (`refactor: remove official templates and MAINTAINERS.md from catalog`) per the chosen shipping preset.
 
 ### #4 Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs
 
@@ -123,6 +124,17 @@ Language: French
   - Update `../.github/SECURITY.md` scope to include `ownctx/templates` alongside `ownctx/catalog` and `ownctx/cli`.
   - Add `{ "path": "templates" }` to `../ownctx.code-workspace`.
 
+### #8 Remove redundant `MAINTAINERS.md` and references in `ownctx/cli` and `ownctx/templates`
+
+- **Scenarios**: Redundant `MAINTAINERS.md` files and references are removed across `ownctx` repositories.
+- **Anchors**:
+  - `ownctx/cli`: `MAINTAINERS.md` (delete via `trash` + `git add -A -- MAINTAINERS.md`), `README.md:197` (remove `- **Maintainers**: [MAINTAINERS.md](...)`).
+  - `ownctx/templates`: `../templates/MAINTAINERS.md` (delete via `trash` + `git add -A -- MAINTAINERS.md`), `../templates/README.md:46,49-51` (remove layout line and `## Maintainers` section), `../templates/.github/CODEOWNERS:1` (drop `(see MAINTAINERS.md)`, keep `* @ownctx/maintainers`).
+  - Applicable rules: user global rules (`trash`), `.rulesync/rules/project.md`.
+- **Deliverables**:
+  - Delete `MAINTAINERS.md` and remove its `README.md:197` link in `ownctx/cli`; verify `npm run gate:changed -- markdownlint spellcheck docs:check` and zero `MAINTAINERS.md` hits outside `changes/`.
+  - On a branch in `../templates`, delete `MAINTAINERS.md` and clean `README.md` and `.github/CODEOWNERS`; ship via PR (`chore: remove redundant MAINTAINERS.md`) since `protect-main` is active on `ownctx/templates`, then switch `../templates` back to clean `main` once merged so Task `#6` clones `main` (leave `.ownctx/record.json` pinned at `e0f60be`, which remains a valid ancestor commit with unchanged `rulesync/spec-driven/`).
+
 ## Decision log
 
 | Question | Answer | Reason | Evidence |
@@ -136,3 +148,4 @@ Language: French
 | `ownctx/templates` ruleset & CI hardening (Pass-1 review) | Push initial `main` and confirm green CI before creating `protect-main`; omit `namespace`/catalog jobs and fail `validate` on zero matched manifests | Creating `protect-main` before initial push blocks bootstrap; empty-glob `continue` would make CI vacuous | the lead · `../catalog/.github/workflows/ci.yml:29-116` |
 | VHS hermeticity with `mise` shims & system config (Pass-1 review) | Add `OWNCTX_NO_SYSTEM_CONFIG=1` and scrub `OWNCTX_*`/git env in `setup.mjs` + tapes; set `HOME` after `setup.mjs` and pin `process.execPath` in `$DEMO_DIR/bin/npx`; run via `mise x vhs@2.0.1 -- vhs` | Prevents `/etc/ownctx/*` and `~/.gitconfig` leaks without breaking `mise` shims (`vhs` shim requires `mise x vhs@2.0.1`) | the lead · `specs/user-configuration/spec.md:30-32`, `assets/tapes/hero.tape:3` |
 | `ownctx/templates` pre-existing repo & GitHub ruleset/description writes | Push initial `main` (`e0f60be`) to developer-created `git@github.com:ownctx/templates.git` (CI green); delegate GitHub UI ruleset/description updates to developer | Developer pre-created `ownctx/templates` + `protect-main` (`30264065`) and `GH_TOKEN` lacks `Administration: write` (HTTP 403 on `PATCH repos/*` and `PUT repos/*/rulesets/*`) | the developer + `gh api` HTTP 403, 2026-12-22 |
+| `MAINTAINERS.md` cleanup across `ownctx` repos | Remove `MAINTAINERS.md` and all links/comments across `cli`, `catalog` (folded into Task #3 PR 2), and `templates` (new Task #8 PR) | Single-row file duplicated across 3 repos with zero tool dependency; `@ownctx/maintainers` team, GitHub org/contributors, and `SECURITY.md` Private Vulnerability Reporting already cover ownership and contact | the developer, 2026-12-22; cross-repo `git grep` |
