@@ -1,6 +1,6 @@
 # rulesync-coupling-cleanup — plan
 
-Status: in progress 2026-12-22 · Lane: change
+Status: shipped 2026-12-22 · Lane: change
 Base: `main` @ e32f255 · Branch: `refactor/rulesync-coupling-cleanup`
 Worktree: `.worktrees/refactor-rulesync-coupling-cleanup`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
@@ -8,9 +8,9 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, code map, grill decisions, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta `oc-plan-reviewer` (clean), Task #1, Task #2, Task #3.
-- Next: sync `specs/init-and-modes/spec.md`, final whole-change review (§ 3), and `/oc-ship`.
-- Step: `/oc-build` — all tasks done; ready for spec sync and final whole-change review.
+- Done: Tasks #1–#3, `specs/init-and-modes/spec.md` sync, final `oc-reviewer` (clean after 1 test fix), full `npm run gate` (9 passed), `digest.md`.
+- Next: archive after human review.
+- Step: archive.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
