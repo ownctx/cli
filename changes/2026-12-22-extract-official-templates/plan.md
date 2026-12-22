@@ -9,9 +9,9 @@ Language: French
 
 - Read first: `spec.md`, then this file's tasks and decision log.
 - Done: none.
-- Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + description noted for UI due to `GH_TOKEN` 403), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green).
-- Next: Tasks #2 (`ownctx/catalog` PR 1), #4 (`ownctx/cli` record/rules/docs), and #7 (`ownctx/.github` + workspace).
-- Step: executing Tasks #2, #4, and #7 in parallel.
+- Done: Task #1 (`ownctx/templates` bootstrapped and pushed to `main` @ `e0f60be`, CI green; GitHub ruleset `30264065` checks + description noted for UI due to `GH_TOKEN` 403), Task #4 (`ownctx/cli` record/rules/docs migrated, `gate-changed` green), Task #5 (`ownctx/cli` tests migrated to separate `catalog` + `templates` repos, `gate-changed` green), Task #7 (`ownctx/.github` pushed @ `d72a55d` + `ownctx.code-workspace` updated).
+- Next: Mid-build replan (`oc-plan § Change or abandon`) to include `MAINTAINERS.md` cleanup across `cli`, `catalog`, and `templates`; Task #2 (`ownctx/catalog#1` open and CI green, awaiting ruleset `tittle`→`title` fix & merge).
+- Step: paused mid-build for replan.
 
 ## Tasks
 
@@ -20,10 +20,10 @@ Language: French
 | 1 | Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main` | done | `../templates/**` (new repo + GitHub repo & `protect-main` ruleset) | — | `ownctx validate --strict`, `gh actions-lock --verify`, `gh run list -R ownctx/templates --branch main` | stronger · medium |
 | 2 | Patch `ownctx/catalog` ruleset (`tittle` → `title`) and update `templates/ownctx/` via PR 1 | in progress | `../catalog/templates/ownctx/rulesync/{spec-driven,template-author}.json`, `ownctx/catalog` ruleset `30236237` | `#1` | `vp run pack &&` offline `ownctx templates --refresh --json` + `gh api` ruleset check | faster · high |
 | 3 | Remove `official/` and clean `ownctx/catalog` `.github/` and docs via PR 2 | pending | `../catalog/official/**` (delete), `../catalog/.github/{CODEOWNERS,workflows/ci.yml}`, `../catalog/{README,CONTRIBUTING}.md` | `#2` | `vp run pack && test ! -e ../catalog/official &&` offline `ownctx templates --refresh --json` + `gh actions-lock --verify` | faster · high |
-| 4 | Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs | in progress | `.ownctx/record.json`, `.rulesync/rules/{project,template-practices}.md`, `AGENTS.md`, `.agents/**`, `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/{README,getting-started,modules}.md`, `docs/templates/{README,formats}.md` | `#1` | `vp run pack && npm run context && npm run gate:changed -- markdownlint spellcheck docs:check context:budget && node dist/cli.mjs status` + `git grep` | faster · medium |
+| 4 | Update `ownctx/cli` `.ownctx/record.json`, rules, and hosting docs | done | `.ownctx/record.json`, `.rulesync/rules/{project,template-practices}.md`, `AGENTS.md`, `.agents/**`, `README.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/{README,getting-started,modules}.md`, `docs/templates/{README,formats}.md` | `#1` | `vp run pack && npm run context && npm run gate:changed -- markdownlint spellcheck docs:check context:budget && node dist/cli.mjs status` + `git grep` | faster · medium |
 | 5 | Migrate `ownctx/cli` tests to separate `catalog` + `templates` repos | done | `src/commands/templates.test.ts`, `src/core/schemas/record-schema.test.ts`, `src/features/catalogs/catalogs.test.ts`, `src/features/preview/preview.test.ts`, `src/features/templates/templates-{choice,list,pin,policy,resolve,source,trust}.test.ts`, `test/e2e/preview.test.ts` | — | targeted `vp test run` (`core`, `commands`, `e2e`) + `git grep` zero `catalog/official` | faster · high |
 | 6 | Make VHS demo tapes multi-repo, hermetic, and regenerate demos | pending | `assets/tapes/{setup.mjs,hero.tape,upgrade.tape}`, `assets/{demo-hero.gif,demo-upgrade.webp}` | `#1`, `#3` | `vp run pack && VHS_NO_SANDBOX=1 mise x vhs@2.0.1 -- vhs` (both tapes) + size & env-leak audit | faster · high |
-| 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | in progress | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
+| 7 | Update `ownctx/.github` org docs and `ownctx.code-workspace` | done | `../.github/profile/README.md`, `../.github/SECURITY.md`, `../ownctx.code-workspace` | `#1` | read of all three files | faster · medium |
 
 ### #1 Create and bootstrap `ownctx/templates` repository, verify CI, then enable `protect-main`
 

@@ -8,7 +8,7 @@ description: "ownctx itself: stack, verified commands, checks, and the conventio
 
 Node.js `>=24.15.0` ES modules, TypeScript 7 (type-checked by oxlint), Vite+ 1.11 (oxlint, oxfmt, tsdown, Vitest
 `core`/`commands`/`e2e`, Vite Task), markdownlint-cli2, knip, cspell, npm, rulesync in `devDependencies`.
-`.rulesync/` renders from `ownctx/catalog`'s `spec-driven` (`.ownctx/record.json`); this repo uses prefix `oc`,
+`.rulesync/` renders from `ownctx/templates`'s `spec-driven` (`.ownctx/record.json`); this repo uses prefix `oc`,
 harness-neutral `rulesync` + `ignore` (`rulesync.local.jsonc` per developer via `ownctx install` /
 `ownctx local <yours>`), `changes/`, `specs/`, `.worktrees/`. `vp pack` bundles runtime libs
 into `dist/`, keeping `dependencies` empty (zero-dependency ESM bundle). English, Conventional Commits.
@@ -55,8 +55,8 @@ Main branch: `main`. `/oc-gate` runs these; failing steps log to `.tmp/gate/<ste
 
 ## Practices
 
-- Official templates live in `ownctx/catalog` (`official/rulesync/spec-driven`); sync `.rulesync/**/oc-*`
-  via `npx vp pack`, `node dist/cli.mjs upgrade` (or `install <catalog-checkout>/official/rulesync/spec-driven`), and
+- Official templates live in `ownctx/templates` (`rulesync/spec-driven`); sync `.rulesync/**/oc-*`
+  via `npx vp pack`, `node dist/cli.mjs upgrade` (or `install <templates-checkout>/rulesync/spec-driven`), and
   `npm run context` (see `.rulesync/rules/template-practices.md` for customization and authoring rules).
 - Make installer re-runs write a file only when its content changes, not to reformat it.
 - Keep user-facing docs and CLI hints Rulesync-version-agnostic (use `manifest.rulesync` / `--rulesync-version` / `latest`).

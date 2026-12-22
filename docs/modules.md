@@ -108,4 +108,4 @@ Uncommitted changes, gitignored targets, or running outside Git emit a warning w
   `--yes` off a terminal, or `module remove` refuses and deletes nothing.
 
 For the official `spec-driven` template's modules (`decisions`, `specs`, `hooks`, `ci`, and `worktree`), see
-[`spec-driven` optional modules](https://github.com/ownctx/catalog/blob/main/official/rulesync/spec-driven/README.md#optional-modules).
+[`spec-driven` optional modules](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md#optional-modules).

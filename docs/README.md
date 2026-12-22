@@ -43,9 +43,10 @@ Generated from the CLI and schemas by `npm run docs:write`:
 
 ## Official templates
 
-Hosted in [`ownctx/catalog`](https://github.com/ownctx/catalog) and installed via `ownctx install <id>`:
+Hosted in [`ownctx/templates`](https://github.com/ownctx/templates), indexed by
+[`ownctx/catalog`](https://github.com/ownctx/catalog), and installed via `ownctx install <id>`:
 
-- [`spec-driven`](https://github.com/ownctx/catalog/blob/main/official/rulesync/spec-driven/README.md): official
+- [`spec-driven`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md): official
   multi-agent template with rule layers, workflow lanes, subagents, a check gate contract, and five optional modules.
 - `template-author`: official authoring template with a skill that extracts an existing repository's agent context into
   a validated reusable template under `.ownctx/templates/<id>/`.

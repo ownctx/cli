@@ -4,7 +4,7 @@ Contribute to the `ownctx` CLI. Name the target of every request, task, and ques
 **[repository]** (see [Glossary](#glossary)). For codebase layout and architectural rules, read
 [ARCHITECTURE.md](ARCHITECTURE.md) and its [Invariants](ARCHITECTURE.md#invariants); for current CLI behavior, read
 `specs/`. Official templates (`spec-driven` and `template-author`) live in
-[`ownctx/catalog`](https://github.com/ownctx/catalog).
+[`ownctx/templates`](https://github.com/ownctx/templates).
 
 ## Quickstart
 
@@ -69,7 +69,7 @@ Where the two meet:
 - **Generated package files**: `scripts/docs.ts` generates `docs/reference.md`, `docs/templates/manifest.md`,
   and `src/core/harnesses.generated.ts`; run `npm run docs:write` instead of editing them by hand.
 - **Rendered `oc-*` files**: see `.rulesync/rules/template-practices.md` for syncing `oc-*` copies from
-  `ownctx/catalog` (`spec-driven`) and applying clean in-place `[repository]` customizations. Hand-written rules in
+  `ownctx/templates` (`spec-driven`) and applying clean in-place `[repository]` customizations. Hand-written rules in
   `.rulesync/rules/` (`project.md`, `cli.md`, `docs.md`, `tests.md`, `template-practices.md`, and `lib-*.md`)
   belong to **[repository]**; edit them in place.
 - **`rulesync`**: pinned as a dev dependency in **[repository]** (`devDependencies.rulesync` in `package.json`) for
