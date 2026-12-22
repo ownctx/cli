@@ -1,6 +1,6 @@
 # extract-official-templates — plan
 
-Status: in progress · Lane: change
+Status: shipped · Lane: change
 Base: `main` @ bbce691 · Branch: `refactor/extract-official-templates`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
@@ -8,9 +8,9 @@ Language: French
 ## Resume
 
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Tasks #1–#8 all complete (`ownctx/templates` @ `46b6f01`, `ownctx/catalog` @ `06d2a0b`, `ownctx/.github` @ `d72a55d`, `ownctx.code-workspace`, `ownctx/cli` record/rules/docs/tests/`MAINTAINERS.md`/VHS demos; `gate-changed` green).
-- Next: Final whole-change review (§ 3: sync `specs/`, fresh `oc-reviewer`) and `/oc-ship`.
-- Step: ready for § 3 final review.
+- Done: Tasks #1–#8, living spec sync (`specs/templates-and-catalogs/spec.md`), whole-change review (`oc-reviewer` + `SECURITY.md` fix), full `npm run gate` (`9 passed`), `digest.md`.
+- Next: archive the change folder once human review is complete.
+- Step: archive.
 
 ## Tasks
 
