@@ -2,7 +2,7 @@
 // Runs `vite.config.ts` `run.tasks` through `vp run <step>` (skipping `standaloneTasks` unless named,
 // and `leftOutOfChanged` unless `--full` or named), writing logs to `.tmp/gate/<step>.log` and failing
 // fast unless `--full`.
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs, stripVTControlCharacters } from "node:util";
@@ -138,4 +138,12 @@ const { passed, replayed, failed: failures, skipped } = count;
 console.log(
   `gate: ${String(passed)} passed (${String(replayed)} replayed), ${String(failures)} failed, ${String(skipped)} skipped → ${logs}`,
 );
+const githubOutput = process.env["GITHUB_OUTPUT"];
+if (process.env["GITHUB_ACTIONS"] === "true" && githubOutput) {
+  // GitHub Actions reads step outputs from this file so CI can gate cache saves on new passes.
+  appendFileSync(
+    githubOutput,
+    `passed=${String(passed)}\nreplayed=${String(replayed)}\nfailed=${String(failures)}\nskipped=${String(skipped)}\n`,
+  );
+}
 process.exitCode = failed === undefined ? 0 : 1;

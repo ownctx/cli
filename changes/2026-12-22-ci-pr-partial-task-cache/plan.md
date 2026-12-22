@@ -1,20 +1,20 @@
 # ci-pr-partial-task-cache — plan
 
-Status: confirmed 2026-12-22 · Lane: change
+Status: in progress 2026-12-22 · Lane: change
 Base: `main` @ e32f255 · Branch: `ci/pr-partial-task-cache`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Opened branch `ci/pr-partial-task-cache`, resolved facts & research, completed grill, wrote `spec.md` and `plan.md`, passed `oc-plan-reviewer` Pass 1 (clean), confirmed plan & `commit, push, PR` approvals.
-- Next: Task #1 — Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions.
+- Done: Opened branch `ci/pr-partial-task-cache`, resolved facts & research, completed grill, wrote `spec.md` and `plan.md`, passed `oc-plan-reviewer` Pass 1 (clean), confirmed plan & `commit, push, PR` approvals; completed Task #1 (`scripts/gate.ts` `GITHUB_OUTPUT` counters + tests, `gate:changed` green).
+- Next: Task #2 — Save partial Vite Task cache on PR gate failures and skip no-op saves in CI.
 - Step: build.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions | pending | `scripts/gate.ts`, `test/gate.test.ts` | — | `npx vp test run --project core test/gate.test.ts` | faster · high |
+| 1 | Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions | done | `scripts/gate.ts`, `test/gate.test.ts` | — | `npx vp test run --project core test/gate.test.ts` | faster · high |
 | 2 | Save partial Vite Task cache on PR gate failures and skip no-op saves in CI | pending | `.github/workflows/ci.yml` | 1 | `mise x zizmor@1.33.1 -- zizmor --persona regular .github/workflows/` and read of `.github/workflows/ci.yml` | faster · medium |
 
 ### #1 Emit gate counters to `GITHUB_OUTPUT` under GitHub Actions
