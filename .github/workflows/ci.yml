@@ -53,9 +53,16 @@ jobs:
       # The generated tool files are not in git; the context:budget step reads them.
       - run: vp run context
       # Every gate step, on a fresh runner per matrix row (replaying unchanged Vite Task entries).
-      - run: npm run gate
+      - id: gate
+        run: npm run gate
+      # Save only when at least one step passed fresh (`replayed <= passed`, and empty outputs compare
+      # equal). On pull requests, also save after a non-cancelled gate failure (`failure()` excludes
+      # cancelled jobs) so passing steps carry over to the next push; GitHub Actions isolates
+      # `refs/pull/<n>/merge` caches natively, and `release.yml` disables caching.
       - name: Save Vite Task cache
-        if: success()
+        if: >-
+          (success() || (failure() && github.event_name == 'pull_request' && steps.gate.outcome == 'failure'))
+          && steps.gate.outputs.passed != steps.gate.outputs.replayed
         uses: actions/cache/save@v6.1.0
         with:
           path: node_modules/.vite/task-cache

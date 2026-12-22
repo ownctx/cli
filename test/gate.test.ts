@@ -92,6 +92,53 @@ describe("a failure under GitHub Actions", () => {
         summary(logs, { passed: 1, replayed: 1, failed: 1, skipped: 1 }),
     );
   });
+
+  it("appends counters to GITHUB_OUTPUT on a failing --full run while preserving prior lines", async () => {
+    const { s, logs, gate } = await project();
+    await using _ = s;
+    await gate(["ok"]);
+    await s.fs.writeFile("github-output", "prior=1\n");
+    const output = join(s.fs.path, "github-output");
+
+    const result = await gate(["--full"], { GITHUB_ACTIONS: "true", GITHUB_OUTPUT: output });
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain(summary(logs, { passed: 2, replayed: 1, failed: 1 }));
+    expect(readFileSync(output, "utf8")).toBe(
+      "prior=1\npassed=2\nreplayed=1\nfailed=1\nskipped=0\n",
+    );
+  });
+
+  it("appends counters to GITHUB_OUTPUT on a passing run", async () => {
+    const { s, logs, gate } = await project();
+    await using _ = s;
+    const output = join(s.fs.path, "github-output");
+
+    const result = await gate(["ok", "last"], { GITHUB_ACTIONS: "true", GITHUB_OUTPUT: output });
+    expect(result.exitCode).toBe(0);
+    expect(result.lines).toEqual([summary(logs, { passed: 2 })]);
+    expect(readFileSync(output, "utf8")).toBe("passed=2\nreplayed=0\nfailed=0\nskipped=0\n");
+  });
+
+  it("skips GITHUB_OUTPUT outside GitHub Actions or when unset or empty", async () => {
+    const { s, logs, gate } = await project();
+    await using _ = s;
+    await s.fs.writeFile("github-output", "prior=1\n");
+    const output = join(s.fs.path, "github-output");
+
+    const outsideCi = await gate(["ok"], { GITHUB_OUTPUT: output });
+    expect(outsideCi.exitCode).toBe(0);
+    expect(outsideCi.lines).toEqual([summary(logs, { passed: 1 })]);
+    expect(readFileSync(output, "utf8")).toBe("prior=1\n");
+
+    const emptyPath = await gate(["ok"], { GITHUB_ACTIONS: "true", GITHUB_OUTPUT: "" });
+    expect(emptyPath.exitCode).toBe(0);
+    expect(emptyPath.lines).toEqual([summary(logs, { passed: 1, replayed: 1 })]);
+    expect(readFileSync(output, "utf8")).toBe("prior=1\n");
+
+    const unsetPath = await gate(["ok"], { GITHUB_ACTIONS: "true" });
+    expect(unsetPath.exitCode).toBe(0);
+    expect(unsetPath.lines).toEqual([summary(logs, { passed: 1, replayed: 1 })]);
+  });
 });
 
 describe("the steps a run selects", () => {
