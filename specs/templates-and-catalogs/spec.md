@@ -135,7 +135,7 @@ The system SHALL provide `ownctx validate [path]` (default `.`, supporting `--st
 deterministic zero-side-effect validation of a template directory (`manifest.json` schema and `ownctx`
 range, Liquid syntax, undeclared and unused variables, module consistency, internal path collisions, and
 in-memory dry-render across declared scopes, default harnesses, and modules) and `ownctx docs [topic]`
-(supporting `schema [manifest|catalog|config|managed]` and `--json`) reading the shipped
+(supporting `schema [manifest|catalog|catalog-entry|config|managed]` and `--json`) reading the shipped
 `docs/templates/*.md` and `schemas/*.json` files directly from the installed package (while keeping
 repository-only prose `docs/*.md`, `brand/`, and `assets/` out of the npm tarball).
 
@@ -150,8 +150,8 @@ repository-only prose `docs/*.md`, `brand/`, and `assets/` out of the npm tarbal
 #### Scenario: Read shipped authoring docs and schemas via `ownctx docs`
 
 - WHEN an author or agent runs `ownctx docs`, `ownctx docs <topic>`, or
-  `ownctx docs schema [manifest|catalog|config|managed]` (optionally with `--json`)
-- THEN `ownctx docs` lists all available authoring topics and schemas, `ownctx docs <topic>` prints the
-  installed package's markdown document directly to `stdout` without a pager, `ownctx docs schema` prints
-  the raw JSON Schema (including `schemas/config.json` and `schemas/managed.json`), and `--json` wraps
-  topics or content in the unified JSON envelope.
+  `ownctx docs schema [manifest|catalog|catalog-entry|config|managed]` (optionally with `--json`)
+- THEN `ownctx docs` lists all available authoring topics and all five schemas (including `catalog-entry`),
+  `ownctx docs <topic>` prints the installed package's markdown document directly to `stdout` without a pager,
+  `ownctx docs schema` prints the raw JSON Schema (including `schemas/catalog-entry.json`, `schemas/config.json`,
+  and `schemas/managed.json`), and `--json` wraps topics or content in the unified JSON envelope.
