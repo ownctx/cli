@@ -1,6 +1,6 @@
 ---
 type: feat
-status: open
+status: approved
 summary: Upgrade devDependencies to rulesync 53.1.0 and vite-plus 1.11.1, generalize user-root pruning with FREEHAND_HOME, sync CI pins, and codify two-contract Rulesync rules.
 paths: [package.json, src/core/generated.ts, src/core/generated-clean.ts, src/features/uninstall/uninstall-project.ts, .github/workflows/, scripts/context-budget.ts, .rulesync/rules/]
 topics: [rulesync, vite-plus, dependencies, user-root-pruning, freehand, context-budget, ci]
