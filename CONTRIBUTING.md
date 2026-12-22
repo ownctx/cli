@@ -75,7 +75,8 @@ Where the two meet:
 - **`rulesync`**: pinned as a dev dependency in **[repository]** (`devDependencies.rulesync` in `package.json`) for
   tests and table generation. At runtime, **[package]** invokes any valid Rulesync copy installed in the host project
   (or globally) only when a template format or mode requires Rulesync; a native harness-format template on its own
-  harness needs none.
+  harness needs none. See `.rulesync/rules/lib-rulesync.md` for the thin-orchestrator boundary between `ownctx` and
+  `rulesync` and the upgrade checklist.
 
 ### Terms
 
