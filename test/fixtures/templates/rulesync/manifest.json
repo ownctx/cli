@@ -1,0 +1,216 @@
+{
+  "$schema": "../../../../schemas/manifest.json",
+  "id": "fixture",
+  "version": "0.2.0",
+  "format": "rulesync",
+  "ownctx": ">=0.1.0",
+  "modules": {
+    "hooks": {
+      "description": "a stop hook that runs the gate"
+    },
+    "ci": {
+      "description": "a pipeline, its commands, checks, MCP servers, permissions and hooks"
+    },
+    "specs": {
+      "description": "living specs per capability"
+    },
+    "decisions": {
+      "description": "records of costly decisions"
+    },
+    "typed": {
+      "description": "a rule that reads a number, a boolean, and a list, each set with --var"
+    }
+  },
+  "variables": {
+    "prefix": {
+      "type": "string",
+      "pattern": "^(?=.{1,20}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "patternMessage": "lowercase letters, digits, and single hyphens, starting with a letter, at most 20 characters",
+      "question": "Context name — the prefix of every rule, skill, and agent",
+      "default": "project",
+      "description": "The context's prefix; its default names the scratch project the tests render in."
+    },
+    "changesFolder": {
+      "type": "folder",
+      "question": "Change folder — where each change's spec and plan go",
+      "default": "changes",
+      "detect": {
+        "paths": [
+          "changes",
+          "docs/changes"
+        ]
+      },
+      "description": "The folder of the change folders."
+    },
+    "decisionsFolder": {
+      "type": "folder",
+      "question": "Decisions folder — where the decisions skill writes its records",
+      "default": "docs/decisions",
+      "detect": {
+        "paths": [
+          "docs/adr",
+          "doc/adr",
+          "docs/decisions",
+          "adr",
+          "decisions"
+        ],
+        "names": "^(?:adrs?|(?:architecture[ _-]?)?decisions?(?:[ _-]?records?)?|architecture[ _-]?decision[ _-]?records?)$"
+      },
+      "module": "decisions",
+      "description": "The folder of the decision records."
+    },
+    "specsFolder": {
+      "type": "folder",
+      "question": "Specs folder — where the specs skill keeps the living specs",
+      "default": "specs",
+      "detect": {
+        "paths": [
+          "specs",
+          "docs/specs"
+        ],
+        "names": "^(?:specs|specifications?)$"
+      },
+      "module": "specs",
+      "description": "The folder of the living specs."
+    },
+    "projectRule": {
+      "type": "string",
+      "value": "{% if ownctx.layout.rootPerRule %}`{{ ownctx.layout.projectFile }}`{% else %}the project's section of `{{ ownctx.layout.rootFile }}`{% endif %}",
+      "description": "The project rule, as the skills name it."
+    },
+    "lessonsRule": {
+      "type": "string",
+      "value": "{% if ownctx.layout.rulesFolded %}`{{ ownctx.layout.rootFile }}`{% else %}{% capture lessons %}{{ prefix }}-lessons{% endcapture %}`{{ ownctx.layout.ruleFile | replace_first: \"<name>\", lessons }}`{% endif %}",
+      "description": "The lessons rule, as the skills name it."
+    },
+    "hasDecisions": {
+      "type": "boolean",
+      "value": "ownctx.modules contains \"decisions\"",
+      "module": "decisions",
+      "description": "Whether the decisions module is installed."
+    },
+    "docModules": {
+      "type": "list",
+      "choices": [
+        "hooks",
+        "ci",
+        "specs",
+        "decisions"
+      ],
+      "value": "ownctx.modules",
+      "module": "specs",
+      "description": "The modules installed, as the specs skill lists them."
+    },
+    "modeName": {
+      "type": "string",
+      "choices": [
+        "rulesync",
+        "native"
+      ],
+      "value": "{{ ownctx.mode }}",
+      "module": "specs",
+      "description": "The mode, as the specs skill names it."
+    },
+    "reviewers": {
+      "type": "number",
+      "module": "typed",
+      "description": "How many reviewers a change needs."
+    },
+    "strictMode": {
+      "type": "boolean",
+      "module": "typed",
+      "description": "Whether the checks treat a warning as a failure."
+    },
+    "languages": {
+      "type": "list",
+      "module": "typed",
+      "description": "The project's languages."
+    },
+    "contextPaths": {
+      "type": "string",
+      "value": "{{ ownctx.layout.contextEntries | join: \", \" }}",
+      "description": "The rendered context's top-level entries."
+    }
+  },
+  "files": [
+    {
+      "source": "skills/{{prefix}}-setup/source.md",
+      "when": "ownctx.mode == \"rulesync\""
+    },
+    {
+      "source": "skills/{{prefix}}-setup/source.harness.md",
+      "path": "skills/{{prefix}}-setup/source.md",
+      "when": "ownctx.mode == \"native\""
+    },
+    {
+      "source": "skills/{{prefix}}-setup/rulesync.repo.md",
+      "path": "skills/{{prefix}}-setup/rulesync.md",
+      "when": "ownctx.rulesync.channel == \"repo\""
+    },
+    {
+      "source": "skills/{{prefix}}-setup/rulesync.global.md",
+      "path": "skills/{{prefix}}-setup/rulesync.md",
+      "when": "ownctx.rulesync.channel == \"global\""
+    },
+    {
+      "source": "skills/{{prefix}}-setup/rulesync.harness.md",
+      "path": "skills/{{prefix}}-setup/rulesync.md",
+      "when": "ownctx.mode == \"native\""
+    },
+    {
+      "source": "skills/{{prefix}}-hooks/",
+      "module": "hooks"
+    },
+    {
+      "source": "skills/{{prefix}}-ci/",
+      "module": "ci"
+    },
+    {
+      "source": "commands/",
+      "module": "ci"
+    },
+    {
+      "source": "checks/",
+      "module": "ci"
+    },
+    {
+      "source": "ci/mcp.jsonc",
+      "path": "mcp.jsonc",
+      "module": "ci"
+    },
+    {
+      "source": "ci/permissions.jsonc",
+      "path": "permissions.jsonc",
+      "module": "ci"
+    },
+    {
+      "source": "ci/hooks.jsonc",
+      "path": "hooks.jsonc",
+      "when": "ownctx.modules contains \"ci\" or ownctx.modules contains \"hooks\""
+    },
+    {
+      "source": "skills/{{prefix}}-specs/",
+      "module": "specs"
+    },
+    {
+      "source": "skills/{{prefix}}-decisions/",
+      "module": "decisions"
+    },
+    {
+      "source": "rules/{{prefix}}-typed.md",
+      "module": "typed"
+    },
+    {
+      "source": "workflows/",
+      "module": "typed"
+    },
+    {
+      "source": "typed/models.jsonc",
+      "path": "models.jsonc",
+      "module": "typed"
+    },
+    {
+      "source": ""
+    }
+  ]
+}

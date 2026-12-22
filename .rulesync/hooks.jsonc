@@ -1,0 +1,13 @@
+{
+  "hooks": {},
+  "antigravity-cli": {
+    "hooks": {
+      "postToolUse": [
+        {
+          "matcher": "edit_file|write_file",
+          "command": "node ../scripts/after-edit.ts"
+        }
+      ]
+    }
+  }
+}

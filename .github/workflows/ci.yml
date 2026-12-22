@@ -1,0 +1,127 @@
+# Pull requests run `test` on Node 26; main and manual runs run `test` on ["24.15.0", "26"].
+# The `ci` rollup job and `title.yml`'s `title` are the required checks.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # PRs run Node 26 only: @types/node 24 holds the floor's API, refusingNode() verifies
+        # bundled packages and rulesync against the floor, and floor refusal/fallback paths run
+        # locally via --import; main and manual runs test both ["24.15.0", "26"].
+        node: ${{ github.event_name == 'pull_request' && fromJSON('["26"]') || fromJSON('["24.15.0", "26"]') }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          version: "1.10.0"
+          node-version: ${{ matrix.node }}
+          cache: true
+          run-install: false
+      # The end-to-end tests commit in scratch repositories.
+      - run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@users.noreply.github.com"
+      # The audit job audits; npm's funding notice is noise.
+      - run: npm ci --no-audit --no-fund
+      # Restore Vite Task cache after `npm ci` because package installation can modify `node_modules`.
+      # The `v1` prefix lets a one-character bump reset the non-evicting cache if it bloats or
+      # corrupts; scoping by Node version keeps concurrent matrix rows from shadowing each other.
+      - name: Restore Vite Task cache
+        id: vite-task-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-v1-${{ runner.os }}-${{ runner.arch }}-node-${{ matrix.node }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-v1-${{ runner.os }}-${{ runner.arch }}-node-${{ matrix.node }}-
+      # The generated tool files are not in git; the context:budget step reads them.
+      - run: vp run context
+      # Every gate step, on a fresh runner per matrix row (replaying unchanged Vite Task entries).
+      - run: npm run gate
+      - name: Save Vite Task cache
+        if: success()
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: ${{ steps.vite-task-cache.outputs.cache-primary-key }}
+      # The logs sit in `.tmp/gate/`, a hidden folder; `gate.ts` also prints a failed step's log.
+      - if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gate-logs-node${{ matrix.node }}
+          path: .tmp/gate/
+          include-hidden-files: true
+          retention-days: 7
+  # The workflows' hardening (permissions, dangerous triggers, actions neither locked nor pinned,
+  # persisted credentials, cache poisoning): a finding fails the job, as annotations, with no SARIF
+  # upload.
+  # The `uses:` refs are exact tags whose commits `.github/workflows/actions.lock` records, transitive
+  # actions included; zizmor counts a locked step as pinned. Run `gh actions-lock` after a `uses:` change.
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The lockfile matches the workflows and each locked commit still verifies upstream.
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: zizmorcore/zizmor-action@v0.9.2
+        with:
+          version: 1.33.1
+          persona: regular
+          advanced-security: false
+          annotations: true
+  audit:
+    name: audit
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # No `npm audit signatures`: npm 11.19.1 looks up `vite@8.3.8001`, the version of vite-plus's
+      # alias of `vite` to `@voidzero-dev/vite-plus-core`, under the name `vite` (ETARGET, run
+      # 46153190051), since npm's `getEdgeSpec` maps an alias only on an alias edge.
+      - run: npm audit --audit-level=high
+  # This workflow's required check: a job skipped by its `if` counts as passed, while one that depends
+  # on a failed job is skipped too, so this job runs always and fails on any failure or cancel above.
+  ci:
+    name: ci
+    if: always()
+    needs: [test, zizmor, audit]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+        run: |
+          echo "a job ci needs failed or was canceled"
+          exit 1

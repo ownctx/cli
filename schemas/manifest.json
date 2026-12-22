@@ -1,0 +1,443 @@
+{
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON Schema of this file."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The template's id, which .ownctx/record.json records and errors name the template by."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",
+      "description": "The template's own version, bumped when its files change; .ownctx/record.json records it."
+    },
+    "format": {
+      "anyOf": [
+        {
+          "enum": [
+            "rulesync",
+            "agentsmd",
+            "aiassistant",
+            "aiderdesk",
+            "amp",
+            "antigravity-cli",
+            "antigravity-ide",
+            "antigravity-plugin",
+            "augmentcode",
+            "augmentcode-legacy",
+            "augmentcode-plugin",
+            "bob",
+            "claudecode",
+            "claudecode-legacy",
+            "cline",
+            "codebuddy",
+            "codebuff",
+            "codewhale",
+            "codexcli",
+            "commandcode",
+            "continue",
+            "copilot",
+            "copilotcli",
+            "cortexcode",
+            "crush",
+            "cursor",
+            "deepagents",
+            "factorydroid",
+            "fx",
+            "gajaecode",
+            "goose",
+            "grokbuild",
+            "gitlabduo",
+            "hermesagent",
+            "jcode",
+            "junie",
+            "kilo",
+            "kimi-code",
+            "kimi-code-plugin",
+            "kiro",
+            "kiro-cli",
+            "kiro-ide",
+            "musecode",
+            "maki",
+            "mimocode",
+            "omp",
+            "opencode",
+            "opencodev1",
+            "openclaw",
+            "openhands",
+            "pi",
+            "pool",
+            "qoder",
+            "qodercn",
+            "qwencode",
+            "reasonix",
+            "replit",
+            "roo",
+            "rovodev",
+            "tabnine",
+            "takt",
+            "theia",
+            "trae",
+            "vibe",
+            "warp",
+            "xum",
+            "devin",
+            "devin-plugin",
+            "zcode",
+            "zero",
+            "zed",
+            "zoocode",
+            "dsh",
+            "bb",
+            "deepcode",
+            "androidstudio",
+            "lettacode",
+            "claudecode-plugin",
+            "codexcli-plugin",
+            "commandcode-plugin",
+            "copilotcli-plugin",
+            "gitlabduo-plugin",
+            "vibe-plugin",
+            "warpcli",
+            "zcode-plugin",
+            "openbitfun",
+            "agentsskills"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      ],
+      "description": "The format the template's files are written in: rulesync, a canonical Rulesync target id, or any lowercase native harness id."
+    },
+    "scope": {
+      "enum": [
+        "project",
+        "user",
+        "both"
+      ],
+      "type": "string",
+      "description": "Where the template is meant to install: \"project\" (default, a repository or project folder), \"user\" (user-level agent configuration via --scope user / -u), or \"both\" (supports both project and user scopes).",
+      "default": "project"
+    },
+    "ownctx": {
+      "type": "string",
+      "description": "Optional semver range of ownctx versions this template renders with; skipped when omitted."
+    },
+    "rulesync": {
+      "type": "string",
+      "description": "Optional semver range of Rulesync versions tested with this template; warns without blocking when an installed copy falls outside it, and selects the install spec when no Rulesync copy is installed."
+    },
+    "setup": {
+      "type": "string",
+      "description": "Optional relative path to a Liquid-rendered setup prompt inside the template folder; written to .ownctx/setup/<id>/setup.md on first install only."
+    },
+    "modules": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "What the module adds, as install offers it."
+          },
+          "setup": {
+            "type": "string",
+            "description": "Optional relative path to a Liquid-rendered setup prompt inside the template folder; written to .ownctx/setup/<id>/<name>.md when the module is first enabled on install or module add."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "The modules a project may install, in the order install offers them; a file entry's module names one.",
+      "default": {}
+    },
+    "variables": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "string",
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+              },
+              "pattern": {
+                "type": "string",
+                "description": "A regular expression the value must match."
+              },
+              "patternMessage": {
+                "type": "string",
+                "description": "What the pattern accepts, in words, which the refusal of a value names instead of the regular expression."
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The values the variable accepts, each item's for a list."
+              },
+              "value": {
+                "type": "string",
+                "description": "Computes the value from the values ownctx provides (`ownctx.*`), the template's variables, and the computed ones above it: a Liquid template for a string, a Liquid expression evaluated to the type for a boolean or a list (`ownctx.modules contains \"ci\"`)."
+              },
+              "default": {
+                "type": "string",
+                "description": "The value install proposes when none is given; a Liquid template where it reads the project folder's name, `ownctx.project.name`, the one value ownctx provides before the answers."
+              },
+              "question": {
+                "type": "string",
+                "description": "What install asks for the variable."
+              },
+              "module": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The module that reads the variable: the files receive it only while that module is installed."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the variable holds."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "folder",
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+              },
+              "default": {
+                "type": "string",
+                "description": "The value install proposes when none is given; a Liquid template where it reads the project folder's name, `ownctx.project.name`, the one value ownctx provides before the answers."
+              },
+              "question": {
+                "type": "string",
+                "description": "What install asks for the variable."
+              },
+              "detect": {
+                "type": "object",
+                "properties": {
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The project's folders install proposes, the first that exists."
+                  },
+                  "names": {
+                    "type": "string",
+                    "description": "A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the project's root, when none of the paths exists."
+                  }
+                },
+                "required": [
+                  "paths"
+                ],
+                "additionalProperties": false,
+                "description": "Where install looks for the project's own value before proposing the default."
+              },
+              "module": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The module that reads the variable: the files receive it only while that module is installed."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the variable holds."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "number",
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+              },
+              "module": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The module that reads the variable: the files receive it only while that module is installed."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the variable holds."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "boolean",
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+              },
+              "value": {
+                "type": "string",
+                "description": "Computes the value from the values ownctx provides (`ownctx.*`), the template's variables, and the computed ones above it: a Liquid template for a string, a Liquid expression evaluated to the type for a boolean or a list (`ownctx.modules contains \"ci\"`)."
+              },
+              "module": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The module that reads the variable: the files receive it only while that module is installed."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the variable holds."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "list",
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The values the variable accepts, each item's for a list."
+              },
+              "value": {
+                "type": "string",
+                "description": "Computes the value from the values ownctx provides (`ownctx.*`), the template's variables, and the computed ones above it: a Liquid template for a string, a Liquid expression evaluated to the type for a boolean or a list (`ownctx.modules contains \"ci\"`)."
+              },
+              "module": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$",
+                "description": "The module that reads the variable: the files receive it only while that module is installed."
+              },
+              "description": {
+                "type": "string",
+                "description": "What the variable holds."
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "description": "The variables the template's files read, by name, beside the values ownctx provides under ownctx (defaults to {}); the template check refuses a file that reads one not declared here.",
+      "default": {}
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "A file or a folder (ending with \"/\", \"\" for every file) under files/; a file takes the first entry that holds it."
+          },
+          "path": {
+            "type": "string",
+            "description": "Where the entry renders under the template format's output root (.rulesync/ in rulesync format, the target root in native harness formats), when not at its source path; for a folder entry, relocates the folder's contents under this prefix (\"\" for the output root)."
+          },
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A boolean Liquid expression on the values ownctx provides and the variables (`ownctx.mode == \"native\"`); the files render only where it holds. May be combined with module (logical AND: both must hold)."
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "The module the files belong to, one the manifest declares: they render while it is installed, and remove takes them away. May be combined with when (logical AND: both must hold); an entry with neither renders for every answer."
+          },
+          "merge": {
+            "anyOf": [
+              {
+                "const": "json"
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^(?:\\*|\\$?[\\w-]+)$"
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "keyed",
+                        "items"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^(?:\\*|\\$?[\\w-]+)$"
+                      },
+                      "additionalProperties": {
+                        "enum": [
+                          "keyed",
+                          "items"
+                        ],
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "description": "Entry-level JSON/JSONC merge strategy for a shared file: \"json\" (top-level keyed entries, equivalent to { \"*\": \"keyed\" }) or a 2-level shape object mapping keys (or \"*\") to \"keyed\", \"items\", or a nested key map; omit for standard 3-way text merge."
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Which files under files/ render, where, and for which answers (defaults to [{ source: \"\" }], rendering every file 1:1): each file takes the first entry that holds it; a file no entry holds, and an entry that holds no file, are refused.",
+      "default": [
+        {
+          "source": ""
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "format"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

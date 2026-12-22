@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../schemas/manifest.json",
+  "id": "claude-fixture",
+  "version": "0.1.0",
+  "format": "claudecode",
+  "ownctx": ">=0.1.0",
+  "variables": {
+    "team": {
+      "type": "string",
+      "default": "core",
+      "question": "Team name"
+    }
+  },
+  "files": [
+    { "source": "root/CLAUDE.md", "path": "CLAUDE.md" },
+    { "source": "rules/testing.md", "path": ".claude/rules/testing.md" },
+    { "source": "skills/review/SKILL.md", "path": ".claude/skills/review/SKILL.md" },
+    { "source": "skills/review/check.sh", "path": ".claude/skills/review/check.sh" },
+    { "source": "agents/reviewer.md", "path": ".claude/agents/reviewer.md" },
+    { "source": "commands/ship.md", "path": ".claude/commands/ship.md" },
+    {
+      "source": "shared/settings.json",
+      "path": ".claude/settings.json",
+      "merge": {
+        "permissions": { "*": "items" },
+        "hooks": { "*": "items" },
+        "env": { "*": "keyed" },
+        "*": "keyed"
+      }
+    },
+    {
+      "source": "shared/mcp.json",
+      "path": ".mcp.json",
+      "merge": {
+        "mcpServers": { "*": "keyed" },
+        "*": "keyed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "ownctx": "0.1.0",
+  "rulesync": "50.0.0",
+  "channel": "repo",
+  "generated": "ignore",
+  "templates": {
+    "spec-driven": {
+      "template": {
+        "id": "spec-driven",
+        "version": "0.1.0",
+        "source": "git",
+        "location": "gh:ownctx/catalog/official/rulesync/spec-driven",
+        "ref": "main",
+        "commit": "96d51d710acf2762dfefe14ddc65dfaf44acaeac"
+      },
+      "format": "rulesync",
+      "mode": "rulesync",
+      "modules": [
+        "hooks",
+        "specs",
+        "worktree"
+      ],
+      "variables": {
+        "prefix": "oc",
+        "changesFolder": "changes",
+        "runFolder": ".tmp",
+        "contextBudget": "150",
+        "specsFolder": "specs",
+        "worktreesFolder": ".worktrees"
+      },
+      "base": "95acca414eec14dca7258a3c03cb394d091652ee969e78e44520b616a39b84d6"
+    }
+  }
+}

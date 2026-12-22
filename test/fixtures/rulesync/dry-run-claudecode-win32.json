@@ -1,0 +1,216 @@
+{
+  "success": true,
+  "timestamp": "2026-12-14T18:20:34.487Z",
+  "command": "generate",
+  "version": "48.0.0",
+  "warnings": [
+    "Target 'claudecode' does not support the feature 'models'. Skipping."
+  ],
+  "data": {
+    "features": {
+      "ignore": {
+        "count": 0,
+        "paths": []
+      },
+      "mcp": {
+        "count": 1,
+        "paths": [
+          ".mcp.json"
+        ]
+      },
+      "models": {
+        "count": 0,
+        "paths": []
+      },
+      "commands": {
+        "count": 1,
+        "paths": [
+          ".claude/commands/sample-command.md"
+        ]
+      },
+      "subagents": {
+        "count": 1,
+        "paths": [
+          ".claude/agents/sample-agent.md"
+        ]
+      },
+      "skills": {
+        "count": 1,
+        "paths": [
+          ".claude\\skills\\sample-skill\\SKILL.md"
+        ]
+      },
+      "hooks": {
+        "count": 1,
+        "paths": [
+          ".claude/settings.json"
+        ]
+      },
+      "permissions": {
+        "count": 1,
+        "paths": [
+          ".claude/settings.json"
+        ]
+      },
+      "checks": {
+        "count": 1,
+        "paths": [
+          "REVIEW.md"
+        ]
+      },
+      "workflows": {
+        "count": 1,
+        "paths": [
+          ".claude/workflows/sample-workflow.js"
+        ]
+      },
+      "rules": {
+        "count": 4,
+        "paths": [
+          "CLAUDE.md",
+          ".claude/rules/dir.md",
+          ".claude/rules/plain.md",
+          ".claude/rules/ts.md"
+        ]
+      },
+      "activation": {
+        "count": 0,
+        "paths": []
+      },
+      "pluginManifest": {
+        "count": 0,
+        "paths": []
+      }
+    },
+    "totalFiles": 12,
+    "hasDiff": true,
+    "skills": [
+      {
+        "outputRoot": "/package/samples",
+        "relativeDirPath": "source/skills",
+        "dirName": "sample-skill",
+        "mainFile": {
+          "name": "SKILL.md",
+          "body": "# Skill",
+          "frontmatter": {
+            "name": "sample-skill",
+            "description": "A sample skill",
+            "targets": [
+              "*"
+            ]
+          }
+        },
+        "otherFiles": [],
+        "global": false
+      }
+    ],
+    "plan": {
+      "version": 4,
+      "operations": [
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "mcp",
+          "path": ".mcp.json"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "commands",
+          "path": ".claude/commands/sample-command.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "subagents",
+          "path": ".claude/agents/sample-agent.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "skills",
+          "path": ".claude/skills/sample-skill/SKILL.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "hooks",
+          "path": ".claude/settings.json"
+        },
+        {
+          "action": "write",
+          "kind": "key",
+          "feature": "hooks",
+          "path": ".claude/settings.json",
+          "key": "$schema",
+          "keyPath": [
+            "$schema"
+          ]
+        },
+        {
+          "action": "write",
+          "kind": "key",
+          "feature": "hooks",
+          "path": ".claude/settings.json",
+          "key": "hooks",
+          "keyPath": [
+            "hooks"
+          ]
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "permissions",
+          "path": ".claude/settings.json"
+        },
+        {
+          "action": "write",
+          "kind": "key",
+          "feature": "permissions",
+          "path": ".claude/settings.json",
+          "key": "permissions",
+          "keyPath": [
+            "permissions"
+          ]
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "checks",
+          "path": "REVIEW.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "workflows",
+          "path": ".claude/workflows/sample-workflow.js"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "rules",
+          "path": ".claude/rules/dir.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "rules",
+          "path": ".claude/rules/plain.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "rules",
+          "path": ".claude/rules/ts.md"
+        },
+        {
+          "action": "write",
+          "kind": "file",
+          "feature": "rules",
+          "path": "CLAUDE.md"
+        }
+      ]
+    },
+    "refused": []
+  }
+}

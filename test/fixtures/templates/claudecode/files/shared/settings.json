@@ -1,0 +1,20 @@
+{
+  "env": { "REVIEW_STRICT": "1" },
+  "permissions": {
+    "allow": ["Bash(npm test)"],
+    "deny": ["Bash(rm -rf *)"]
+  },
+  "statusLine": { "type": "command", "command": "node .claude/skills/review/status.mjs" },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/skills/review/stop.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

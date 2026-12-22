@@ -1,0 +1,6 @@
+{
+  // The fixture template's server.
+  "mcpServers": {
+    "{{prefix}}-docs": { "type": "stdio", "command": "npx", "args": ["-y", "docs-server"] }
+  }
+}

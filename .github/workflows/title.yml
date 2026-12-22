@@ -1,0 +1,21 @@
+# Squash merges take the pull request's title as the commit, which release-please reads. The check
+# lives apart from the gate so a title edit does not rerun the gate's matrix.
+name: title
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: {}
+concurrency:
+  group: title-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  title:
+    name: title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # the action reads the pull request's title through the API
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

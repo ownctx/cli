@@ -1,0 +1,213 @@
+{
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON Schema of this file."
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$",
+          "minLength": 1,
+          "description": "Default template source used by `ownctx install` when no template argument is passed (official id, `ownctx/<id>`, npm package, git repository, or local folder)."
+        },
+        "catalogs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "minLength": 1
+          },
+          "description": "Default organization template catalog Git repositories merged with system and user catalogs."
+        },
+        "officialCatalog": {
+          "type": "boolean",
+          "description": "Whether to include verified official templates from the built-in catalog (defaults to true; set to false for offline or air-gapped workstations)."
+        },
+        "communityCatalog": {
+          "type": "boolean",
+          "description": "Whether to include community templates from the built-in catalog (defaults to true; set to false for offline or air-gapped workstations)."
+        },
+        "userDir": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]*$",
+          "minLength": 1,
+          "description": "Directory storing user-scope templates and `.ownctx/` metadata (supports a leading `~/`)."
+        },
+        "harnesses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "minItems": 1,
+          "description": "Default target harnesses (canonical lowercase ids) used when not specified."
+        },
+        "mode": {
+          "enum": [
+            "rulesync",
+            "native"
+          ],
+          "type": "string",
+          "description": "Default project mode when not specified: \"rulesync\" or \"native\"."
+        },
+        "generated": {
+          "enum": [
+            "ignore",
+            "commit"
+          ],
+          "type": "string",
+          "description": "Default handling of generated harness files in rulesync mode: \"ignore\" or \"commit\"."
+        },
+        "rulesyncInstall": {
+          "enum": [
+            "repo",
+            "global"
+          ],
+          "type": "string",
+          "description": "Default Rulesync install channel in rulesync mode: \"repo\" or \"global\"."
+        },
+        "persistence": {
+          "enum": [
+            "committed",
+            "gitignored"
+          ],
+          "type": "string",
+          "description": "Default persistence mode for installed templates: \"committed\" or \"gitignored\"."
+        }
+      },
+      "required": [],
+      "description": "Overridable machine-wide preset defaults applied when user config, environment variables, and CLI flags do not specify them."
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "officialCatalog": {
+          "const": false,
+          "description": "Set to false to unconditionally disable the built-in official catalog across all layers."
+        },
+        "communityCatalog": {
+          "const": false,
+          "description": "Set to false to unconditionally disable the built-in community catalog across all layers."
+        },
+        "catalogs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "minLength": 1
+          },
+          "description": "Mandatory organization catalog Git repositories always included on top of user and environment catalogs."
+        },
+        "allowedSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "minLength": 1
+          },
+          "description": "Allowlist of permitted template source patterns (keywords \"official\", \"local\", or canonical exact/prefix patterns ending in `/`). Filters templates only, never catalog URLs."
+        },
+        "blockedSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$",
+            "minLength": 1
+          },
+          "description": "Blocklist of forbidden template and non-policy catalog source patterns, evaluated before allowedSources."
+        },
+        "allowedHarnesses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "minItems": 1,
+          "description": "Permitted target harness ids; narrows interactive pickers and refuses others."
+        },
+        "allowedModes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "rulesync",
+              "native"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Permitted project modes (\"rulesync\", \"native\")."
+        },
+        "allowedGenerated": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ignore",
+              "commit"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Permitted generated-file settings in rulesync mode (\"ignore\", \"commit\")."
+        },
+        "allowedRulesyncInstall": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "repo",
+              "global"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Permitted Rulesync install channels (\"repo\", \"global\")."
+        },
+        "allowedPersistence": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "committed",
+              "gitignored"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Permitted persistence modes (\"committed\", \"gitignored\")."
+        },
+        "allowedScopes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "project",
+              "user"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Permitted target scopes for writes (\"project\", \"user\")."
+        },
+        "allowNoMetadata": {
+          "type": "boolean",
+          "description": "Whether `--no-metadata` installs are permitted (defaults to true)."
+        },
+        "allowUntrusted": {
+          "type": "boolean",
+          "description": "Whether writing non-official templates carrying sensitive artifacts (hooks, MCP, scripts) is permitted (defaults to true; set to false to allow previews while refusing writes)."
+        }
+      },
+      "required": [],
+      "description": "Non-overridable enterprise constraints enforced above user config, environment variables, and CLI flags."
+    }
+  },
+  "required": [],
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

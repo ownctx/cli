@@ -1,0 +1,3 @@
+# Git's own precedence: this file overrides the root .gitignore, whose rulesync block ignores every CLAUDE.md,
+# and rulesync documents no place for a line outside its block. A fixture template's root file is a source.
+!templates/claudecode/files/root/CLAUDE.md

@@ -1,0 +1,116 @@
+import { readdir } from "node:fs/promises";
+import { createFixture } from "fs-fixture";
+import * as v from "valibot";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { recordedOutput } from "../../../test/helpers/project.ts";
+import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
+import { namesIn } from "../../../test/helpers/watch.ts";
+import { parseDryRun, probeTargetPaths, writtenOf } from "./rulesync-paths.ts";
+import { generatedFrom } from "./rulesync-native.ts";
+import { type Rulesync } from "./rulesync-run.ts";
+
+// The recorded document's parts a test rewrites.
+const Doc = v.looseObject({
+  data: v.looseObject({
+    features: v.record(v.string(), v.unknown()),
+    plan: v.looseObject({ version: v.number() }),
+  }),
+});
+
+describe("the dry-run JSON", () => {
+  it("reads each feature's paths from a recorded output's plan, in its order", () => {
+    const paths = parseDryRun(recordedOutput("dry-run-claudecode.json"));
+    expect(paths.rules).toEqual([
+      ".claude/rules/dir.md",
+      ".claude/rules/plain.md",
+      ".claude/rules/ts.md",
+      "CLAUDE.md",
+    ]);
+    expect(paths.skills).toEqual([".claude/skills/sample-skill/SKILL.md"]);
+    expect(paths.hooks).toEqual([".claude/settings.json"]);
+  });
+
+  // The documented plan (`reference/cli-commands` § "Mutation plan in JSON output"), never the
+  // undocumented `data.features.*.paths`, which is emptied here.
+  it("reads the plan's write operations, of any kind, and not the features summary", () => {
+    const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
+    const empty = { count: 0, paths: [] };
+    const features = Object.fromEntries(Object.keys(recorded.data.features).map((f) => [f, empty]));
+    const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, features } });
+    expect(parseDryRun(stdout).skills).toEqual([".claude/skills/sample-skill/SKILL.md"]);
+    expect(writtenOf(stdout)).toEqual([
+      "mcp",
+      "commands",
+      "subagents",
+      "skills",
+      "hooks",
+      "permissions",
+      "checks",
+      "workflows",
+      "rules",
+    ]);
+  });
+
+  it("refuses a plan of a version it does not know", () => {
+    const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
+    const plan = { ...recorded.data.plan, version: 5 };
+    const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, plan } });
+    expect(() => parseDryRun(stdout)).toThrow(/unexpected shape \(data\.plan\.version: /u);
+    expect(() => writtenOf(stdout)).toThrow(/unexpected shape \(data\.plan\.version: /u);
+  });
+
+  // The win32 file is the Linux recording with the skill paths rulesync joins natively on Windows.
+  it("names every path with / when rulesync on Windows lists a skill's with \\", () => {
+    expect(parseDryRun(recordedOutput("dry-run-claudecode-win32.json"))).toEqual(
+      parseDryRun(recordedOutput("dry-run-claudecode.json")),
+    );
+  });
+});
+
+describe("probeTargetPaths, derived live from rulesync generate --dry-run --json", () => {
+  it("derives each target's paths and hooks file live from the installed rulesync, returning null for unknown targets", async () => {
+    const rulesync = await repositoryRulesync();
+    const paths = await probeTargetPaths(
+      ["claudecode", "codexcli", "copilot", "unknown-target"],
+      rulesync,
+    );
+    expect(paths.get("claudecode")).toMatchObject({
+      roots: ["CLAUDE.md"],
+      features: { hooks: [".claude/settings.json"] },
+    });
+    expect(paths.get("codexcli")).toMatchObject({ roots: ["AGENTS.md"], nested: ["AGENTS.md"] });
+    expect(paths.get("copilot")?.features.hooks).toEqual([".github/hooks/copilot-hooks.json"]);
+    expect(paths.get("unknown-target")).toBeNull();
+  });
+});
+
+// A rulesync the refusal must never start: it would exit 1.
+const neverRun: Rulesync = {
+  origin: "repo",
+  version: "50.0.0",
+  file: process.execPath,
+  prefix: ["-e", "process.exitCode = 1;"],
+  env: {},
+  said: "",
+};
+
+describe("generatedFrom", () => {
+  it("refuses a path outside .rulesync/ before it creates a temporary folder", async () => {
+    await using temporary = await createFixture();
+    vi.stubEnv("TMPDIR", temporary.path);
+    vi.stubEnv("TEMP", temporary.path);
+    vi.stubEnv("TMP", temporary.path);
+    // Valid entries first, so their writes would be in flight when the bad one throws.
+    const sources = Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`.rulesync/rules/a/b/c/rule-${String(i)}.md`, "x\n"]),
+    );
+    const created = await namesIn(temporary.path, async () => {
+      await expect(
+        generatedFrom({ ...sources, ".rulesync/../escape.md": "x\n" }, ["claudecode"], neverRun),
+      ).rejects.toThrow("not a rulesync source path: .rulesync/../escape.md");
+    });
+
+    expect(created).toEqual([]);
+    expect(await readdir(temporary.path)).toEqual([]);
+  });
+});

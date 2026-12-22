@@ -1,0 +1,53 @@
+{%- comment %}
+The ci module's session hook in the shared block, and the hooks module's Stop entry per selected
+target directly in Liquid, as the official template writes it.
+{% endcomment -%}
+{%- capture script %}{{ ownctx.layout.skillsFolder }}/{{ prefix }}-hooks/scripts/stop-check.mjs{% endcapture -%}
+{%- assign blockToken = '{"decision":"block"}' | base64_encode | replace: "+", "-" | replace: "/", "_" | remove: "=" -%}
+{%- assign continueToken = '{"decision":"continue"}' | base64_encode | replace: "+", "-" | replace: "/", "_" | remove: "=" -%}
+{
+  "version": 1,
+  "hooks": {
+{%- if ownctx.modules contains "ci" %}
+    "sessionStart": [{ "command": "echo {{prefix}}" }]
+{%- endif %}
+  }
+{%- if ownctx.modules contains "hooks" %}{% for harness in ownctx.harnesses %}
+{%- case harness.id %}
+{%- when "claudecode" %},
+  "claudecode": {
+    "hooks": {
+      "stop": [
+        {
+          "command": "node",
+          "args": [{{ "${CLAUDE_PROJECT_DIR}/" | append: script | json }}, {{ blockToken | json }}],
+          "timeout": 600
+        }
+      ]
+    }
+  }
+{%- when "codexcli" %},
+  "codexcli": {
+    "hooks": {
+      "stop": [
+        {
+          "command": {{ 'node "$(git rev-parse --show-toplevel)/' | append: script | append: '" ' | append: blockToken | json }},
+          "commandWindows": {{ "node " | append: script | append: " " | append: blockToken | json }},
+          "timeout": 600
+        }
+      ]
+    }
+  }
+{%- when "antigravity-cli" %},
+  "antigravity-cli": {
+    "hooks": {
+      "stop": [
+        {
+          "command": {{ "node ../" | append: script | append: " " | append: continueToken | json }},
+          "timeout": 600
+        }
+      ]
+    }
+  }
+{%- endcase %}{% endfor %}{% endif %}
+}

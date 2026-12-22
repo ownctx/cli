@@ -1,0 +1,2 @@
+# the harness fixture's own Codex config
+model = "gpt-5"

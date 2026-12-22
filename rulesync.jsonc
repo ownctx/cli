@@ -1,0 +1,7 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
+  "global": false,
+  "deriveSubprojectPathFromGlobs": true,
+  "preserveUnownedHooks": true,
+  "features": ["rules", "skills", "subagents", "commands", "hooks"]
+}

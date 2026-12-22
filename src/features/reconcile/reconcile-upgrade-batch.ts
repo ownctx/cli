@@ -1,0 +1,371 @@
+// Multi-template batch upgrade runner and shared upgrade report/reconcile builders.
+import { join } from "node:path";
+import pkg from "../../../package.json" with { type: "json" };
+import {
+  clearConflicts,
+  type ConflictBatch,
+  createConflictBatch,
+  stagingDir,
+} from "../../core/conflicts.ts";
+import type { FileDiff } from "../../core/diff.ts";
+import {
+  BatchError,
+  canceled,
+  checkCanConfirm,
+  CliError,
+  okDocument,
+  type Output,
+  previewOnly,
+} from "../../core/output.ts";
+import { findTemplate, readAllRecords } from "../../core/record.ts";
+import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
+import type { InstalledTemplate, Persistence } from "../../core/schemas/record-schema.ts";
+import type { Change } from "../../core/tree.ts";
+import { toProjectRecordView } from "../init/init-reconcile.ts";
+import type { BatchPlanOptions, PlanResult } from "../plan/plan.ts";
+import { checkSourceAllowed, pinToSource } from "../templates/templates-policy.ts";
+import { upgradeTrust } from "../templates/templates-trust-upgrade.ts";
+import { sayPlan } from "./reconcile-review.ts";
+import { applyReconcile, type Reconciled } from "./reconcile-run.ts";
+import { upgradeTarget } from "./reconcile-target.ts";
+import { planned, type Upgrade, type UpgradePlanFlags } from "./reconcile-upgrade-plan.ts";
+
+interface UpgradeResultItem {
+  readonly id: string;
+  readonly persistence: Persistence;
+  readonly ok: boolean;
+  readonly applied: boolean;
+  readonly changes?: readonly Change[] | undefined;
+  readonly written?: readonly string[] | undefined;
+  readonly report?: unknown;
+  readonly error?: { readonly code: string; readonly message: string } | undefined;
+}
+
+interface BatchState {
+  readonly results: UpgradeResultItem[];
+  readonly allChanges: Change[];
+  readonly allRulesync: string[];
+  readonly allDiffs: FileDiff[];
+  readonly allRan: unknown[];
+  readonly failed: { readonly id: string; readonly code: string; readonly message: string }[];
+  anyApplied: boolean;
+  firstAppliedFrom: string | null;
+}
+
+interface BatchContext {
+  readonly root: string;
+  readonly flags: UpgradePlanFlags;
+  readonly out: Output;
+  readonly policy: ManagedPolicy;
+  readonly conflictBatch: ConflictBatch;
+  readonly staging: string;
+  readonly batchState: BatchState;
+}
+
+/** Formats the dry-run notice when a template version requires a different `ownctx` version. */
+export function blockedVersionMessage(
+  versions: { readonly target: string; readonly ownctx: string; readonly command: string },
+  prefix?: string,
+): string {
+  const lead = prefix === undefined ? "the template's version" : `${prefix}: template version`;
+  return `${lead} ${versions.target} renders with ownctx ${versions.ownctx}; this is ownctx ${pkg.version}: upgrade your global or local ownctx install, or run ${versions.command}; nothing was written`;
+}
+
+/** Builds the structured JSON report payload for one upgraded template. */
+export function buildUpgradeReport(options: {
+  readonly installed: InstalledTemplate;
+  readonly upgrading: Upgrade;
+  readonly targetVersions: unknown;
+  readonly staging: string;
+  readonly trust?: Readonly<Record<string, unknown>> | undefined;
+}): Record<string, unknown> {
+  const { installed, upgrading, targetVersions, staging, trust } = options;
+  const { merged, kept, deleted } = upgrading.plan;
+  return {
+    id: installed.id,
+    persistence: installed.persistence,
+    from: upgrading.state.ownctx,
+    to: pkg.version,
+    template: targetVersions,
+    merged,
+    conflicts: upgrading.plan.conflicts.map(({ path }) => path),
+    kept,
+    deleted,
+    staging,
+    ...trust,
+  };
+}
+
+/** Builds `applyReconcile` input for one planned template upgrade. */
+export function upgradeReconcileInput(options: {
+  readonly root: string;
+  readonly installed: InstalledTemplate;
+  readonly upgrading: Upgrade;
+  readonly flags: UpgradePlanFlags;
+  readonly templateDir: string;
+  readonly report: unknown;
+  readonly batch?: BatchPlanOptions | undefined;
+}): Reconciled {
+  const { root, installed, upgrading, flags, templateDir, report, batch } = options;
+  return {
+    root,
+    tree: upgrading.tree,
+    flags,
+    answers: upgrading.answers,
+    rulesync: upgrading.rulesync,
+    plan: upgrading.plan,
+    next: upgrading.next,
+    templateId: installed.id,
+    persistence: installed.persistence,
+    externalEdits: upgrading.externalEdits,
+    ...(batch === undefined ? {} : { batch }),
+    templateDir,
+    scope: upgrading.scope,
+    previousBase: upgrading.base,
+    previousTargets: upgrading.state.answers.harnesses,
+    pruned: [...upgrading.plan.removed, ...upgrading.copies],
+    report,
+    done: `upgraded ${installed.id} to ownctx ${pkg.version}`,
+  };
+}
+
+function recordBatchSuccess(options: {
+  readonly batchState: BatchState;
+  readonly installed: InstalledTemplate;
+  readonly upgrading: Upgrade;
+  readonly applied: boolean;
+  readonly lastPlan: PlanResult | undefined;
+}): void {
+  const { batchState, installed, upgrading, applied, lastPlan } = options;
+  if (lastPlan !== undefined) {
+    batchState.allChanges.push(...lastPlan.changes);
+    batchState.allRulesync.push(...lastPlan.rulesync);
+    if (lastPlan.diffs !== undefined) batchState.allDiffs.push(...lastPlan.diffs);
+    batchState.allRan.push(...lastPlan.ran);
+  }
+  if (applied) {
+    batchState.anyApplied = true;
+    batchState.firstAppliedFrom ??= upgrading.state.ownctx;
+  }
+  batchState.results.push({
+    id: installed.id,
+    persistence: installed.persistence,
+    ok: true,
+    applied,
+    ...(lastPlan === undefined
+      ? {}
+      : { changes: lastPlan.changes, written: lastPlan.written, report: lastPlan.report }),
+  });
+}
+
+function recordBatchFailure(options: {
+  readonly error: unknown;
+  readonly installed: InstalledTemplate;
+  readonly stateOwnctx: string;
+  readonly upgrading: Upgrade | undefined;
+  readonly targetVersions: unknown;
+  readonly ctx: BatchContext;
+}): void {
+  const { error, installed, stateOwnctx, upgrading, targetVersions, ctx } = options;
+  const { batchState, staging } = ctx;
+  const code = error instanceof CliError ? error.code : "ERROR";
+  const message = error instanceof Error ? error.message : String(error);
+  const conflicted = error instanceof CliError && error.code === "CONFLICTS";
+  if (conflicted) {
+    batchState.anyApplied = true;
+    batchState.firstAppliedFrom ??= stateOwnctx;
+    if (upgrading !== undefined) {
+      batchState.allChanges.push(
+        ...upgrading.tree.listChanges(),
+        ...upgrading.externalEdits.map((edit) => ({ kind: edit.kind, path: edit.displayPath })),
+      );
+    }
+  }
+  batchState.failed.push({ id: installed.id, code, message });
+  batchState.results.push({
+    id: installed.id,
+    persistence: installed.persistence,
+    ok: false,
+    applied: conflicted,
+    ...(conflicted && upgrading !== undefined
+      ? { report: buildUpgradeReport({ installed, upgrading, targetVersions, staging }) }
+      : {}),
+    error: { code, message },
+  });
+}
+
+function recordBlockedInBatch(
+  installed: InstalledTemplate,
+  stateOwnctx: string,
+  target: Extract<Awaited<ReturnType<typeof upgradeTarget>>, { template: null }>,
+  ctx: BatchContext,
+): void {
+  if (!previewOnly(ctx.flags)) throw target.refusal;
+  ctx.out.say(blockedVersionMessage(target.versions, installed.id));
+  ctx.batchState.results.push({
+    id: installed.id,
+    persistence: installed.persistence,
+    ok: true,
+    applied: false,
+    changes: [],
+    written: [],
+    report: { from: stateOwnctx, to: pkg.version, template: target.versions },
+  });
+}
+
+async function upgradeOneInBatch(targetEntry: InstalledTemplate, ctx: BatchContext): Promise<void> {
+  const { root, flags, out, policy, conflictBatch, staging, batchState } = ctx;
+  const currentRecords = readAllRecords(root, pkg.version);
+  const installed = findTemplate(currentRecords, targetEntry.id) ?? targetEntry;
+  const state = toProjectRecordView(installed, currentRecords);
+  let lastPlan: PlanResult | undefined;
+  let upgrading: Upgrade | undefined;
+  let targetVersions: unknown;
+  try {
+    checkSourceAllowed(pinToSource(installed.record.template, root), policy, root);
+    const target = await upgradeTarget(root, installed.record.template, undefined, out);
+    targetVersions = target.versions;
+    if (target.template === null) {
+      recordBlockedInBatch(installed, state.ownctx, target, ctx);
+      return;
+    }
+    await using template = target.template;
+    upgrading = await planned({
+      root,
+      installed,
+      records: currentRecords,
+      next: template,
+      flags,
+      out,
+    });
+    sayPlan(upgrading.plan, staging, out);
+    const trust = await upgradeTrust(
+      {
+        root,
+        state: upgrading.state,
+        next: template,
+        answers: upgrading.answers,
+        rulesync: upgrading.rulesync,
+      },
+      flags,
+      out,
+    );
+    const report = buildUpgradeReport({
+      installed,
+      upgrading,
+      targetVersions: target.versions,
+      staging,
+      trust,
+    });
+    const applied = await applyReconcile(
+      out,
+      upgradeReconcileInput({
+        root,
+        installed,
+        upgrading,
+        flags: previewOnly(flags) ? flags : { ...flags, yes: true },
+        templateDir: template.dir,
+        report,
+        batch: {
+          skipConflictChecks: true,
+          deferPrint: true,
+          conflictBatch,
+          onResult: (planResult) => {
+            lastPlan = planResult;
+          },
+        },
+      }),
+    );
+    recordBatchSuccess({ batchState, installed, upgrading, applied, lastPlan });
+  } catch (error) {
+    recordBatchFailure({
+      error,
+      installed,
+      stateOwnctx: state.ownctx,
+      upgrading,
+      targetVersions,
+      ctx,
+    });
+  }
+}
+
+function summarizeBatchFailure(ctx: BatchContext): BatchError {
+  const { batchState, conflictBatch, staging, flags } = ctx;
+  const allConflicts = batchState.failed.every((entry) => entry.code === "CONFLICTS");
+  const code = allConflicts ? "CONFLICTS" : "UPGRADE_PARTIAL_FAILURE";
+  const summary = batchState.failed
+    .map((entry) => `${entry.id} (${entry.code}: ${entry.message})`)
+    .join("; ");
+  const procedureHint =
+    conflictBatch.staged.length > 0
+      ? ` — ask your agent to follow ${join(staging, "PROCEDURE.md")}`
+      : "";
+  return new BatchError(
+    code,
+    `upgrade failed for ${summary}${procedureHint}`,
+    batchState.results,
+    flags.diff === true ? batchState.allDiffs : undefined,
+  );
+}
+
+/** Upgrades multiple installed templates sequentially, emitting one unified `results[]` envelope. */
+export async function upgradeBatch(options: {
+  readonly root: string;
+  readonly targets: readonly InstalledTemplate[];
+  readonly flags: UpgradePlanFlags;
+  readonly out: Output;
+  readonly policy: ManagedPolicy;
+}): Promise<string | null> {
+  const { root, targets, flags, out, policy } = options;
+  if (!previewOnly(flags)) {
+    checkCanConfirm(flags);
+    if (flags.yes !== true) {
+      const { confirm } = await import("../../core/prompts.ts");
+      const names = targets.map((entry) => entry.id).join(", ");
+      if (!(await confirm(`Upgrade ${String(targets.length)} templates (${names})?`))) {
+        throw canceled();
+      }
+    }
+    // Clear pre-existing conflicts once before the batch loop so earlier templates' newly staged
+    // conflicts are never deleted by later templates in the same batch.
+    if (flags.force === true) await clearConflicts(root);
+  }
+
+  const ctx: BatchContext = {
+    root,
+    flags,
+    out,
+    policy,
+    conflictBatch: createConflictBatch(),
+    staging: stagingDir(root),
+    batchState: {
+      results: [],
+      allChanges: [],
+      allRulesync: [],
+      allDiffs: [],
+      allRan: [],
+      failed: [],
+      anyApplied: false,
+      firstAppliedFrom: null,
+    },
+  };
+
+  for (const targetEntry of targets) {
+    // oxlint-disable-next-line no-await-in-loop -- sequential per-template upgrades update shared records and bases atomically.
+    await upgradeOneInBatch(targetEntry, ctx);
+  }
+
+  if (ctx.batchState.failed.length > 0) throw summarizeBatchFailure(ctx);
+
+  out.print(
+    okDocument(out, {
+      applied: ctx.batchState.anyApplied,
+      changes: ctx.batchState.allChanges,
+      rulesync: ctx.batchState.allRulesync,
+      ...(flags.diff === true ? { diffs: ctx.batchState.allDiffs } : {}),
+      ran: ctx.batchState.allRan,
+      results: ctx.batchState.results,
+    }),
+  );
+  return ctx.batchState.anyApplied ? (ctx.batchState.firstAppliedFrom ?? pkg.version) : null;
+}

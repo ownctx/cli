@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON Schema of this file."
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$",
+      "minLength": 1,
+      "description": "What `ownctx install <source>` takes for the template: an unversioned npm package (@<scope>/<name> or npm:<package>), or a git repository (gh:<org>/<repo>[/<path>], a git URL) with an optional #<branch>, else its default branch."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "What the template holds, as `ownctx templates` lists it."
+    },
+    "scope": {
+      "enum": [
+        "project",
+        "user",
+        "both"
+      ],
+      "type": "string",
+      "description": "Where the template is meant to install: \"project\" (default), \"user\", or \"both\".",
+      "default": "project"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "minItems": 1,
+      "description": "The template's categories, each one of catalog.json's categories."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^[^\\r\\n]*$",
+        "minLength": 1
+      },
+      "description": "Free words a search may match, beside the categories.",
+      "default": []
+    },
+    "license": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$",
+      "minLength": 1,
+      "description": "The template's license, an SPDX expression such as MIT."
+    }
+  },
+  "required": [
+    "source",
+    "description",
+    "categories"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

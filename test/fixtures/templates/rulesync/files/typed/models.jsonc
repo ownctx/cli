@@ -1,0 +1,14 @@
+{
+  "providers": {
+    "local": {
+      "name": "Local",
+      "npm": "@ai-sdk/openai-compatible",
+      "api": "http://127.0.0.1:5678/v1",
+      "env": ["LOCAL_KEY"],
+      "models": {
+        "coder": { "id": "coder", "name": "Coder" }
+      }
+    }
+  },
+  "default": { "provider": "local", "model": "coder" }
+}

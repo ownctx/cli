@@ -1,0 +1,13 @@
+// Team config: keep this header
+{
+  "$schema": "https://example/schema.json",
+  // targets we generate for
+  "targets": ["claudecode", "codexcli"], // trailing note
+  "features": [
+    "rules",
+    "skills", // skills too
+  ],
+
+  "gitignoreDestination": { "claudecode": "gitignore" },
+  /* block comment */
+}

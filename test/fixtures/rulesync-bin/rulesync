@@ -1,0 +1,3 @@
+#!/bin/sh
+# The repository's rulesync, as a global copy on the tests' PATH (test/helpers/env.ts).
+exec node "$(dirname "$0")/../../../node_modules/rulesync/dist/cli/index.js" "$@"

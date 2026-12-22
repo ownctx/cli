@@ -1,0 +1,95 @@
+{
+  "name": "ownctx",
+  "version": "0.1.0",
+  "description": "Agent context templates: render one into each repository, own the files, upgrade them by a 3-way merge.",
+  "keywords": [
+    "agent-context",
+    "agent-context-templates",
+    "agent-skills",
+    "agents",
+    "agents-md",
+    "ai-agents",
+    "antigravity",
+    "claude-code",
+    "claude-md",
+    "cline",
+    "codex",
+    "coding-agents",
+    "context-engineering",
+    "copilot",
+    "cursor",
+    "hooks",
+    "junie",
+    "kilo-code",
+    "opencode",
+    "rulesync",
+    "skill-md",
+    "spec-driven-development",
+    "subagents",
+    "templates"
+  ],
+  "homepage": "https://github.com/ownctx/cli#readme",
+  "bugs": {
+    "url": "https://github.com/ownctx/cli/issues"
+  },
+  "license": "MIT",
+  "author": "ownctx contributors (https://github.com/ownctx)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ownctx/cli.git"
+  },
+  "bin": {
+    "ownctx": "dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "schemas",
+    "docs/templates",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "context": "rulesync generate && rulesync gitignore",
+    "docs:write": "node scripts/docs.ts",
+    "gate": "node scripts/gate.ts --full",
+    "gate:changed": "node scripts/gate.ts",
+    "prepack": "vp pack"
+  },
+  "devDependencies": {
+    "@angular-devkit/core": "22.3.0",
+    "@angular-devkit/schematics": "22.3.0",
+    "@clack/prompts": "1.9.0",
+    "@commander-js/extra-typings": "15.1.0",
+    "@lydell/node-pty": "1.2.0-beta.18",
+    "@types/node": "24.19.5",
+    "@types/semver": "7.8.0",
+    "@types/which": "3.0.4",
+    "@valibot/to-json-schema": "1.8.1",
+    "commander": "15.1.0",
+    "cspell": "10.7.0",
+    "diff": "9.0.0",
+    "fs-fixture": "2.16.2",
+    "jsonc-morph": "0.4.2",
+    "knip": "6.53.0",
+    "liquidjs": "10.31.0",
+    "markdownlint-cli2": "0.24.2",
+    "nano-spawn": "3.0.0",
+    "package-manager-detector": "1.10.0",
+    "rollup-plugin-license": "3.7.2",
+    "rulesync": "50.0.0",
+    "semver": "7.8.6",
+    "smol-toml": "1.9.1",
+    "tree-kill": "1.2.2",
+    "typescript": "7.0.2",
+    "valibot": "1.6.0",
+    "vite-plus": "1.10.0",
+    "which": "7.0.0",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": ">=24.15.0"
+  }
+}

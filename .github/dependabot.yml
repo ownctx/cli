@@ -1,0 +1,47 @@
+# Cooldowns of 7 days at least: zizmor's dependabot-cooldown fails under 7. A bump is a `chore`; how to
+# release one: CONTRIBUTING.md § Pull requests and releases.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore(deps)"
+    # Version updates only: Dependabot skips an ignore's `update-types` on security updates.
+    ignore:
+      # Match the Node floor in `engines.node`: a newer major lets the type check accept APIs the floor lacks.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Its pin drives the repository's tested Rulesync version and generated artifacts (`npm run docs:write`):
+      # a new major needs table/path regeneration and `--json` contract verification before merging.
+      - dependency-name: rulesync
+        update-types: ["version-update:semver-major"]
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+      # A security fix of the two above comes as a pull request of its own, so one that needs their next
+      # major is reviewed alone.
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        exclude-patterns: ["@types/node", rulesync]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]

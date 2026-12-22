@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/after-edit.ts"],
+  "includeEntryExports": true,
+  "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "config/**/*.ts"]
+}

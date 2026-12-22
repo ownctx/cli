@@ -1,0 +1,3 @@
+# Harness fixture — agent notes
+
+- Run the harness fixture's suite with `make check-harness`.

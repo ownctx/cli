@@ -1,0 +1,2 @@
+check-harness:
+	@echo ok

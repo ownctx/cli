@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "timestamp": "2026-12-09T14:23:09.066Z",
+  "command": "generate",
+  "version": "48.0.0",
+  "error": {
+    "code": "RULESYNC_DIR_NOT_FOUND",
+    "message": "Configured primary input root '/package/samples/missing' does not exist. Create the directory or update your input root setting ('inputRoots', or the deprecated 'inputRoot')."
+  }
+}
