@@ -6,7 +6,7 @@ description: "ownctx itself: stack, verified commands, checks, and the conventio
 
 # ownctx
 
-Node.js `>=24.15.0` ES modules, TypeScript 7 (type-checked by oxlint), Vite+ 1.10 (oxlint, oxfmt, tsdown, Vitest
+Node.js `>=24.15.0` ES modules, TypeScript 7 (type-checked by oxlint), Vite+ 1.11 (oxlint, oxfmt, tsdown, Vitest
 `core`/`commands`/`e2e`, Vite Task), markdownlint-cli2, knip, cspell, npm, rulesync in `devDependencies`.
 `.rulesync/` renders from `ownctx/catalog`'s `spec-driven` (`.ownctx/record.json`); this repo uses prefix `oc`,
 harness-neutral `rulesync` + `ignore` (`rulesync.local.jsonc` per developer via `ownctx install` /
@@ -60,6 +60,7 @@ Main branch: `main`. `/oc-gate` runs these; failing steps log to `.tmp/gate/<ste
   `npm run context` (see `.rulesync/rules/template-practices.md` for customization and authoring rules).
 - Make installer re-runs write a file only when its content changes, not to reformat it.
 - Keep user-facing docs and CLI hints Rulesync-version-agnostic (use `manifest.rulesync` / `--rulesync-version` / `latest`).
+- Follow the two-contract Rulesync thin-orchestrator boundary and upgrade checklist in `.rulesync/rules/lib-rulesync.md`.
 
 ## Architecture
 

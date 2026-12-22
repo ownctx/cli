@@ -4,12 +4,13 @@ description: "vite-plus 1: its version-matched guidance, and Vite Task pitfalls 
 globs: ["vite.config.ts", "config/**", "scripts/**"]
 ---
 
-<!-- vite-plus, 1.10, 2026-12-22 -->
+<!-- vite-plus, 1.11, 2026-12-22 -->
 
 # vite-plus 1
 
-- Read `node_modules/vite-plus/AGENTS.md` and `node_modules/vite-plus/docs/` before using an API of
-  vite-plus: they match the installed version.
+- Read `node_modules/vite-plus/AGENTS.template.md`, `node_modules/vite-plus/docs/`, and
+  `node_modules/vite-plus/rules/` before using an API of vite-plus: they match the installed version
+  (`vite-plus@1.11.1` does not ship `AGENTS.md`).
 - Keep a Vite Task task and a package script on different names — they share one namespace, and a `docs`
   script beside the `docs` task stopped the whole task graph from loading.
 - Use `vp check` (Oxfmt + Oxlint + type-check) as the standalone static task, `vp pack` for the CLI

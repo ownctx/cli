@@ -42,6 +42,7 @@ let code = 0;
 try {
   code = await step("rulesync", [
     "generate",
+    "--strict",
     "--targets",
     "antigravity-cli",
     "--output-roots",

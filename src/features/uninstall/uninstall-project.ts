@@ -2,7 +2,7 @@
 // project and user scopes. Verifies `.ownctx/bases/<id>.json`, preserves user and sibling shared
 // JSONC entries, and stages modified template files in `.ownctx/conflicts/` unless `--discard-edits`/`--force`.
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import pkg from "../../../package.json" with { type: "json" };
 import {
   checkNoConflicts,
@@ -16,7 +16,7 @@ import { pruneFolders } from "../../core/files.ts";
 import {
   applyGlobalCleanPlan,
   type GlobalCleanPlan,
-  protectedUserRoots,
+  isProtectedUserRoot,
 } from "../../core/generated-clean.ts";
 import { writeGenerated } from "../../core/generated.ts";
 import { applyExternalFileEdits, type ExternalFileEdit } from "../../core/ignore-block.ts";
@@ -198,7 +198,13 @@ async function flushUninstall(
     out.wrote([GENERATED_FILE]);
   }
   const deletedPaths = treeChanges.filter((c) => c.kind === "delete").map((c) => c.path);
-  pruneFolders(root, deletedPaths, { protectedRoots: protectedUserRoots() });
+  pruneFolders(
+    root,
+    deletedPaths,
+    scope === "user"
+      ? { isProtected: (dir) => dir !== resolve(root, ".rulesync") && isProtectedUserRoot(dir) }
+      : undefined,
+  );
   cleanupEmptyOwnctx(root, uninstalledIds, {
     removeConflicts: built.staged.length === 0 && remaining.length === 0,
   });

@@ -115,27 +115,18 @@ export function isSharedConfig(absPath: string, feature: string): boolean {
 }
 
 /**
- * Protected user-scope roots that empty-folder pruning must never remove: `$HOME`, configured
- * tool-home env vars, and shared top-level user harness/config directories.
+ * Whether `dir` is a protected user-scope root that empty-folder pruning must never remove:
+ * `$HOME`, direct child directories of `$HOME` (covering arbitrary harness/config roots without a
+ * hardcoded allowlist), configured tool-home env vars, and `$XDG_CONFIG_HOME`.
  */
-export function protectedUserRoots(env: NodeJS.ProcessEnv = process.env): ReadonlySet<string> {
+export function isProtectedUserRoot(dir: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const resolved = resolve(dir);
   const home = homeOf(env);
-  const roots = new Set<string>([
-    home,
-    ...configuredToolHomes(env),
-    resolve(home, ".claude"),
-    resolve(home, ".codex"),
-    resolve(home, ".gemini"),
-    resolve(home, ".agents"),
-    resolve(home, ".config"),
-    resolve(home, ".cursor"),
-    resolve(home, ".copilot"),
-    resolve(home, ".kiro"),
-    resolve(home, ".opencode"),
-  ]);
+  if (resolved === home) return true;
+  if (dirname(home) !== home && dirname(resolved) === home) return true;
+  if (configuredToolHomes(env).includes(resolved)) return true;
   const xdg = env["XDG_CONFIG_HOME"]?.trim();
-  if (xdg !== undefined && xdg !== "") roots.add(resolve(xdg));
-  return roots;
+  return xdg !== undefined && xdg !== "" && resolved === resolve(xdg);
 }
 
 function isStrictlyInside(parent: string, child: string): boolean {
@@ -144,11 +135,10 @@ function isStrictlyInside(parent: string, child: string): boolean {
 }
 
 function pruneUserParents(absPath: string, env: NodeJS.ProcessEnv = process.env): void {
-  const protectedRoots = protectedUserRoots(env);
   const allowedAnchors = [homeOf(env), ...configuredToolHomes(env)];
   for (let dir = dirname(absPath); dir !== dirname(dir); dir = dirname(dir)) {
     const resolved = resolve(dir);
-    if (protectedRoots.has(resolved)) break;
+    if (isProtectedUserRoot(resolved, env)) break;
     if (!allowedAnchors.some((anchor) => isStrictlyInside(anchor, resolved))) break;
     if (!existsSync(resolved) || readdirSync(resolved).length > 0) break;
     rmdirSync(resolved);

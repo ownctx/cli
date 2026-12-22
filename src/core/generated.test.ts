@@ -1,11 +1,11 @@
 // Unit tests for src/core/generated.ts: `.ownctx/generated.json` read/write, global output path
-// resolution across Rulesync's 6 tool-home env vars, fenced block stripping, and strict category
+// resolution across Rulesync's tool-home env vars, fenced block stripping, and strict category
 // precedence during dropped global output cleanup.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { cleanDroppedGlobal, stripRulesyncFence } from "./generated-clean.ts";
+import { cleanDroppedGlobal, isProtectedUserRoot, stripRulesyncFence } from "./generated-clean.ts";
 import {
   droppedGenerated,
   pathsOwnedOnlyBy,
@@ -94,6 +94,10 @@ describe("multi-template generated ownership helpers", () => {
 });
 
 describe("resolveGlobalOutputPaths", () => {
+  it("includes FREEHAND_HOME in TOOL_HOME_ENV_VARS", () => {
+    expect(TOOL_HOME_ENV_VARS).toContain("FREEHAND_HOME");
+  });
+
   it.each(TOOL_HOME_ENV_VARS)(
     "resolves global paths under %s before homedir when the file exists there",
     async (envVar) => {
@@ -211,5 +215,44 @@ describe("cleanDroppedGlobal category precedence", () => {
     // (c2) edited skill kept untouched
     expect(existsSync(editedSkill)).toBe(true);
     expect(readFileSync(editedSkill, "utf8")).toBe("# Edited by user\n");
+  });
+
+  it("protects $HOME, arbitrary direct child harness roots, and $XDG_CONFIG_HOME even with a trailing slash on $HOME", async () => {
+    await using dir = await createFixture({});
+    const home = join(dir.path, "home");
+    const xdg = join(home, "xdg/nested");
+    const files = [
+      join(home, ".freehand/skills/s1/SKILL.md"),
+      join(home, ".rovo/rules/r1.md"),
+      join(home, ".future-harness/sub/note.md"),
+      join(xdg, "app/config.txt"),
+    ];
+    for (const file of files) {
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, "# generated\n");
+    }
+    const env: NodeJS.ProcessEnv = { HOME: `${home}/`, XDG_CONFIG_HOME: xdg };
+    const previous = new Map(
+      files.map((file) => [file, { sha256: sha256Of("# generated\n"), feature: "skills" }]),
+    );
+
+    await cleanDroppedGlobal(droppedGenerated(previous, new Map()), { env });
+
+    for (const file of files) expect(existsSync(file)).toBe(false);
+    expect(existsSync(join(home, ".freehand/skills"))).toBe(false);
+    expect(existsSync(join(home, ".freehand"))).toBe(true);
+    expect(existsSync(join(home, ".rovo/rules"))).toBe(false);
+    expect(existsSync(join(home, ".rovo"))).toBe(true);
+    expect(existsSync(join(home, ".future-harness/sub"))).toBe(false);
+    expect(existsSync(join(home, ".future-harness"))).toBe(true);
+    expect(existsSync(join(xdg, "app"))).toBe(false);
+    expect(existsSync(xdg)).toBe(true);
+    expect(existsSync(home)).toBe(true);
+  });
+
+  it("handles filesystem root $HOME without protecting arbitrary top-level directories", () => {
+    const rootHome = resolve("/");
+    expect(isProtectedUserRoot(rootHome, { HOME: rootHome })).toBe(true);
+    expect(isProtectedUserRoot(resolve(rootHome, "tmp"), { HOME: rootHome })).toBe(false);
   });
 });
