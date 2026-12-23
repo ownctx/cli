@@ -192,12 +192,32 @@ source directly in `.ownctx/record*.json` so later commands never read the catal
 
 To submit your template to the community catalog
 ([`ownctx/catalog`](https://github.com/ownctx/catalog)), open a pull request adding
-`templates/<namespace>/<format>/<id>.json`:
+`templates/<namespace>/<format>/<id>.json` (touching one namespace) with a Conventional Commits title such as
+`feat: add alice/api-rules`:
 
-- `<namespace>` is your lowercase GitHub login or organization name (touch only one namespace per pull request).
-- `<format>` and `<id>` match `manifest.json` (a format port uses a second file under the other format folder).
-- Set `source` without a version, a one-line `description`, `categories` from the catalog's `catalog.json`, and optional
-  `tags` and `license`.
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/ownctx/cli/main/schemas/catalog-entry.json",
+  "source": "gh:alice/api-rules",
+  "description": "API design rules and review checklist.",
+  "scope": "project",
+  "categories": ["backend", "rules"],
+  "tags": ["api", "rest"],
+  "license": "MIT"
+}
+```
+
+- `<namespace>` is your lowercase GitHub login or organization name; `<format>` and `<id>` match `manifest.json` (a
+  format port adds a second file under the other format folder).
+- Omit any version from `source` (`gh:<org>/<repo>[/<path>]`, `@<scope>/<name>`, or `npm:<package>`), pick `categories`
+  from `catalog.json`, and set optional `scope`, `tags`, and SPDX `license`.
+- Commit your new entry on the branch first, then preview it locally:
+
+  ```sh
+  OWNCTX_CATALOGS="file://$PWD#$(git branch --show-current)" npx ownctx templates --refresh
+  ```
+
+  Or preview a pushed fork branch with `gh:<you>/catalog#<branch>`.
 
 See [Host a catalog repository](catalog-repository.md) for the full schema layout, caching rules, and copyable CI
 workflows for organization catalogs.

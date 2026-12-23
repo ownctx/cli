@@ -8,23 +8,39 @@ Contribute to the `ownctx` CLI. Name the target of every request, task, and ques
 
 ## Quickstart
 
-You need Node 24.15.0 or later and Git.
+You need Node 24.15.0 or later and Git. Vite+ (`vp`) comes from `devDependencies`, so prefix commands with `npx vp`
+unless you have Vite+ installed globally.
+
+Required setup:
 
 ```sh
 npm ci                     # install dependencies
-npm run context            # regenerate tool files from .rulesync/
+```
+
+Inner-loop commands:
+
+```sh
 npm run gate:changed       # fast inner-loop gate (replays unchanged steps)
-vp check                   # standalone format + lint + type-check
+npx vp check               # standalone format + lint + type-check
+```
+
+Task-specific commands (run when your change needs them):
+
+```sh
+npm run context            # regenerate local tool files from .rulesync/ after pulls or context edits
 npm run docs:write         # regenerate docs/reference.md, docs/templates/manifest.md, and generated tables
-vp run pack                # build dist/ (cache-restorable)
+npx vp run pack            # build dist/ (cache-restorable)
+node dist/cli.mjs --help   # run the packed CLI locally
 ```
 
 ## Gate and pull requests
 
 Run `npm run gate:changed` while iterating and `npm run gate` before pushing (replays unchanged steps while running
 deferred `test:commands` and `test:e2e` suites; pass `npm run gate -- --fresh` only to reset Vite Task's cache). Run a
-named step directly with `npm run gate:changed -- <step>` or `vp run <step>`. See `.rulesync/rules/project.md` for step
-definitions and `.rulesync/rules/tests.md` for test placement and Vitest project layout.
+named step directly with `npm run gate:changed -- <step>` or `npx vp run <step>`, or run one test file with
+`npx vp test run --project <core|commands|e2e> <file>`. See [.rulesync/rules/project.md](.rulesync/rules/project.md)
+for step definitions and [.rulesync/rules/tests.md](.rulesync/rules/tests.md) for test placement and Vitest project
+layout.
 
 - **CI checks**: pull requests run `test` (`npm run gate` with Vite Task cache) on Node 26; `main` runs `test` across
   Node 24.15.0 and 26. Merging requires `ci` and `title` (`.github/workflows/ci.yml` and `title.yml`).
@@ -32,8 +48,10 @@ definitions and `.rulesync/rules/tests.md` for test placement and Vitest project
   commit SHA. If you edit any `uses:` line, run `gh actions-lock` so `zizmor` passes.
 - **PR titles**: title every pull request as a Conventional Commit (`feat: ...`, `fix(scope): ...`, `feat!: ...`);
   squash merges use the PR title as the commit message.
+- **Security**: report vulnerabilities privately via the
+  [security policy](https://github.com/ownctx/.github/blob/main/SECURITY.md).
 
-## Releases
+## Releases (maintainers)
 
 `release-please` maintains a release pull request on `main` using Conventional Commits (`fix` bumps patch, `feat`
 bumps minor, and `!` or `BREAKING CHANGE:` bumps major; `docs`, `chore`, `refactor`, and `test` do not open a release).

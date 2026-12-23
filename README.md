@@ -54,7 +54,7 @@ Requires Node `24.15.0` or later (`init` works as an alias for `install`). Once 
 - **Built for teams and private setups**: install internal templates from private npm registries, private Git repositories, or team catalogs, mirror the zero-dependency `ownctx` CLI internally without `npx`, and optionally distribute machine defaults or policies with `config.json` and `managed.json`. See [Teams and organizations](docs/teams.md).
 - **Official templates in [`ownctx/templates`](https://github.com/ownctx/templates)**:
   - [`spec-driven`](https://github.com/ownctx/templates/blob/main/rulesync/spec-driven/README.md): structured `/plan` → `/build` → `/ship` workflow that scales ceremony to task size, wires into your repository's own lint and test commands, runs a fresh diff review before shipping, and includes five optional modules.
-  - [`template-author`](https://github.com/ownctx/templates/blob/main/rulesync/template-author/README.md): install temporarily with `--gitignored`, ask your AI coding agent to extract and validate your repository's setup into a reusable template, then uninstall cleanly.
+  - [`template-author`](https://github.com/ownctx/templates/blob/main/rulesync/template-author/README.md): install temporarily with `--gitignored` (or `--scope user`) to extract a template from a repository, author one from scratch, or audit and prepare it for publishing and catalog listing.
 
 ## Quick start
 
