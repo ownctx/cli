@@ -7,15 +7,15 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, shipping preset confirmation, and Task #1 (`CHANGELOG.md`, `cspell.json`).
-- Next: Task #2 (`CONTRIBUTING.md`, `.github/pull_request_template.md`).
-- Step: Build — Task #2.
+- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, shipping preset confirmation, Task #1 (`CHANGELOG.md`, `cspell.json`), and Task #2 (`CONTRIBUTING.md`, `.github/pull_request_template.md`).
+- Next: Final whole-change review (§ 3) and `/oc-ship`.
+- Step: Final review.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Clean duplicate CHANGELOG heading and ignore CHANGELOG in cspell | done | `CHANGELOG.md`, `cspell.json` | — | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
-| 2 | Document Release Please squash-merge, override, and re-run rules in contributor docs | pending | `CONTRIBUTING.md`, `.github/pull_request_template.md` | 1 | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
+| 2 | Document Release Please squash-merge, override, and re-run rules in contributor docs | done | `CONTRIBUTING.md`, `.github/pull_request_template.md` | 1 | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
 
 ### #1 Clean duplicate CHANGELOG heading and ignore CHANGELOG in cspell
 - **Scenarios**: Duplicate trailing changelog heading removed; Changelog ignored by spellcheck.

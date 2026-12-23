@@ -1,3 +1,5 @@
+<!-- PR title becomes the squash commit read by Release Please: feat/fix/perf/revert appear in CHANGELOG.md, ! marks breaking changes, and BEGIN_COMMIT_OVERRIDE adjusts release notes (see CONTRIBUTING.md). -->
+
 # Summary
 
 <!-- The problem and what exists after, in two to four sentences, with "Closes #<n>" when an issue is linked. -->

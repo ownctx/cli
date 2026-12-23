@@ -46,23 +46,35 @@ layout.
   Node 24.15.0 and 26. Merging requires `ci` and `title` (`.github/workflows/ci.yml` and `title.yml`).
 - **Workflow pins**: every GitHub Actions `uses:` pins an exact tag, and `.github/workflows/actions.lock` locks its
   commit SHA. If you edit any `uses:` line, run `gh actions-lock` so `zizmor` passes.
-- **PR titles**: title every pull request as a Conventional Commit (`feat: ...`, `fix(scope): ...`, `feat!: ...`);
-  squash merges use the PR title as the commit message.
+- **PR titles**: title every pull request as a Conventional Commit (`feat: ...`, `fix(scope): ...`, `feat!: ...`).
+  Squash merges use the PR title as the commit subject and discard branch commit bodies
+  (`squash_merge_commit_message: "BLANK"`), so mark breaking changes with `!` in the PR title (or use
+  `BEGIN_COMMIT_OVERRIDE` in the PR body). Use `feat:` or `fix:` for user-facing **[package]** changes (including
+  `docs/templates/` and `schemas/`), and use hidden types (`docs:`, `chore:`, `refactor:`, `ci:`, or `test:`) for
+  **[repository]** changes.
 - **Security**: report vulnerabilities privately via the
   [security policy](https://github.com/ownctx/.github/blob/main/SECURITY.md).
 
 ## Releases (maintainers)
 
-`release-please` maintains a release pull request on `main` using Conventional Commits (`fix` bumps patch, `feat`
-bumps minor, and `!` or `BREAKING CHANGE:` bumps major; `docs`, `chore`, `refactor`, and `test` do not open a release).
-A template written for `1.0` works across `1.x` (`>=1.0.0 <2.0.0`). Merging the release PR tags the release and runs
-`.github/workflows/release.yml`, which executes `npm run gate`, packs the tarball, and stages `ownctx` on npm via
-`npm stage publish` with trusted publishing and provenance.
+`release-please` maintains a release pull request on `main` using minimal default Conventional Commit rules: `feat`,
+`fix`, `perf`, and `revert` appear in `CHANGELOG.md` and trigger releases (`fix` bumps patch, `feat` bumps minor, and
+`!` or `BREAKING CHANGE:` bumps major). `docs`, `chore`, `refactor`, `ci`, `test`, `build`, and `style` stay hidden
+and do not open a release. A template written for `1.0` works across `1.x` (`>=1.0.0 <2.0.0`). Merging the release PR
+tags the release and runs `.github/workflows/release.yml`, which executes `npm run gate`, packs the tarball, and
+stages `ownctx` on npm via `npm stage publish` with trusted publishing and provenance.
 
-- **Approving a staged release**: After the `publish` job finishes, a maintainer checks the queued version with
-  `npm stage list ownctx` and approves it with 2FA (`npm stage approve <stage-id>` or the Staged Packages tab on
+- **Approving a staged release**: After the `publish` job finishes, check the queued version with
+  `npm stage list ownctx` and approve it with 2FA (`npm stage approve <stage-id>` or the Staged Packages tab on
   npmjs.com). npm trusted publishing is limited to `npm stage publish` so CI alone cannot publish without maintainer
   2FA.
+- **Overriding changelog entries or version bumps**: To fix a merged PR's release note or force a version bump
+  retroactively, put rewritten Conventional Commits or `Release-As: x.y.z` inside a `BEGIN_COMMIT_OVERRIDE` /
+  `END_COMMIT_OVERRIDE` block in the merged PR body (or enter `Release-As: x.y.z` in the squash commit body at merge
+  time; Release Please ignores bare `Release-As:` lines in a PR body). Then re-run the latest `release` workflow run
+  on `main` via GitHub's **Re-run all jobs** button or `gh run rerun <run-id>`.
+- **Updating a behind release PR**: Under `protect-main`, if the release PR reports `BEHIND`, select GitHub's
+  **Update branch** button before merging.
 - **Dependency PRs**: Dependabot titles PRs `chore(deps): ...` or `chore(ci): ...` so updates ship with the next
   release. If a bundled library in `dist/` needs an immediate security release, retitle its PR `fix(deps): ...` before
   merging.
