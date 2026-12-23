@@ -1,20 +1,20 @@
 # ci-release-please-workflow — plan
 
-Status: confirmed 2026-12-23 · Lane: change
+Status: in progress 2026-12-23 · Lane: change
 Base: `main` @ 92a8ba6dff4c113c2c6f2c1dec86732497891ca5 · Branch: `ci/release-please-workflow`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, and shipping preset confirmation.
-- Next: Task #1 (`CHANGELOG.md`, `cspell.json`).
-- Step: Build — Task #1.
+- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, shipping preset confirmation, and Task #1 (`CHANGELOG.md`, `cspell.json`).
+- Next: Task #2 (`CONTRIBUTING.md`, `.github/pull_request_template.md`).
+- Step: Build — Task #2.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Clean duplicate CHANGELOG heading and ignore CHANGELOG in cspell | pending | `CHANGELOG.md`, `cspell.json` | — | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
+| 1 | Clean duplicate CHANGELOG heading and ignore CHANGELOG in cspell | done | `CHANGELOG.md`, `cspell.json` | — | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
 | 2 | Document Release Please squash-merge, override, and re-run rules in contributor docs | pending | `CONTRIBUTING.md`, `.github/pull_request_template.md` | 1 | `npm run gate:changed -- spellcheck markdownlint` + read owned files | faster · medium |
 
 ### #1 Clean duplicate CHANGELOG heading and ignore CHANGELOG in cspell

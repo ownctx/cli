@@ -5,7 +5,14 @@
   "files": ["**/*.{ts,mts,md}"],
   "useGitignore": true,
   "enableGlobDot": true,
-  "ignorePaths": [".rulesync/**/oc-*", ".agents/**", "AGENTS.md", "changes/**", "test/fixtures/**"],
+  "ignorePaths": [
+    ".rulesync/**/oc-*",
+    ".agents/**",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "changes/**",
+    "test/fixtures/**"
+  ],
   "overrides": [
     {
       "filename": "src/features/detect/**",
