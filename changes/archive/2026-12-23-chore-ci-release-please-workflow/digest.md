@@ -1,6 +1,6 @@
 ---
 type: chore
-status: open
+status: approved
 summary: Clean duplicate changelog heading, ignore CHANGELOG.md in cspell, and document Release Please squash-merge, override, and re-run rules.
 paths: [CHANGELOG.md, cspell.json, CONTRIBUTING.md, .github/pull_request_template.md]
 topics: [ci, docs, release-please, changelog, cspell]
