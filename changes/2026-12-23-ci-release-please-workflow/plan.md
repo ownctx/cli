@@ -1,15 +1,15 @@
 # ci-release-please-workflow — plan
 
-Status: in progress 2026-12-23 · Lane: change
+Status: shipped 2026-12-23 · Lane: change
 Base: `main` @ 92a8ba6dff4c113c2c6f2c1dec86732497891ca5 · Branch: `ci/release-please-workflow`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, shipping preset confirmation, Task #1 (`CHANGELOG.md`, `cspell.json`), and Task #2 (`CONTRIBUTING.md`, `.github/pull_request_template.md`).
-- Next: Final whole-change review (§ 3) and `/oc-ship`.
-- Step: Final review.
+- Done: Exploration, extended research, grill, `spec.md`, `plan.md`, Pass-1 and Pass-2 delta plan reviews, shipping preset confirmation, Task #1 (`CHANGELOG.md`, `cspell.json`), Task #2 (`CONTRIBUTING.md`, `.github/pull_request_template.md`), final whole-change review (clean), full gate, and `digest.md`.
+- Next: Archive after human review (push archive commit and mark draft PR ready).
+- Step: Archive.
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
