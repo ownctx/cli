@@ -2,27 +2,38 @@
 
 ## Problem
 
-Over successive feature waves in `ownctx/cli`, divergences and ad-hoc workarounds accumulated across
-`[package]` (`src/`) and `[repository]` (`scripts/`, `.github/workflows/`, `docs/`, `specs/`,
-`.rulesync/rules/`): user-scope tool-home resolution and global dry-run isolation lag behind Rulesync
-56.0.0 (`HOME_DIR`, `omp` profile/config variables, per-variable tilde expansion, `KIRO_HOME` validation,
-unisolated global target probes, `.yml`/`.yaml` config classification, and missing `"hooks"` in global
-base regeneration); `$GIT_COMMON_DIR/info/exclude`, directory-record construction, catalog default
-matching, and `uninstall`'s plan execution are duplicated across features; dead pre-harness-neutral code
-(`GITEXCLUDE_TARGETS`/`excluded`, `removeOwnctxTraces`, `reconcile-base.ts`) and obsolete internal
-nomenclature (`Arch 2B`, `format-3`, `ProjectRecord`) remain scattered across the codebase; and
-`docs/reference.md` documents a nonexistent required `version: 1` field on `.ownctx/generated.json`
-because `scripts/docs-state.ts` hand-codes that table instead of deriving it from a schema.
+Over successive feature waves in `ownctx/cli`, divergences, ad-hoc workarounds, and semantic nomenclature
+drift accumulated across `[package]` (`src/`) and `[repository]` (`scripts/`, `config/`, `test/`,
+`.github/workflows/`, `docs/`, `specs/`, `.rulesync/rules/`): user-scope tool-home resolution and global
+dry-run isolation lag behind Rulesync 56.0.0 (`HOME_DIR`, `omp` profile/config variables, per-variable tilde
+expansion, `KIRO_HOME` validation, unisolated global target probes, `.yml`/`.yaml` config classification,
+and missing `"hooks"` in global base regeneration); `$GIT_COMMON_DIR/info/exclude`, directory-record
+construction, catalog default matching, and `uninstall`'s plan execution are duplicated across features;
+dead pre-harness-neutral code (`GITEXCLUDE_TARGETS`/`excluded`, `removeOwnctxTraces`, `reconcile-base.ts`)
+and obsolete internal nomenclature (`Arch 2B`, `format-3`, `ProjectRecord`) remain scattered across the
+codebase; `docs/reference.md` documents a nonexistent required `version: 1` field on `.ownctx/generated.json`
+because `scripts/docs-state.ts` hand-codes that table instead of deriving it from a schema; and a
+full-codebase nomenclature audit uncovered systemic domain mismatches — `tool` used for harnesses (with
+`.rulesync/rules/docs.md` contradicting `CONTRIBUTING.md`), historical `init` folder/file/error names after
+`install` became primary, swapped `features/preview/` vs `features/render/` and `engines/harness/` folder
+names, four duplicate basenames in `src/` (`docs.ts`, `persist.ts`, `status.ts`, `validate.ts`), `*Project*`
+names on scope-agnostic code, `generated`/`global`/`user`, `target`, `local`, and `scope` collisions,
+misleading internal symbols/test helpers (`const own = strays`, `UserSettings`, `OFFLINE`, `V3*`,
+`older-projects.ts`, `stop-entries.ts`), and 4 glossary-violating `--json` error codes plus 3 `--json`
+output keys (`rulesync`, `status.initialized`, `persist` `report.target`).
 
 ## Non-goals
 
-- Changing user-facing CLI flags, exit codes, or on-disk `.ownctx/record*.json` / `.ownctx/bases/<id>.json` /
-  `.ownctx/generated.json` JSON formats (existing multi-template and harness-neutral contracts stay intact).
-- Removing `TemplateView` (renamed from `ProjectRecord`) completely across 25+ call sites in favor of passing
-  `(InstalledTemplate, AllRecords)` pairs everywhere.
+- Changing user-facing CLI flags, exit codes, Liquid context variables (`ownctx.rulesync.channel`), or
+  on-disk `.ownctx/record*.json` (including `channel`) / `.ownctx/bases/<id>.json` /
+  `.ownctx/generated.json` JSON formats (existing multi-template and harness-neutral disk contracts stay
+  intact).
+- Removing `TemplateRecordView` (renamed from `ProjectRecord`) completely across 25+ call sites in favor of
+  passing `(InstalledTemplate, AllRecords)` pairs everywhere.
 - Re-enabling `npm audit signatures` in `.github/workflows/ci.yml` without first verifying Node 24's bundled
   `npm` on CI (the workflow comment is updated accurately instead).
-- Rewriting `scripts/docs-stale.ts` or refactoring `config/lint.ts` overrides (verified working as intended).
+- Rewriting `scripts/docs-stale.ts` or refactoring `config/lint.ts` overrides beyond path updates (verified
+  working as intended).
 
 ## Checks
 
@@ -30,15 +41,15 @@ because `scripts/docs-state.ts` hand-codes that table instead of deriving it fro
 | --- | --- |
 | Multi-template install and clean-slate metadata layout | `npx vp test run --project commands src/commands/install.test.ts` |
 | Runtime path derivation and generic shared JSON merging | `npx vp test run --project core src/engines/rulesync/rulesync-paths.test.ts src/engines/rulesync/rulesync-config.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts` |
-| User-scope tool-home resolution, global env isolation, and schema-derived tracker docs | `npx vp test run --project core src/core/tool-homes.test.ts src/core/generated.test.ts src/engines/rulesync/rulesync-paths.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts` and `vp run docs:check` |
-| Unified dry-run, `--diff` JSON patches, `--json` arg parsing, and stderr warnings | `npx vp test run --project commands src/commands/program.test.ts src/commands/validate.test.ts` |
-| Safe-by-default uninstall of one or all templates | `npx vp test run --project core src/features/uninstall/uninstall-project.test.ts src/features/plan/plan.test.ts` and `npx vp test run --project commands src/commands/uninstall.test.ts` |
+| User-scope harness-home resolution, user-scope env isolation, and schema-derived tracker docs | `npx vp test run --project core src/core/harness-homes.test.ts src/core/user-outputs.test.ts src/engines/rulesync/rulesync-paths.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts` and `vp run docs:check` |
+| Unified dry-run, `--diff` JSON patches, `--json` arg parsing, and stderr warnings | `npx vp test run --project commands src/commands/program.test.ts src/commands/validate.test.ts src/commands/status.test.ts src/commands/persist.test.ts` |
+| Safe-by-default uninstall of one or all templates | `npx vp test run --project core src/features/uninstall/uninstall-templates.test.ts src/features/plan/plan.test.ts` and `npx vp test run --project commands src/commands/uninstall.test.ts` |
 | Uninstall with `--discard-edits` or partial template removal | `npx vp test run --project commands src/commands/uninstall.test.ts` |
-| Exclude-block and record consistency across lifecycle commands | `npx vp test run --project core src/core/record.test.ts src/core/ignore-block.test.ts src/features/init/init-gitignored.test.ts src/features/persist/persist.test.ts src/features/detach/detach-project.test.ts` |
+| Exclude-block and record consistency across lifecycle commands | `npx vp test run --project core src/core/record.test.ts src/core/ignore-block.test.ts src/features/install/install-gitignored.test.ts src/features/persist/persist-templates.test.ts src/features/detach/detach-templates.test.ts` |
 | Catalog and template default resolution | `npx vp test run --project core src/features/templates/templates-list.test.ts src/features/catalogs/catalogs.test.ts` |
-| Clean nomenclature, accurate CI comment, and aligned living specs | read of `docs/reference.md`, `.github/workflows/ci.yml`, `.rulesync/rules/lib-rulesync.md`, `specs/init-and-modes/spec.md`, `specs/reconcile-and-upgrade/spec.md`, and `specs/user-configuration/spec.md` |
+| Domain-aligned JSON contract, error codes, CLI help, and codebase nomenclature | `npx vp test run --project commands src/commands/install.test.ts src/commands/mode.test.ts src/commands/status.test.ts src/commands/persist.test.ts src/commands/render.test.ts` and read of `CONTRIBUTING.md`, `ARCHITECTURE.md`, `.rulesync/rules/docs.md`, `.rulesync/rules/lib-rulesync.md`, `docs/reference.md`, `.github/workflows/ci.yml`, `specs/install-and-modes/spec.md`, `specs/reconcile-and-upgrade/spec.md`, and `specs/user-configuration/spec.md` |
 
-# Delta for init-and-modes
+# Delta for install-and-modes
 
 ## MODIFIED Requirements
 
@@ -170,9 +181,9 @@ operating cleanly in non-Git parent directories.
   `.ownctx/generated.json` for `rulesync --global` copies, and never invokes `rulesync --delete` or
   `rulesync gitignore`.
 
-#### Scenario: User-scope tool-home resolution, global env isolation, and schema-derived tracker docs
+#### Scenario: User-scope harness-home resolution, user-scope env isolation, and schema-derived tracker docs
 
-- WHEN user-scope tracking, isolated dry-run planning, or global cleanup runs with `HOME_DIR`, `omp`
+- WHEN user-scope tracking, isolated dry-run planning, or user-scope cleanup runs with `HOME_DIR`, `omp`
   overrides (`OMP_PROFILE`, `PI_PROFILE`, `PI_CODING_AGENT_DIR` with its `PI_PROFILE`-derived guard,
   `PI_CONFIG_DIR`), tilde-prefixed `DEEPAGENTS_HOME` / `DSH_HOME` / `KIMCHI_CODING_AGENT_DIR`,
   non-tilde-expanding variables (`CLAUDE_CONFIG_DIR`, `FREEHAND_HOME`, `HERMES_HOME`, `KIMI_CODE_HOME`,
@@ -181,7 +192,7 @@ operating cleanly in non-Git parent directories.
   variables Rulesync expands (`DEEPAGENTS_HOME`, `DSH_HOME`, `KIMCHI_CODING_AGENT_DIR`), relative `KIRO_HOME`
   values are ignored, `omp` resolves its relocated agent directory using Rulesync's profile/config precedence
   (and skips `PI_PROFILE`-derived `PI_CODING_AGENT_DIR` and the default `~/.omp/agent`), isolated global
-  dry-runs clear `HOME_DIR` and all tool-home / companion variables so ambient host state never leaks, and
+  dry-runs clear `HOME_DIR` and all harness-home / companion variables so ambient host state never leaks, and
   `docs/reference.md` derives its `.ownctx/generated.json` field table from the runtime schema (`files`
   without any nonexistent `version` field).
 
@@ -200,18 +211,36 @@ operating cleanly in non-Git parent directories.
 The system SHALL provide a consistent CLI contract across all commands: `-n, --dry-run`, `--diff` (implying
 `--dry-run` and including structured `diffs: [{ path, patch }]` in `--json`), `-y, --yes` / `--no-input` /
 `CI=true`, `--json` emitting one uniform envelope on `stdout` across every command (including `render`,
-`detach`, `uninstall`, `status`, `validate`, `docs`, no-ops, and errors) without treating `--json` after
-`--` as a CLI output flag, human warnings on `stderr`, and deterministic exit codes (`0` success, `1`
-refusal/conflict/validation failure, `2` invalid usage, `130` cancel).
+`detach`, `uninstall`, `status`, `validate`, `docs`, no-ops, and errors) with domain-aligned field and error
+names (`postWriteCommands` for planned post-write CLI commands, `status` `report.installed`, `persist`
+`report.persistence` and CLI argument `<persistence>`, and error codes `SEVERAL_HARNESSES`,
+`NO_LOCAL_HARNESS`, `TEMPLATES_ALREADY_INSTALLED`, and `INVALID_RULESYNC_LOCAL_CONFIG`), without treating
+`--json` after `--` as a CLI output flag, human warnings on `stderr`, scope-agnostic conflict markers
+(`<path> (on disk)`) and messages referencing `ownctx install`, and deterministic exit codes (`0` success,
+`1` refusal/conflict/validation failure, `2` invalid usage, `130` cancel).
 
 #### Scenario: Unified dry-run, `--diff` JSON patches, `--json` arg parsing, and stderr warnings
 
 - WHEN a user runs a writing command with `--diff --json`, runs `ownctx validate --json` on an invalid
   template, passes `--json` only after `--`, or encounters a warning on human output
 - THEN `--diff` implies `--dry-run` without writing to disk, `--json` emits the uniform envelope including
-  `diffs: [{ path, patch }]` on `stdout` (and `ok: false` with exit `1` for invalid `validate` reports),
-  `--json` after `--` does not enable JSON mode, and human warnings are emitted on `stderr` so `stdout`
-  stays clean.
+  `postWriteCommands` and `diffs: [{ path, patch }]` on `stdout` (and `ok: false` with exit `1` for invalid
+  `validate` reports), `--json` after `--` does not enable JSON mode, and human warnings are emitted on
+  `stderr` so `stdout` stays clean.
+
+#### Scenario: Domain-aligned JSON contract, error codes, CLI help, and codebase nomenclature
+
+- WHEN a user runs `ownctx status --json`, `ownctx persist <persistence> --json`, bare `ownctx install` on an
+  already-installed directory, `ownctx mode native` with multiple harnesses or no local harness, or inspects
+  `ownctx persist --help` and staged conflict markers
+- THEN `status --json` reports `report.installed`, `persist --json` reports `report.persistence`, every
+  `--json` envelope uses `postWriteCommands`, bare `ownctx install` refuses with
+  `TEMPLATES_ALREADY_INSTALLED`, `mode native` refuses with `SEVERAL_HARNESSES` or `NO_LOCAL_HARNESS`,
+  malformed `rulesync.local.jsonc` reports `INVALID_RULESYNC_LOCAL_CONFIG`, `persist --help` documents
+  `<persistence>`, staged conflict markers label local edits `<path> (on disk)`, and codebase folders,
+  unique `src/` basenames, domain symbols, rules, docs, and `specs/install-and-modes/spec.md` follow the
+  strict domain glossary (`tool` for CLI programs only, `harness` / `target` in code, `"AI coding agent"` in
+  user prose, `install` as primary command, and `user-outputs` for `.ownctx/generated.json` internals).
 
 ### Requirement: Full template uninstallation with reverse merge and conflict staging
 
