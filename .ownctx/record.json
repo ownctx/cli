@@ -1,17 +1,17 @@
 {
-  "ownctx": "0.1.0",
-  "rulesync": "50.0.0",
+  "ownctx": "1.0.0",
+  "rulesync": "53.1.0",
   "channel": "repo",
   "generated": "ignore",
   "templates": {
     "spec-driven": {
       "template": {
         "id": "spec-driven",
-        "version": "0.1.0",
+        "version": "1.0.0",
         "source": "git",
         "location": "gh:ownctx/templates/rulesync/spec-driven",
         "ref": "main",
-        "commit": "e0f60beaf5e0d182d67a4025afb07ed3f7e67d5b"
+        "commit": "472eaf6b13621172c1d6466fa122c57a216848db"
       },
       "format": "rulesync",
       "mode": "rulesync",
