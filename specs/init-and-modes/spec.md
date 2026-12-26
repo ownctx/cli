@@ -36,8 +36,8 @@ invocation, and previewing changes before writing unless `-y, --yes` is passed.
   (`results[]`) for variadic multi-template installs, and exits `0`; re-installing an already-installed
   template ID refuses without writing unless `--force` is passed, bare `ownctx install`/`init` on an
   already-initialized directory refuses cleanly naming `ownctx local`, `ownctx install <template>`, and
-  `ownctx reconfigure`, and passing single-template flags (`--var`, `--modules`, `--from`) with 2+ templates
-  refuses with exit `2`.
+  `ownctx reconfigure`, and passing single-template flags (`--to`, `--var`, `--modules`, `--from`) with 2+
+  templates refuses with exit `2`.
 
 #### Scenario: Non-interactive call with missing-flag guidance
 
@@ -96,12 +96,16 @@ wire-contract floor with an actionable error on mismatch, and default Rulesync i
 - WHEN `ownctx` computes harness layouts, shared JSON/JSONC entry merges, or dropped generated copies in
   `rulesync` or `native` mode (project or global scope)
 - THEN the system derives output paths from the installed Rulesync binary's `generate --dry-run --json` plan
-  using Rulesync's wildcard feature selection (`features: ["*"]`) rather than a hardcoded feature list,
-  applies one consistent set of shared-config features (`hooks`, `mcp`, `permissions`, `models`) and excluded
-  metadata basenames (`rulesync.jsonc`, `rulesync.local.jsonc`, `.rulesync-hooks-lock.json`) across shared
-  JSON/JSONC merging and dropped global config cleanup (continuing to protect `settings.json`,
-  `settings.jsonc`, and `config.toml` by basename in global cleanup), and merges shared JSON/JSONC files by
-  declarative `manifest.files[].merge` or feature/generic shape without static all-target path tables.
+  using Rulesync's wildcard feature selection (`features: ["*"]`) in an isolated environment when probing
+  global scope (so ambient home or tool-home variables never perturb cached target paths), classifies
+  `.json`, `.jsonc`, `.toml`, `.yml`, and `.yaml` outputs consistently as config files rather than root rule
+  files, includes `"hooks"` consistently alongside core and shipped features during project copy reconciliation,
+  native generation, and global base regeneration, applies one consistent set of shared-config features
+  (`hooks`, `mcp`, `permissions`, `models`), excluded metadata basenames (`rulesync.jsonc`,
+  `rulesync.local.jsonc`, `.rulesync-hooks-lock.json`), and shared config basenames across shared JSON/JSONC
+  merging and dropped global config cleanup, and merges shared JSON/JSONC files by declarative
+  `manifest.files[].merge` or feature/generic shape without static all-target path tables or per-target
+  `gitexclude` special-casing in `rulesync.jsonc`.
 
 #### Scenario: Rulesync JSON plan v4 wire-contract refusal
 
@@ -139,14 +143,17 @@ wire-contract floor with an actionable error on mismatch, and default Rulesync i
 
 The system SHALL support managing multiple user-scoped templates (including mixed `rulesync` and `native`
 templates) via `--scope user` / `-u` / `--user` across all commands (including `templates`, `status`, and
-`render`), bypassing project-local CLI deferral (`deferToProject`) whenever `--scope user`, `-u`, or
-`--user` is passed, resolving the user-scope directory (`OWNCTX_USER_DIR` > user `config.json` `userDir` >
-`managed.json` `defaults.userDir` > system `config.json` `userDir` > `<userConfigDir>/user`), enforcing
-`managed.json` `policy.allowedScopes` against `effectiveScope` on write-creation/mutation commands (while
-exempting remediation commands `uninstall`/`detach` and read-only commands), storing per-template ownership
-in `.ownctx/generated.json` (`{ sha256, feature, templates: string[] }`) so removing or upgrading one
-template cleans only global outputs no longer owned by any remaining template, and operating cleanly in
-non-Git parent directories.
+`render`), bypassing project-local CLI deferral whenever `--scope user`, `-u`, or `--user` is passed,
+resolving the user-scope directory (`OWNCTX_USER_DIR` > user `config.json` `userDir` > `managed.json`
+`defaults.userDir` > system `config.json` `userDir` > `<userConfigDir>/user`), enforcing `managed.json`
+`policy.allowedScopes` against the effective target scope on write-creation/mutation commands (while
+exempting remediation commands `uninstall`/`detach` and read-only commands), honoring Rulesync's user-scope
+home (`HOME_DIR` before OS home) and tool-home environment variables (including `omp` profile/config overrides,
+per-variable tilde expansion, and `KIRO_HOME` absolute-path filtering) consistently across path resolution,
+isolated dry-runs, and protected-root cleanup, storing per-template ownership in `.ownctx/generated.json`
+(`{ files: { <path>: { sha256, feature, templates: string[] } } }`, documented directly from its schema) so
+removing or upgrading one template cleans only global outputs no longer owned by any remaining template, and
+operating cleanly in non-Git parent directories.
 
 #### Scenario: User-scope multi-template in rulesync global and native modes
 
@@ -157,11 +164,26 @@ non-Git parent directories.
   `.ownctx/generated.json` for `rulesync --global` copies, and never invokes `rulesync --delete` or
   `rulesync gitignore`.
 
+#### Scenario: User-scope tool-home resolution, global env isolation, and schema-derived tracker docs
+
+- WHEN user-scope tracking, isolated dry-run planning, or global cleanup runs with `HOME_DIR`, `omp`
+  overrides (`OMP_PROFILE`, `PI_PROFILE`, `PI_CODING_AGENT_DIR` with its `PI_PROFILE`-derived guard,
+  `PI_CONFIG_DIR`), tilde-prefixed `DEEPAGENTS_HOME` / `DSH_HOME` / `KIMCHI_CODING_AGENT_DIR`,
+  non-tilde-expanding variables (`CLAUDE_CONFIG_DIR`, `FREEHAND_HOME`, `HERMES_HOME`, `KIMI_CODE_HOME`,
+  `PI_CODING_AGENT_DIR`), or a relative `KIRO_HOME`
+- THEN effective home resolution honors `HOME_DIR` before OS home, tilde expansion applies only to the
+  variables Rulesync expands (`DEEPAGENTS_HOME`, `DSH_HOME`, `KIMCHI_CODING_AGENT_DIR`), relative `KIRO_HOME`
+  values are ignored, `omp` resolves its relocated agent directory using Rulesync's profile/config precedence
+  (and skips `PI_PROFILE`-derived `PI_CODING_AGENT_DIR` and the default `~/.omp/agent`), isolated global
+  dry-runs clear `HOME_DIR` and all tool-home / companion variables so ambient host state never leaks, and
+  `docs/reference.md` derives its `.ownctx/generated.json` field table from the runtime schema (`files`
+  without any nonexistent `version` field).
+
 #### Scenario: Non-Git parent directory initialization
 
-- WHEN a user runs `ownctx install` inside a non-Git directory without `package.json`
-- THEN interactive mode skips `channel` (defaulting to `global`) and `generated` prompts, skips Git-only
-  ignore/review steps cleanly without failing, and writes rendered context and `.ownctx/` metadata.
+- WHEN a user initializes a template in a directory outside any Git repository
+- THEN the system completes cleanly without invoking `git` or requiring `.git/info/exclude`, skipping
+  Git-only warnings and exclude edits.
 
 ### Requirement: Harness-neutral multi-developer repositories via `rulesync.local.jsonc`
 
