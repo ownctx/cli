@@ -92,6 +92,21 @@ describe("rulesyncPostWrite", () => {
       rulesync: FAKE_RULESYNC,
     });
     expect(await subPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
+    expect(await subPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
+    const rebuiltPostWrite = rulesyncPostWrite({
+      root: sub,
+      tree: subTree,
+      answers: {
+        mode: "rulesync",
+        channel: "repo",
+        generated: "ignore",
+        harnesses: ["antigravity-cli"],
+        modules: [],
+        variables: {},
+      },
+      rulesync: FAKE_RULESYNC,
+    });
+    expect(await rebuiltPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
     expect(subOut.warnings()).toEqual([
       expect.stringMatching(/not at its root; skipping rulesync gitignore/u),
     ]);

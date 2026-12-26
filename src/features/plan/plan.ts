@@ -32,7 +32,9 @@ export interface PostWrite {
    * Commands shown under `Then runs:` and in `--json`'s `rulesync` field when there are changes;
    * may emit warnings to `out`.
    */
-  readonly commands: (out: Pick<Output, "warn">) => Promise<readonly string[]> | readonly string[];
+  readonly commands: (
+    out: Pick<Output, "warn" | "warnings">,
+  ) => Promise<readonly string[]> | readonly string[];
   /** Runs the post-write commands after files are flushed and empty folders pruned. */
   readonly run: (out: Pick<Output, "spin" | "warn" | "wrote">) => Promise<void>;
   /**

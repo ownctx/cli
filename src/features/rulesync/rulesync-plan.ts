@@ -106,7 +106,7 @@ const afterWrite = (
 async function shouldSkipGitignore(
   root: string,
   answers: Answers,
-  out: Pick<Output, "warn">,
+  out: Pick<Output, "warn" | "warnings">,
   scope?: TargetScope,
 ): Promise<boolean> {
   if (scope === "user") return true;
@@ -114,9 +114,9 @@ async function shouldSkipGitignore(
   const prefix = await gitPrefix(root);
   if (prefix === "") return false;
   if (prefix !== null) {
-    out.warn([
-      "Warning: this folder is inside a git repository but not at its root; skipping rulesync gitignore because writing .git/info/exclude needs the repository root.",
-    ]);
+    const message =
+      "Warning: this folder is inside a git repository but not at its root; skipping rulesync gitignore because writing .git/info/exclude needs the repository root.";
+    if (!out.warnings().includes(message)) out.warn([message]);
   }
   return true;
 }
@@ -234,8 +234,10 @@ export function rulesyncPostWrite(options: RulesyncPlanOptions): PostWrite {
   return {
     warnings: () => (conversion === null ? [] : [warningOf(conversion, conversionWarnings())]),
     commands: async (out) => {
-      const skipGitignore = await shouldSkipGitignore(root, answers, out, scope);
-      planned = afterWrite(answers, retired, skipGitignore, scope);
+      if (planned === null) {
+        const skipGitignore = await shouldSkipGitignore(root, answers, out, scope);
+        planned = afterWrite(answers, retired, skipGitignore, scope);
+      }
       return planned.map((args) => `rulesync ${args.join(" ")}`);
     },
     run: async (out) => {

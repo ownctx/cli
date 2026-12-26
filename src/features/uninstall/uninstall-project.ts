@@ -125,9 +125,9 @@ async function confirmUninstall(
   ctx: UninstallContext,
   discardEdits: boolean,
   built: BuiltUninstallPlan,
-): Promise<{ readonly built: BuiltUninstallPlan; readonly rebuilt: boolean }> {
+): Promise<BuiltUninstallPlan> {
   const { root, records, targets, remaining, scope, flags, out, uninstalledIds } = ctx;
-  if (flags.yes === true || !canAsk(flags)) return { built, rebuilt: false };
+  if (flags.yes === true || !canAsk(flags)) return built;
 
   if (!discardEdits && built.modified.length > 0) {
     const { select } = await import("../../core/prompts.ts");
@@ -152,7 +152,7 @@ async function confirmUninstall(
     if (choice === "cancel") throw canceled();
     if (choice === "discard") {
       out.warn([discardWarning(built.modified)]);
-      const nextBuilt = await buildUninstallPlan({
+      return buildUninstallPlan({
         root,
         records,
         targets,
@@ -160,14 +160,13 @@ async function confirmUninstall(
         scope,
         discardEdits: true,
       });
-      return { built: nextBuilt, rebuilt: true };
     }
-    return { built, rebuilt: false };
+    return built;
   }
 
   const { confirm } = await import("../../core/prompts.ts");
   if (!(await confirm(`Uninstall ${uninstalledIds.join(", ")}?`, true))) throw canceled();
-  return { built, rebuilt: false };
+  return built;
 }
 
 async function executeUninstallPlan(
@@ -345,6 +344,6 @@ export async function uninstallProject(
   sayStagedNotice(out, discardEdits, built.staged);
 
   checkCanConfirm(flags);
-  const confirmed = await confirmUninstall(ctx, discardEdits, built);
-  return executeUninstallPlan(ctx, confirmed.built);
+  const finalBuilt = await confirmUninstall(ctx, discardEdits, built);
+  return executeUninstallPlan(ctx, finalBuilt);
 }
