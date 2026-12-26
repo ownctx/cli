@@ -4,7 +4,7 @@ description: "rulesync: pitfalls in ownctx's CLI and template"
 globs: ["src/engines/rulesync/**", "src/features/init/**", "src/features/reconcile/**", "src/features/rulesync/**", "scripts/rulesync-*.ts"]
 ---
 
-<!-- rulesync, verified 2026-12-22 (rulesync 53.1.0) -->
+<!-- rulesync, verified 2026-12-26 (rulesync 56.0.0) -->
 
 # rulesync
 
@@ -33,8 +33,8 @@ feature branches for template capabilities):
 3. Update `schemas/manifest.json` via `npx vp test run --project core src/core/schemas/json-schema.test.ts -u` and
    verify only the expected target IDs changed.
 4. Add any non-English new target IDs to `cspell.json`.
-5. Check upstream for new `*_HOME` global tool-home environment variables and add them to `TOOL_HOME_ENV_VARS` in
-   `src/core/generated.ts`.
+5. Check upstream for new `*_HOME` / `*_DIR` global tool-home environment variables (and any derived-marker guards)
+   and add them to `TOOL_HOME_ENV_VARS` in `src/core/generated.ts`.
 6. Re-verify the pitfalls below in `node_modules/rulesync/dist` and scratch folders against the installed version,
    update the `verified` date above, and confirm `vp run context:budget` (runs `rulesync generate --strict`) and
    `npm run gate:changed` pass.
