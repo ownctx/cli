@@ -15,7 +15,7 @@ import { effectiveScope } from "../../core/scope.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { GENERATED_FILE, type InstalledTemplate } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { collectExcludeRemovalSets } from "../init/init-gitignored.ts";
+import { collectExcludeRemovalSets } from "../install/install-gitignored.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { selectInstalledTemplates } from "../reconcile/reconcile-select.ts";
 

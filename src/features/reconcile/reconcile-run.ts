@@ -10,7 +10,7 @@ import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { applyPlan, type BatchPlanOptions, type PlanOptions } from "../plan/plan.ts";
 import { conversionOf } from "../../engines/engines.ts";
 import { templateManifest } from "../template-render/template-render.ts";
-import { type Retired, rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
+import { type RetiredTargets, rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
 import { checkStaged, stage } from "./reconcile-conflicts.ts";
 import type { Plan } from "./reconcile-plan.ts";
 
@@ -39,7 +39,7 @@ export interface Reconciled {
   readonly done: string;
   /** The command's own step after the yes, before the conflicts are staged and any file is written. */
   readonly before?: PlanOptions["before"];
-  readonly retired?: Retired;
+  readonly retired?: RetiredTargets;
   /** The folder of the template next renders from (determines whether answers convert through rulesync). */
   readonly templateDir: string;
   /** Effective target scope (`"user"` tracks `.ownctx/generated.json` and diff-cleans global outputs). */

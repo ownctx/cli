@@ -19,7 +19,7 @@ import { CliError } from "../../core/output.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
-import { initProject } from "../init/init-project.ts";
+import { installTemplate } from "../install/install-template.ts";
 import { uninstallProject } from "./uninstall-project.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
@@ -78,7 +78,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
       }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -146,13 +146,13 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
       ),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -204,7 +204,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -233,7 +233,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -264,12 +264,12 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tplA.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["agentsmd"],
         yes: true,
@@ -278,12 +278,12 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tplB.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["agentsmd"],
         yes: true,
@@ -333,13 +333,13 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     );
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, gitignored: true, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -383,7 +383,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     // Use sandbox's fake HOME directly so ~/.claude is a protected user root.
     const userRoot = env.home;
     mkdirSync(join(userRoot, ".claude"), { recursive: true });
-    await initProject(
+    await installTemplate(
       userRoot,
       { template: tpl.path, user: true, yes: true, trust: true },
       recording(),
@@ -415,7 +415,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     );
     await using env = await sandbox();
     const userRoot = env.home;
-    await initProject(
+    await installTemplate(
       userRoot,
       { template: tpl.path, user: true, yes: true, trust: true },
       recording(),
@@ -443,7 +443,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       ),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.home,
       { template: tpl.path, yes: true, trust: true },
       recording(),

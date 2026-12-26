@@ -2,7 +2,7 @@
 // lists available and active modules per installed template read-only.
 import type { Output } from "../core/output.ts";
 import { resolveScope } from "../core/scope.ts";
-import { changeModule, listModules, type ModuleFlags } from "../features/init/init-module.ts";
+import { changeModule, listModules, type ModuleFlags } from "../features/install/install-module.ts";
 import { loadSettings } from "../features/templates/templates-config.ts";
 import {
   openWriteCommand,

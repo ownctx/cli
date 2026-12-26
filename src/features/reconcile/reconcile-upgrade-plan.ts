@@ -22,13 +22,13 @@ import {
   templateSetupDir,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { checkTrackedCollisions } from "../init/init-gitignored.ts";
-import { toTemplateView, upsertDirectoryRecord } from "../init/init-reconcile.ts";
+import { checkTrackedCollisions } from "../install/install-gitignored.ts";
+import { toTemplateView, upsertDirectoryRecord } from "../install/install-reconcile.ts";
 import { isRootSource } from "../template-render/template-render-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import {
   RULESYNC_CONFIG_FILE,
-  RULESYNC_LOCAL_CONFIG,
+  RULESYNC_LOCAL_CONFIG_FILE,
   rulesyncGeneratedPathsIfAvailable,
 } from "../rulesync/rulesync-plan.ts";
 import { copiesOf } from "../rulesync/rulesync-reconcile-copies.ts";
@@ -168,7 +168,7 @@ async function planGitignoredUpgradeExclude(options: {
   }
   if (answers.mode === "rulesync") {
     if (!tracked.has(RULESYNC_CONFIG_FILE)) additions.add(RULESYNC_CONFIG_FILE);
-    if (!tracked.has(RULESYNC_LOCAL_CONFIG)) additions.add(RULESYNC_LOCAL_CONFIG);
+    if (!tracked.has(RULESYNC_LOCAL_CONFIG_FILE)) additions.add(RULESYNC_LOCAL_CONFIG_FILE);
   }
 
   return planGitExcludeUpdate(root, { remove: droppedPaths, add: additions });

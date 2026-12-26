@@ -116,13 +116,12 @@ export function defineMode(root: Command, out: Output): void {
     )
     .action(async (to, template, options) => {
       const { mode } = await import("./mode.ts");
-      const { rulesyncInstall, ...rest } = withNoInput(options);
+      const rest = withNoInput(options);
       await mode(
         process.cwd(),
         to,
         {
           ...rest,
-          rulesync: rulesyncInstall,
           ...(template === undefined ? {} : { template }),
         },
         out,

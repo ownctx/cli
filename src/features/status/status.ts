@@ -18,8 +18,8 @@ import {
 } from "../../core/schemas/record-schema.ts";
 import { DataError } from "../../core/schemas/schema-validate.ts";
 import { openTree } from "../../core/tree.ts";
-import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
-import { RULESYNC_LOCAL_CONFIG } from "../rulesync/rulesync-plan.ts";
+import { readRulesyncConfigs } from "../rulesync/rulesync-install-targets.ts";
+import { RULESYNC_LOCAL_CONFIG_FILE } from "../rulesync/rulesync-plan.ts";
 import { loadSettings } from "../templates/templates-config.ts";
 import { evaluateInstalledPolicyCompliance } from "../templates/templates-policy.ts";
 import {
@@ -87,9 +87,9 @@ function pinSummary(pin: TemplatePin): string {
 }
 
 async function readLocalHarnesses(root: string, issues: StatusIssue[]): Promise<readonly string[]> {
-  if (!existsSync(join(root, RULESYNC_LOCAL_CONFIG))) return [];
+  if (!existsSync(join(root, RULESYNC_LOCAL_CONFIG_FILE))) return [];
   try {
-    return readProjectConfig(await openTree(root)).localTargets;
+    return readRulesyncConfigs(await openTree(root)).localTargets;
   } catch (error) {
     if (error instanceof DataError) {
       issues.push({ severity: "warning", code: "INVALID_LOCAL_CONFIG", message: error.message });
@@ -218,7 +218,9 @@ function formatStatusLines(report: StatusReport): string[] {
   }
   lines.push(...formatTemplatesSection(report.templates));
   if (report.localHarnesses.length > 0) {
-    lines.push(`Local harnesses (${RULESYNC_LOCAL_CONFIG}): ${report.localHarnesses.join(", ")}`);
+    lines.push(
+      `Local harnesses (${RULESYNC_LOCAL_CONFIG_FILE}): ${report.localHarnesses.join(", ")}`,
+    );
   }
   if (report.rulesync.needed) {
     const detail = report.rulesync.installed

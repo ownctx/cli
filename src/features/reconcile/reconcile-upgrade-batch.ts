@@ -21,7 +21,7 @@ import { findTemplate, readAllRecords } from "../../core/record.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
 import type { InstalledTemplate, Persistence } from "../../core/schemas/record-schema.ts";
 import type { Change } from "../../core/tree.ts";
-import { toTemplateView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
 import type { BatchPlanOptions, PlanResult } from "../plan/plan.ts";
 import { checkSourceAllowed, pinToSource } from "../templates/templates-policy.ts";
 import { upgradeTrust } from "../templates/templates-trust-upgrade.ts";

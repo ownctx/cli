@@ -13,8 +13,8 @@ import { stageConflicts } from "../../core/conflicts.ts";
 import { readGitExclude } from "../../core/ignore-block.ts";
 import { withConfigPaths } from "../../core/scope.ts";
 import { baseFile, OWNCTX_DIR, RECORD_FILE } from "../../core/schemas/record-schema.ts";
-import { GITIGNORED_WARNINGS } from "../init/init-gitignored.ts";
-import { initProject } from "../init/init-project.ts";
+import { GITIGNORED_WARNINGS } from "../install/install-gitignored.ts";
+import { installTemplate } from "../install/install-template.ts";
 import { inspectStatus, runStatus, type StatusFlags, type StatusReport } from "./status.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
@@ -128,12 +128,12 @@ describe("runStatus / inspectStatus", () => {
     );
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tplTeam.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["cursor"],
         yes: true,
@@ -142,7 +142,7 @@ describe("runStatus / inspectStatus", () => {
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplPersonal.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -194,13 +194,13 @@ describe("runStatus / inspectStatus", () => {
     await using tplB = await createFixture(nativeTemplate("beta", { "docs/beta.md": "# Beta\n" }));
     await using env = await sandbox();
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -232,13 +232,13 @@ describe("runStatus / inspectStatus", () => {
     await using tplB = await createFixture(nativeTemplate("beta", { "docs/beta.md": "# Beta\n" }));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -274,12 +274,12 @@ describe("runStatus / inspectStatus", () => {
       }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tpl.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["agentsmd"],
         yes: true,
@@ -308,7 +308,7 @@ describe("runStatus / inspectStatus", () => {
   it("reports active managed config, unknown-key warnings, and non-destructive POLICY_DRIFT diagnostics", async () => {
     await using tpl = await createFixture(nativeTemplate("team", { "docs/team.md": "# Team\n" }));
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),

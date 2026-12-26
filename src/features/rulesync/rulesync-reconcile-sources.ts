@@ -29,7 +29,7 @@ import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import type { PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { findRulesync, type Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared } from "../../engines/rulesync/rulesync-shared.ts";
-import type { InitPlan } from "../init/init-types.ts";
+import type { InstallPlan } from "../install/install-types.ts";
 import { isRootSource } from "../template-render/template-render-entries.ts";
 import { dryRunGeneratedPaths } from "./rulesync-reconcile-copies.ts";
 import { type CheckedRender, checkedRender } from "./rulesync-render-validate.ts";
@@ -65,7 +65,7 @@ export function upgradeTargetContext(
 }
 
 /** Resolves the effective project or user Rulesync targets for `answers` from `tree`. */
-export function projectTargetsFor(
+export function effectiveTargetsFor(
   tree: Pick<Tree, "read">,
   answers: Answers,
   options: {
@@ -114,7 +114,7 @@ export function carryConfig(options: {
   const usesLocalTargets = !isUser && ignoresGenerated(answers);
   const targets = usesLocalTargets
     ? []
-    : projectTargetsFor(tree, answers, {
+    : effectiveTargetsFor(tree, answers, {
         scope: isUser ? "user" : "project",
         fallback: true,
       });
@@ -202,7 +202,7 @@ export const unionShippedFeatures = (
  */
 export function applyTransferredConflicts(
   tree: Pick<Tree, "read" | "write">,
-  planned: Pick<InitPlan, "plan" | "next">,
+  planned: Pick<InstallPlan, "plan" | "next">,
   transferred: ReadonlyMap<string, string>,
 ): void {
   if (transferred.size === 0 || planned.plan.conflicts.length === 0) return;
@@ -389,6 +389,6 @@ export function carrySources(options: {
   const targets =
     targetsOverride !== undefined && targetsOverride.length > 0
       ? [...targetsOverride]
-      : projectTargetsFor(tree, answers, { scope, fallback: true });
+      : effectiveTargetsFor(tree, answers, { scope, fallback: true });
   return checkedRender(answers, targets, rulesync, { templateDir, importTarget, scope });
 }

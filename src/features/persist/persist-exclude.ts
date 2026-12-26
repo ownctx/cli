@@ -16,8 +16,8 @@ import {
   collectExcludeRemovalSets,
   GITIGNORED_WARNINGS,
   type TemplateOwnedPaths,
-} from "../init/init-gitignored.ts";
-import { RULESYNC_CONFIG_FILE, RULESYNC_LOCAL_CONFIG } from "../rulesync/rulesync-plan.ts";
+} from "../install/install-gitignored.ts";
+import { RULESYNC_CONFIG_FILE, RULESYNC_LOCAL_CONFIG_FILE } from "../rulesync/rulesync-plan.ts";
 
 const PLAIN_SHELL_ARG = /^[A-Za-z0-9_@./:+-]+$/u;
 const shellQuote = (value: string): string =>
@@ -70,7 +70,7 @@ export async function planPersistExclude(options: {
   }
   if (selected.some((entry) => entry.record.mode === "rulesync")) {
     demotedPaths.add(RULESYNC_CONFIG_FILE);
-    demotedPaths.add(RULESYNC_LOCAL_CONFIG);
+    demotedPaths.add(RULESYNC_LOCAL_CONFIG_FILE);
   }
   const externalEdits = await planGitExcludeUpdate(root, { add: demotedPaths });
   out.warn(GITIGNORED_WARNINGS);

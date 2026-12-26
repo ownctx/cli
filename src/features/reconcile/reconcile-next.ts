@@ -1,12 +1,12 @@
 // What upgrade renders next with: the
 // rulesync ownctx runs for itself, its tools checked against it, and the render of the answers,
 // generated in mode native with the rulesync it is given.
-import { generateNativeNext } from "../rulesync/rulesync-init-native.ts";
+import { generateNativeNext } from "../rulesync/rulesync-install-native.ts";
 import { render, templateManifest } from "../template-render/template-render.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
 import { templateSources } from "../rulesync/rulesync-render-sources.ts";
-import { type Rulesync, rulesyncFor } from "../rulesync/rulesync-install.ts";
-import { checkRecordedTools } from "../rulesync/rulesync-init-targets.ts";
+import { type Rulesync, ensureRulesync } from "../rulesync/rulesync-install.ts";
+import { checkRecordedHarnesses } from "../rulesync/rulesync-install-targets.ts";
 import type { WriteFlags } from "../../core/output.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
@@ -93,13 +93,13 @@ export async function resolveFor(
   const { flags, onWarn, range, version } = context;
   if (!usesRulesync(context.format, state.answers)) return null;
   const channel = recordedChannel(state.answers);
-  const resolved = await rulesyncFor(root, {
+  const resolved = await ensureRulesync(root, {
     ...(flags === undefined ? {} : { flags }),
     ...(onWarn === undefined ? {} : { onWarn }),
     ...(range === undefined ? {} : { range }),
     ...(version === undefined ? {} : { version }),
     channel,
   });
-  checkRecordedTools(state);
+  checkRecordedHarnesses(state);
   return resolved;
 }

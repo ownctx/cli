@@ -9,8 +9,8 @@ import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { declaredMergeShapes } from "./reconcile-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
-import { harnessHooks, sayKinds } from "../rulesync/rulesync-init-native.ts";
-import { type Converted, convertedSides } from "../rulesync/rulesync-reconcile-convert.ts";
+import { harnessHooks, sayKinds } from "../rulesync/rulesync-install-native.ts";
+import { type ConvertedSides, convertModeSides } from "../rulesync/rulesync-reconcile-convert.ts";
 import { generated } from "./reconcile-next.ts";
 
 export interface Renders {
@@ -19,7 +19,7 @@ export interface Renders {
   /** The base as `.ownctx/bases/<id>.json` stores it, in the mode of the last write; `base` when absent. */
   readonly stored?: ReadonlyMap<string, string>;
   /** The project's files converted into next's form, when the mode changes (rulesync-reconcile-convert.ts). */
-  readonly ours?: Converted["ours"];
+  readonly ours?: ConvertedSides["ours"];
   /** Whether a file next drops, unedited, stays: the caller's guard on a deletion (reconcile-plan.ts). */
   readonly keep?: (path: string) => boolean;
   readonly next: ReadonlyMap<string, string>;
@@ -76,12 +76,12 @@ async function resolveConvertedSides(options: {
   readonly recorded: RecordedSide | null;
   readonly importTarget: string | undefined;
   readonly resolved: Rulesync | null;
-}): Promise<Converted | null> {
+}): Promise<ConvertedSides | null> {
   const { root, stored, files, answers, recorded, importTarget, resolved } = options;
   if (recorded === null || recorded.answers.mode === answers.mode || resolved === null) return null;
-  // A mode switch runs rulesync, a template in a harness's own format's included (rulesync-init-targets.ts
-  // `initRulesync`), so `resolved` is null only without a switch.
-  return convertedSides({
+  // A mode switch runs rulesync, a template in a harness's own format's included (rulesync-install-targets.ts
+  // `ensureRulesyncForRun`), so `resolved` is null only without a switch.
+  return convertModeSides({
     root,
     stored,
     next: files,

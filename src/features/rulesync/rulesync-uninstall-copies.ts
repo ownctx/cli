@@ -27,10 +27,10 @@ import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import { findRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
-import { hooksLock } from "./rulesync-init-native.ts";
+import { hooksLock } from "./rulesync-install-native.ts";
 import { featureByPath } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
-import { projectTargetsFor } from "./rulesync-reconcile-sources.ts";
+import { effectiveTargetsFor } from "./rulesync-reconcile-sources.ts";
 import { isEmptyOrSchemaOnly } from "./rulesync-uninstall.ts";
 
 function extractRulesyncSources(
@@ -185,7 +185,7 @@ export async function planProjectRulesyncCopies(
   const sources = extractRulesyncSources(base);
   const sourcePaths = Object.keys(sources);
   if (sourcePaths.length === 0) return { kept: [], warnings: [] };
-  const targets = projectTargetsFor(tree, state.answers, { fallback: true });
+  const targets = effectiveTargetsFor(tree, state.answers, { fallback: true });
   if (targets.length === 0) return { kept: [], warnings: [] };
 
   const found = await findRulesync(root);
@@ -240,7 +240,7 @@ export async function planProjectRulesyncCopies(
 }
 
 /** Result of planning user-scope global Rulesync cleanup with updated `.ownctx/generated.json` ownership. */
-export interface UserGlobalUninstallPlan extends UserOutputCleanPlan {
+export interface UserScopeUninstallPlan extends UserOutputCleanPlan {
   /** Surviving `.ownctx/generated.json` entries still owned by remaining templates. */
   readonly nextTracked: ReadonlyMap<string, StoredUserOutputEntry>;
 }
@@ -292,7 +292,7 @@ async function loadSharedGlobalBases(options: {
   return new Map();
 }
 
-interface UserRulesyncGlobalUninstallOptions {
+interface UserScopeUninstallOptions {
   readonly root: string;
   readonly state: TemplateRecordView;
   readonly base: ReadonlyMap<string, string>;
@@ -309,9 +309,9 @@ interface UserRulesyncGlobalUninstallOptions {
  * precedence (fenced strip -> shared JSON/JSONC reverse-merge without deleting shared user configs
  * -> SHA-256 hash match).
  */
-export async function planUserRulesyncGlobalUninstall(
-  options: UserRulesyncGlobalUninstallOptions,
-): Promise<UserGlobalUninstallPlan> {
+export async function planUserScopeUninstall(
+  options: UserScopeUninstallOptions,
+): Promise<UserScopeUninstallPlan> {
   const {
     root,
     state,

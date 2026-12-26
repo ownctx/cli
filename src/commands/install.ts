@@ -9,11 +9,11 @@ import {
   RECORD_FILE,
   templateSetupFile,
 } from "../core/schemas/record-schema.ts";
-import { installTemplates } from "../features/init/init-batch.ts";
-import { initProject } from "../features/init/init-project.ts";
-import type { Initialized } from "../features/init/init-run.ts";
-import { checkFlags, type InitFlags } from "../features/init/init-questions.ts";
-import { rulesyncTrackedFiles } from "../features/rulesync/rulesync-plan.ts";
+import { installTemplates } from "../features/install/install-batch.ts";
+import { installTemplate } from "../features/install/install-template.ts";
+import type { InstallResult } from "../features/install/install-run.ts";
+import { checkFlags, type InstallFlags } from "../features/install/install-questions.ts";
+import { rulesyncFilesToCommit } from "../features/rulesync/rulesync-plan.ts";
 import { loadSettings } from "../features/templates/templates-config.ts";
 import { outsideGit } from "../features/templates/templates-local.ts";
 import { checkMultiTemplateFlags } from "./program-flags.ts";
@@ -22,7 +22,7 @@ import { openWriteCommand, outroFor } from "./scoped-command.ts";
 const RELATIVE_FOLDER = /^\.\.?(?:[/\\]|$)/u;
 
 function nextStepLines(
-  done: Initialized,
+  done: InstallResult,
   options: { readonly userScope: boolean; readonly noMetadata: boolean },
 ): readonly string[] {
   const rootSetup = templateSetupFile(done.id);
@@ -46,12 +46,12 @@ function nextStepLines(
   const tracked =
     done.answers.mode === "native"
       ? `${own}, and the harness's files`
-      : rulesyncTrackedFiles(own, ignoresGenerated(done.answers));
+      : rulesyncFilesToCommit(own, ignoresGenerated(done.answers));
   return [...promptLines, `- Commit ${tracked}.`];
 }
 
 function sayNextSteps(
-  done: Initialized,
+  done: InstallResult,
   options: { readonly userScope: boolean; readonly noMetadata: boolean },
   out: Pick<Output, "json" | "say" | "noteBox">,
 ): void {
@@ -66,7 +66,7 @@ function sayNextSteps(
 
 async function warnOutsideGitIfLocal(
   target: string,
-  template: Initialized["template"],
+  template: InstallResult["template"],
   out: Output,
 ): Promise<void> {
   if (template.source === "local" && (await outsideGit(resolve(target, template.path))))
@@ -79,7 +79,7 @@ async function warnOutsideGitIfLocal(
 export async function install(
   cwd: string,
   templates: readonly string[],
-  flags: InitFlags,
+  flags: InstallFlags,
   out: Output,
 ): Promise<void> {
   checkMultiTemplateFlags(templates, {
@@ -109,7 +109,7 @@ export async function install(
 
   const effectiveFlags =
     resolvedTemplates[0] === undefined ? flags : { ...flags, template: resolvedTemplates[0] };
-  const done = await initProject(target, effectiveFlags, out, loadSettings());
+  const done = await installTemplate(target, effectiveFlags, out, loadSettings());
   if (done === null) {
     out.outro(outroFor(false, flags, { applied: "Done.", noop: "Already up to date." }));
     return;

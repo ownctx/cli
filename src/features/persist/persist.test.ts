@@ -16,7 +16,7 @@ import {
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
-import { initProject } from "../init/init-project.ts";
+import { installTemplate } from "../install/install-template.ts";
 import { persistTemplates } from "./persist.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
@@ -66,7 +66,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
     );
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -130,13 +130,13 @@ describe("persistTemplates (ownctx persist committed)", () => {
     await using tplB = await createFixture(nativeTemplate("beta", { "docs/b.md": "# B\n" }));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, gitignored: true, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -187,7 +187,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
         ".gitignore": ".ownctx/record.json\n",
       },
     });
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -217,7 +217,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     );
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -260,12 +260,12 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await using tplB = await createFixture(rulesyncTemplate("rs-b", "skill-b"));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tplA.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["claudecode"],
         yes: true,
@@ -274,12 +274,12 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tplB.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["claudecode"],
         yes: true,
@@ -327,12 +327,12 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await using rsTpl = await createFixture(rulesyncTemplate("rs-commit", "skill-c"));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: rsTpl.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "commit",
         harness: ["claudecode"],
         yes: true,
@@ -359,7 +359,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await using natTpl = await createFixture(nativeTemplate("sub-nat", { "a.md": "# A\n" }));
     const sub = join(env.project, "sub");
     mkdirSync(sub, { recursive: true });
-    await initProject(
+    await installTemplate(
       sub,
       { template: natTpl.path, yes: true, trust: true },
       recording(),

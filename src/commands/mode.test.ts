@@ -823,7 +823,7 @@ describe("harness-neutral local targets (rulesync.local.jsonc) and multi-templat
     ]);
     await multi.commit("install multi");
     await expect(cli(multi.project, TO_HARNESS)).rejects.toMatchObject({
-      code: "SEVERAL_TOOLS",
+      code: "SEVERAL_HARNESSES",
       exitCode: 1,
     });
     expect(has(multi.project, "rulesync.local.jsonc")).toBe(true);

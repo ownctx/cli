@@ -14,7 +14,7 @@ import {
   withRulesync,
 } from "../../engines/rulesync/rulesync-start.ts";
 import { applyPlan } from "../plan/plan.ts";
-import { rulesyncPostWrite, rulesyncTrackedFiles } from "./rulesync-plan.ts";
+import { rulesyncPostWrite, rulesyncFilesToCommit } from "./rulesync-plan.ts";
 
 const FAKE_RULESYNC: Rulesync = {
   origin: "seam",
@@ -216,12 +216,12 @@ describe("rulesyncPostWrite", () => {
   });
 });
 
-describe("rulesyncTrackedFiles", () => {
+describe("rulesyncFilesToCommit", () => {
   it("lists .rulesync/ and rulesync.jsonc without .gitignore in ignore mode, or with generated harness files in commit mode", () => {
-    expect(rulesyncTrackedFiles(".ownctx/record.json, .ownctx/base.json", true)).toBe(
+    expect(rulesyncFilesToCommit(".ownctx/record.json, .ownctx/base.json", true)).toBe(
       ".rulesync/, rulesync.jsonc, and .ownctx/record.json, .ownctx/base.json",
     );
-    expect(rulesyncTrackedFiles(".ownctx/record.json, .ownctx/base.json", false)).toBe(
+    expect(rulesyncFilesToCommit(".ownctx/record.json, .ownctx/base.json", false)).toBe(
       ".rulesync/, rulesync.jsonc, .ownctx/record.json, .ownctx/base.json, and the generated harness files",
     );
   });

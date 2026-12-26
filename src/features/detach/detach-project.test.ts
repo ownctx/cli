@@ -23,7 +23,7 @@ import {
   RECORD_LOCAL_FILE,
   templateSetupFile,
 } from "../../core/schemas/record-schema.ts";
-import { initProject } from "../init/init-project.ts";
+import { installTemplate } from "../install/install-template.ts";
 import { type DetachFlags, detachProject } from "./detach-project.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
@@ -64,7 +64,7 @@ describe("detachProject (ownctx detach)", () => {
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }, true),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -101,13 +101,13 @@ describe("detachProject (ownctx detach)", () => {
     await using tplB = await createFixture(nativeTemplate("beta", { "docs/beta.md": "# Beta\n" }));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -144,13 +144,13 @@ describe("detachProject (ownctx detach)", () => {
     await using tplB = await createFixture(nativeTemplate("beta", { "docs/beta.md": "# Beta\n" }));
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -171,7 +171,7 @@ describe("detachProject (ownctx detach)", () => {
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),
@@ -193,7 +193,7 @@ describe("detachProject (ownctx detach)", () => {
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }),
     );
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import type { Output } from "../../core/output.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { engineFor } from "../../engines/engines.ts";
-import { initAnswers } from "../init/init-answers.ts";
+import { resolveAnswers } from "../install/install-answers.ts";
 import { render } from "../template-render/template-render.ts";
 import { projectName } from "../template-render/template-render-provided.ts";
 import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
@@ -60,14 +60,14 @@ export async function renderTemplate(options: RenderOptions): Promise<string[]> 
   const engine = engineFor(manifest.format);
   const scope: TargetScope = flags.scope ?? (manifest.scope === "user" ? "user" : "project");
   checkPolicyScope(scope, policy);
-  const answers = initAnswers(
+  const answers = resolveAnswers(
     { harnesses: flags.harness, modules: flags.modules, variables: flags.var },
     {
       recorded: undefined,
       report: { harnesses: [], manifests: scope === "user" ? [] : ["package.json"] },
       manifest,
       detected: {},
-      project: projectName(root),
+      folderName: projectName(root),
       scope,
       defaults,
       policy,

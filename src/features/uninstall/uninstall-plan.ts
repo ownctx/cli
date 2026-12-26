@@ -20,13 +20,13 @@ import {
   type InstalledTemplate,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { collectExcludeRemovalSets } from "../init/init-gitignored.ts";
-import { toTemplateView } from "../init/init-reconcile.ts";
+import { collectExcludeRemovalSets } from "../install/install-gitignored.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
 import type { PostWrite } from "../plan/plan.ts";
 import {
   planProjectRulesyncCopies,
-  planUserRulesyncGlobalUninstall,
-  type UserGlobalUninstallPlan,
+  planUserScopeUninstall,
+  type UserScopeUninstallPlan,
 } from "../rulesync/rulesync-uninstall-copies.ts";
 import {
   planRemainingRulesyncPostWrite,
@@ -44,14 +44,14 @@ export interface BuiltUninstallPlan {
   readonly tree: Tree;
   readonly staged: readonly StagedConflict[];
   readonly modified: readonly TaggedModified[];
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly globalPlan: UserScopeUninstallPlan;
   readonly externalEdits: readonly ExternalFileEdit[];
   readonly postWrite: PostWrite | null;
   readonly kept: readonly string[];
   readonly warnings: readonly string[];
 }
 
-const EMPTY_USER_GLOBAL: UserGlobalUninstallPlan = {
+const EMPTY_USER_GLOBAL: UserScopeUninstallPlan = {
   actions: [],
   kept: [],
   warnings: [],
@@ -141,7 +141,7 @@ async function planRulesyncCopiesOrGlobal(
   ctx: RulesyncUninstallContext,
   combinedUninstalledBase: ReadonlyMap<string, string>,
 ): Promise<{
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly globalPlan: UserScopeUninstallPlan;
   readonly kept: readonly string[];
   readonly warnings: readonly string[];
 }> {
@@ -149,7 +149,7 @@ async function planRulesyncCopiesOrGlobal(
   if (primary === undefined) return { globalPlan: EMPTY_USER_GLOBAL, kept: [], warnings: [] };
   const primaryView = toTemplateView(primary.entry, ctx.records);
   if (ctx.scope === "user") {
-    const globalPlan = await planUserRulesyncGlobalUninstall({
+    const globalPlan = await planUserScopeUninstall({
       root: ctx.root,
       state: primaryView,
       base: combinedUninstalledBase,
@@ -171,7 +171,7 @@ async function planRulesyncCopiesOrGlobal(
 }
 
 async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly globalPlan: UserScopeUninstallPlan;
   readonly rulesyncExternalEdits: readonly ExternalFileEdit[];
   readonly postWrite: PostWrite | null;
   readonly kept: readonly string[];
@@ -205,7 +205,7 @@ async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
     uninstalledBase: combinedUninstalledBase,
     remainingPaths: [...ctx.remainingRulesyncSources.keys()],
     remainingTargets,
-    generatedMode: ctx.records.generated ?? "ignore",
+    generated: ctx.records.generated ?? "ignore",
     scope: ctx.scope,
   });
   const primaryRemaining = ctx.remainingRulesync[0];
@@ -255,7 +255,7 @@ export async function buildUninstallPlan(options: {
   });
 
   const warnings: string[] = [];
-  let globalPlan: UserGlobalUninstallPlan = EMPTY_USER_GLOBAL;
+  let globalPlan: UserScopeUninstallPlan = EMPTY_USER_GLOBAL;
   let rulesyncExternalEdits: readonly ExternalFileEdit[] = [];
   let postWrite: PostWrite | null = null;
 

@@ -1,4 +1,4 @@
-// Version-decoupled `rulesyncFor`: install spec precedence (`--rulesync-version` >
+// Version-decoupled `ensureRulesync`: install spec precedence (`--rulesync-version` >
 // `manifest.rulesync` > prompt/"latest"), shell-quoting of non-plain specs, package-manager
 // detection, and non-blocking warning when the installed copy falls outside `manifest.rulesync`.
 import { join } from "node:path";
@@ -6,7 +6,7 @@ import { createFixture } from "fs-fixture";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { fakeBin } from "../../../test/helpers/bin.ts";
 import { confirm, text } from "../../core/prompts.ts";
-import { type Need, rulesyncFor } from "./rulesync-install.ts";
+import { ensureRulesync, type RulesyncResolveOptions } from "./rulesync-install.ts";
 
 vi.mock(import("../../core/prompts.ts"));
 
@@ -45,19 +45,19 @@ const line = (install: string) =>
 
 async function refusal(
   files: Readonly<Record<string, string>>,
-  need: Need = {},
+  options: RulesyncResolveOptions = {},
   folder = ".",
 ): Promise<string> {
   emptyPath();
   await using project = await createFixture(files);
   const root = join(project.path, folder);
   try {
-    await rulesyncFor(root, need);
+    await ensureRulesync(root, options);
   } catch (error) {
     if (error instanceof Error && error.name === "RulesyncError") return error.message;
     throw error;
   }
-  throw new Error("rulesyncFor succeeded with no rulesync installed");
+  throw new Error("ensureRulesync succeeded with no rulesync installed");
 }
 
 describe("the install line (2-step spec selection and shell quoting)", () => {
@@ -154,7 +154,7 @@ describe("range mismatch warning (non-blocking)", () => {
       ...installed("44.0.0"),
     });
     const warnings: string[] = [];
-    const found = await rulesyncFor(project.path, {
+    const found = await ensureRulesync(project.path, {
       range: ">=45.0.0",
       onWarn: (message) => {
         warnings.push(message);
@@ -171,7 +171,7 @@ describe("range mismatch warning (non-blocking)", () => {
       ...installed("50.0.0"),
     });
     const warnings: string[] = [];
-    const found = await rulesyncFor(project.path, {
+    const found = await ensureRulesync(project.path, {
       range: ">=45.0.0",
       onWarn: (message) => {
         warnings.push(message);
@@ -198,7 +198,7 @@ fs.writeFileSync("node_modules/rulesync/dist/cli/index.js", 'console.log("44.0.0
     if (process.platform === "win32") vi.stubEnv("Path", bin);
     vi.mocked(confirm).mockResolvedValueOnce(true);
     const warnings: string[] = [];
-    const found = await rulesyncFor(project.path, {
+    const found = await ensureRulesync(project.path, {
       flags: {},
       version: "44.0.0",
       range: ">=45.0.0",

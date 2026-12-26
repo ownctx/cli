@@ -7,7 +7,7 @@ import spawn from "nano-spawn";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import pkg from "../package.json" with { type: "json" };
 import { confirm, text } from "../src/core/prompts.ts";
-import { rulesyncFor } from "../src/features/rulesync/rulesync-install.ts";
+import { ensureRulesync } from "../src/features/rulesync/rulesync-install.ts";
 import { resolveTemplate } from "../src/features/templates/templates-resolve.ts";
 import { pathWithoutRulesync } from "./helpers/env.ts";
 import { FIXTURE_TEMPLATE } from "./helpers/fixture-template.ts";
@@ -139,7 +139,7 @@ describe("npm installs from a private registry the project's .npmrc names", () =
     terminal(true);
     vi.mocked(text).mockResolvedValue("latest");
     vi.mocked(confirm).mockResolvedValue(true);
-    const rulesync = await rulesyncFor(scratch.project, { flags: {} });
+    const rulesync = await ensureRulesync(scratch.project, { flags: {} });
     expect(rulesync).toMatchObject({ origin: "repo", version: RULESYNC_VERSION });
     expect(proxied()).toEqual([]);
   });

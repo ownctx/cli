@@ -1,7 +1,7 @@
 // `ownctx local [harnesses...]`: configures or switches per-developer local harnesses in
 // gitignored `rulesync.local.jsonc` without touching committed files or tracked `.gitignore`.
 import type { Output } from "../core/output.ts";
-import { configureLocal, type LocalFlags } from "../features/init/init-local.ts";
+import { configureLocal, type LocalFlags } from "../features/install/install-local.ts";
 import { openWriteCommand, outroFor } from "./scoped-command.ts";
 
 /** Runs `ownctx local [harnesses...]` in `cwd`. */

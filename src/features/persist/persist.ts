@@ -25,11 +25,11 @@ import {
   RECORD_LOCAL_FILE,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { requireGitRepoRoot } from "../init/init-gitignored.ts";
-import { loadInstalledRecords } from "../init/init-targets.ts";
+import { requireGitRepoRoot } from "../install/install-gitignored.ts";
+import { loadInstalledRecords } from "../install/install-select.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { resolveExplicitTemplates } from "../reconcile/reconcile-select.ts";
-import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
+import { readRulesyncConfigs } from "../rulesync/rulesync-install-targets.ts";
 import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyPersistence,
@@ -161,7 +161,7 @@ function moveTemplateEntries(options: {
     return { committedTemplates, localTemplates };
   }
 
-  const { localTargets, own } = readProjectConfig(tree);
+  const { localTargets, own } = readRulesyncConfigs(tree);
   const effectiveCommittedGenerated = records.committed?.generated ?? records.local?.generated;
   for (const entry of selected) {
     let movedEntry = entry.record;

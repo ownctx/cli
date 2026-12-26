@@ -14,7 +14,7 @@ import {
   RECORD_FILE,
   RECORD_LOCAL_FILE,
 } from "../../core/schemas/record-schema.ts";
-import { toTemplateView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
 import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyScope,

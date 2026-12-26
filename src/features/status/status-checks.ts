@@ -18,7 +18,7 @@ import {
   RECORD_LOCAL_FILE,
   type TemplatePin,
 } from "../../core/schemas/record-schema.ts";
-import { GITIGNORED_WARNINGS } from "../init/init-gitignored.ts";
+import { GITIGNORED_WARNINGS } from "../install/install-gitignored.ts";
 import { localTemplateDir } from "../reconcile/reconcile-select.ts";
 import { templateManifest } from "../template-render/template-render.ts";
 import { inspectRulesync } from "../rulesync/rulesync-inspect.ts";

@@ -6,7 +6,7 @@ import * as v from "valibot";
 import pkg from "../../package.json" with { type: "json" };
 import { findTemplate, readAllRecords } from "../../src/core/record.ts";
 import { runRulesync } from "../../src/engines/rulesync/rulesync-run.ts";
-import { toTemplateView } from "../../src/features/init/init-reconcile.ts";
+import { toTemplateView } from "../../src/features/install/install-reconcile.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 import { cli } from "./in-process.ts";
 import { contents, filesOf, PROJECT, read } from "./project.ts";

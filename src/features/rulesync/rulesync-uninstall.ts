@@ -124,16 +124,16 @@ export async function planRulesyncConfigRecompute(options: {
   readonly uninstalledBase: ReadonlyMap<string, string>;
   readonly remainingPaths: readonly string[];
   readonly remainingTargets: readonly string[];
-  readonly generatedMode: "ignore" | "commit";
+  readonly generated: "ignore" | "commit";
   readonly scope: TargetScope;
 }): Promise<void> {
-  const { root, tree, uninstalledBase, remainingPaths, remainingTargets, generatedMode, scope } =
+  const { root, tree, uninstalledBase, remainingPaths, remainingTargets, generated, scope } =
     options;
   const left = [...new Set([...sourcesLeft(root, tree), ...remainingPaths])];
   const shipped = shippedFeatures(left);
   const dropped = droppedFeatures([...uninstalledBase.keys()], left, left);
   const isUser = scope === "user";
-  const usesLocalTargets = !isUser && generatedMode === "ignore";
+  const usesLocalTargets = !isUser && generated === "ignore";
   const existing = readConfig(tree);
   const targets = usesLocalTargets
     ? []
