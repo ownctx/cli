@@ -19,6 +19,8 @@ export const TOOL_HOME_ENV_VARS = [
   "DEEPAGENTS_HOME",
   "PI_CODING_AGENT_DIR",
   "FREEHAND_HOME",
+  "DSH_HOME",
+  "KIMCHI_CODING_AGENT_DIR",
 ] as const;
 
 const entrySchema = v.strictObject({
@@ -58,14 +60,31 @@ export function homeOf(env: NodeJS.ProcessEnv): string {
   return explicit !== undefined && explicit !== "" ? resolve(explicit) : resolve(homedir());
 }
 
+/**
+ * Returns active Rulesync tool-home environment variable entries and their resolved paths. Blank
+ * values and `KIMCHI_CODING_AGENT_DIR` matching `KIMCHI_CODING_AGENT_DIR_DERIVED` are skipped
+ * because Rulesync treats a derived value as unset rather than a user override.
+ */
+export function configuredToolHomeEntries(
+  env: NodeJS.ProcessEnv,
+): readonly (readonly [name: (typeof TOOL_HOME_ENV_VARS)[number], dir: string])[] {
+  const entries: (readonly [name: (typeof TOOL_HOME_ENV_VARS)[number], dir: string])[] = [];
+  for (const name of TOOL_HOME_ENV_VARS) {
+    const raw = env[name];
+    const value = raw?.trim();
+    if (value === undefined || value === "") continue;
+    // Compare raw values to match Rulesync's `getKimchiAgentDir()` guard verbatim.
+    if (name === "KIMCHI_CODING_AGENT_DIR" && raw === env["KIMCHI_CODING_AGENT_DIR_DERIVED"]) {
+      continue;
+    }
+    entries.push([name, resolve(value)]);
+  }
+  return entries;
+}
+
 /** Returns deduplicated resolved paths for any configured Rulesync tool-home environment variables. */
 export function configuredToolHomes(env: NodeJS.ProcessEnv): string[] {
-  const dirs: string[] = [];
-  for (const name of TOOL_HOME_ENV_VARS) {
-    const value = env[name]?.trim();
-    if (value !== undefined && value !== "") dirs.push(resolve(value));
-  }
-  return [...new Set(dirs)];
+  return [...new Set(configuredToolHomeEntries(env).map(([, dir]) => dir))];
 }
 
 /**

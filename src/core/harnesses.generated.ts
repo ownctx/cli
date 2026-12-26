@@ -41,6 +41,7 @@ export const RULESYNC_TARGETS: readonly string[] = [
   "jcode",
   "junie",
   "kilo",
+  "kimchi",
   "kimi-code",
   "kimi-code-plugin",
   "kiro",

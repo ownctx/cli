@@ -6,7 +6,7 @@ description: "ownctx itself: stack, verified commands, checks, and the conventio
 
 # ownctx
 
-Node.js `>=24.15.0` ES modules, TypeScript 7 (type-checked by oxlint), Vite+ 1.11 (oxlint, oxfmt, tsdown, Vitest
+Node.js `>=24.15.0` ES modules, TypeScript 7 (type-checked by oxlint), Vite+ 1.12 (oxlint, oxfmt, tsdown, Vitest
 `core`/`commands`/`e2e`, Vite Task), markdownlint-cli2, knip, cspell, npm, rulesync in `devDependencies`.
 `.rulesync/` renders from `ownctx/templates`'s `spec-driven` (`.ownctx/record.json`); this repo uses prefix `oc`,
 harness-neutral `rulesync` + `ignore` (`rulesync.local.jsonc` per developer via `ownctx install` /

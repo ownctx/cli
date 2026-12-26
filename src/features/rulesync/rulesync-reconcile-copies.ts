@@ -5,7 +5,7 @@ import { writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { filesUnder, writeFiles } from "../../core/files.ts";
-import { TOOL_HOME_ENV_VARS } from "../../core/generated.ts";
+import { configuredToolHomeEntries } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
@@ -52,16 +52,17 @@ export function isolatedGlobalEnv(
     USERPROFILE: fakeHome,
     XDG_CONFIG_HOME: join(fakeHome, ".config"),
     APPDATA: join(fakeHome, "AppData", "Roaming"),
+    // Clear both Kimchi vars by default so unset/derived host values never leak into the child
+    // and an active override below cannot be neutralized by a colliding derived marker.
+    KIMCHI_CODING_AGENT_DIR: "",
+    KIMCHI_CODING_AGENT_DIR_DERIVED: "",
   };
   const toolDirMap = new Map<string, string>();
-  for (const name of TOOL_HOME_ENV_VARS) {
-    const value = sourceEnv[name]?.trim();
-    if (value !== undefined && value !== "") {
-      const fakeDir = join(tmp, name);
-      mkdirSync(fakeDir, { recursive: true });
-      env[name] = fakeDir;
-      toolDirMap.set(resolve(fakeDir), resolve(value));
-    }
+  for (const [name, realDir] of configuredToolHomeEntries(sourceEnv)) {
+    const fakeDir = join(tmp, name);
+    mkdirSync(fakeDir, { recursive: true });
+    env[name] = fakeDir;
+    toolDirMap.set(resolve(fakeDir), realDir);
   }
   return { fakeHome: resolve(fakeHome), realHome, env, toolDirMap };
 }
