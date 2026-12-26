@@ -4,6 +4,7 @@ import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import { TOOL_HOME_ENV_VARS } from "../../core/generated.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
+import { isolatedGlobalEnv } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
 
 describe("generateGlobalBase", () => {
@@ -45,6 +46,64 @@ describe("generateGlobalBase", () => {
     const claudeDir = resolve(realHome.path, "CLAUDE_CONFIG_DIR");
     expect(outputs.get(join(claudeDir, "settings.json"))).toContain("ownctx-global-base-test.sh");
     expect(outputs.get(join(claudeDir, "CLAUDE.md"))).toContain("# Core Rule");
+    expect(await readdir(realHome.path)).toEqual([]);
+  });
+
+  it("isolates active KIMCHI_CODING_AGENT_DIR back to the real tool home and ignores derived values", async () => {
+    await using realHome = await createFixture();
+    await using scratch = await createFixture();
+    const rulesync = await repositoryRulesync();
+    const kimchiDir = join(realHome.path, "custom-kimchi");
+    const previousBase = new Map<string, string>([
+      [
+        ".rulesync/rules/core.md",
+        '---\nroot: true\ntargets: ["*"]\ndescription: "core rule"\n---\n\n# Kimchi Rule\n',
+      ],
+    ]);
+
+    const activeSourceEnv: NodeJS.ProcessEnv = {
+      HOME: realHome.path,
+      USERPROFILE: realHome.path,
+      XDG_CONFIG_HOME: join(realHome.path, ".config"),
+      APPDATA: join(realHome.path, "AppData", "Roaming"),
+      KIMCHI_CODING_AGENT_DIR: kimchiDir,
+      KIMCHI_CODING_AGENT_DIR_DERIVED: join(realHome.path, "other-derived"),
+    };
+    const activeIso = isolatedGlobalEnv(join(scratch.path, "active"), activeSourceEnv);
+    expect(activeIso.env["KIMCHI_CODING_AGENT_DIR_DERIVED"]).toBe("");
+    expect([...activeIso.toolDirMap.values()]).toEqual([resolve(kimchiDir)]);
+
+    const activeOutputs = await generateGlobalBase(
+      previousBase,
+      ["kimchi"],
+      rulesync,
+      activeSourceEnv,
+    );
+    expect(activeOutputs.get(join(resolve(kimchiDir), "AGENTS.md"))).toContain("# Kimchi Rule");
+    expect(await readdir(realHome.path)).toEqual([]);
+
+    const derivedSourceEnv: NodeJS.ProcessEnv = {
+      HOME: realHome.path,
+      USERPROFILE: realHome.path,
+      XDG_CONFIG_HOME: join(realHome.path, ".config"),
+      APPDATA: join(realHome.path, "AppData", "Roaming"),
+      KIMCHI_CODING_AGENT_DIR: kimchiDir,
+      KIMCHI_CODING_AGENT_DIR_DERIVED: kimchiDir,
+    };
+    const derivedIso = isolatedGlobalEnv(join(scratch.path, "derived"), derivedSourceEnv);
+    expect(derivedIso.env["KIMCHI_CODING_AGENT_DIR"]).toBe("");
+    expect(derivedIso.env["KIMCHI_CODING_AGENT_DIR_DERIVED"]).toBe("");
+    expect(derivedIso.toolDirMap.size).toBe(0);
+
+    const derivedOutputs = await generateGlobalBase(
+      previousBase,
+      ["kimchi"],
+      rulesync,
+      derivedSourceEnv,
+    );
+    expect(
+      derivedOutputs.get(join(resolve(realHome.path), ".config/kimchi/harness/AGENTS.md")),
+    ).toContain("# Kimchi Rule");
     expect(await readdir(realHome.path)).toEqual([]);
   });
 });

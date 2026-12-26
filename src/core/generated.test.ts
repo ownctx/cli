@@ -12,6 +12,7 @@ import {
   stripRulesyncFence,
 } from "./generated-clean.ts";
 import {
+  configuredToolHomes,
   droppedGenerated,
   pathsOwnedOnlyBy,
   readGenerated,
@@ -99,8 +100,43 @@ describe("multi-template generated ownership helpers", () => {
 });
 
 describe("resolveGlobalOutputPaths", () => {
-  it("includes FREEHAND_HOME in TOOL_HOME_ENV_VARS", () => {
+  it("includes FREEHAND_HOME, DSH_HOME, and KIMCHI_CODING_AGENT_DIR in TOOL_HOME_ENV_VARS", () => {
     expect(TOOL_HOME_ENV_VARS).toContain("FREEHAND_HOME");
+    expect(TOOL_HOME_ENV_VARS).toContain("DSH_HOME");
+    expect(TOOL_HOME_ENV_VARS).toContain("KIMCHI_CODING_AGENT_DIR");
+  });
+
+  it("ignores KIMCHI_CODING_AGENT_DIR when it matches KIMCHI_CODING_AGENT_DIR_DERIVED and honors it when distinct", async () => {
+    await using dir = await createFixture({});
+    const home = join(dir.path, "home");
+    const derivedKimchi = join(dir.path, "kimchi-derived/nested");
+    const dshHome = join(dir.path, "dsh-home/nested");
+    mkdirSync(join(derivedKimchi, "skills/s1"), { recursive: true });
+    writeFileSync(join(derivedKimchi, "skills/s1/SKILL.md"), "# Derived\n");
+
+    const derivedEnv: NodeJS.ProcessEnv = {
+      HOME: home,
+      DSH_HOME: dshHome,
+      KIMCHI_CODING_AGENT_DIR: derivedKimchi,
+      KIMCHI_CODING_AGENT_DIR_DERIVED: derivedKimchi,
+    };
+    expect(configuredToolHomes(derivedEnv)).toEqual([resolve(dshHome)]);
+    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", derivedEnv)).toEqual([
+      resolve(home, "skills/s1/SKILL.md"),
+    ]);
+    expect(isProtectedUserRoot(dshHome, derivedEnv)).toBe(true);
+    expect(isProtectedUserRoot(derivedKimchi, derivedEnv)).toBe(false);
+
+    const activeEnv: NodeJS.ProcessEnv = {
+      HOME: home,
+      KIMCHI_CODING_AGENT_DIR: derivedKimchi,
+      KIMCHI_CODING_AGENT_DIR_DERIVED: join(dir.path, "other-derived"),
+    };
+    expect(configuredToolHomes(activeEnv)).toEqual([resolve(derivedKimchi)]);
+    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", activeEnv)).toEqual([
+      resolve(derivedKimchi, "skills/s1/SKILL.md"),
+    ]);
+    expect(isProtectedUserRoot(derivedKimchi, activeEnv)).toBe(true);
   });
 
   it.each(TOOL_HOME_ENV_VARS)(
