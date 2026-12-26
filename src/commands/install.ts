@@ -103,7 +103,7 @@ export async function install(
       out,
       settings: userSettings(),
     });
-    out.outro(outroFor(true, flags, { applied: "Done.", noop: "" }));
+    out.outro("Done.");
     return;
   }
 

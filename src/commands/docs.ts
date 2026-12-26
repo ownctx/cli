@@ -9,6 +9,8 @@ import {
 } from "../features/docs/docs.ts";
 import { printReport } from "./scoped-command.ts";
 
+const stripTrailingNewline = (text: string): string => text.replace(/\n$/u, "");
+
 /** Runs `ownctx docs [topic]`, listing all topics or printing raw Markdown for `topic`. */
 export function docsCommand(topic: string | undefined, out: Output): void {
   if (topic === undefined) {
@@ -33,7 +35,7 @@ export function docsCommand(topic: string | undefined, out: Output): void {
     printReport(out, doc);
     return;
   }
-  out.say(doc.content.replace(/\n$/u, ""));
+  out.say(stripTrailingNewline(doc.content));
 }
 
 /** Runs `ownctx docs schema [name]` (default `"manifest"`), printing raw JSON Schema or JSON envelope. */
@@ -43,5 +45,5 @@ export function docsSchemaCommand(name: string | undefined, out: Output): void {
     printReport(out, schema);
     return;
   }
-  out.say(schema.content.replace(/\n$/u, ""));
+  out.say(stripTrailingNewline(schema.content));
 }

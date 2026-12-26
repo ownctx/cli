@@ -86,7 +86,10 @@ export function program(out: Output = createOutput(false)) {
 
 /** Runs the CLI on `argv` (node, script, arguments) and sets `process.exitCode`. */
 export async function main(argv: readonly string[]): Promise<void> {
-  const out = createOutput(argv.includes("--json"));
+  const args = argv.slice(2);
+  const sep = args.indexOf("--");
+  const flagArgs = sep === -1 ? args : args.slice(0, sep);
+  const out = createOutput(flagArgs.includes("--json"));
   process.exitCode = EXIT.success;
   try {
     await program(out).parseAsync([...argv]);

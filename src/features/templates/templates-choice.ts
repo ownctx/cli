@@ -7,7 +7,6 @@ import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import type { AllRecords, Persistence } from "../../core/schemas/record-schema.ts";
 import {
   askTemplate,
-  type CatalogPick,
   checkFormat,
   collectTemplateCandidates,
 } from "../catalogs/catalogs-question.ts";
@@ -15,7 +14,7 @@ import { foldersOf } from "../detect/detect-folders.ts";
 import { projectName } from "../render/render-provided.ts";
 import type { UserSettings } from "./templates-config.ts";
 import { checkSourceAllowed } from "./templates-policy.ts";
-import { resolveTemplate, resolveTemplateInput } from "./templates-resolve.ts";
+import { type CatalogPick, resolveTemplate, resolveTemplateInput } from "./templates-resolve.ts";
 import type { Resolved } from "./templates-temp.ts";
 
 /**
@@ -26,7 +25,7 @@ export interface Chosen extends Resolved {
   readonly project: string;
 }
 
-/** Input for format-3 multi-template `chooseTemplateForInstall`. */
+/** Input for multi-template `chooseTemplateForInstall`. */
 export interface InstallTemplateChoice {
   readonly template: string | undefined;
   readonly records: AllRecords;

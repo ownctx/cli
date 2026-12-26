@@ -13,7 +13,8 @@ import { type Resolved, withFetched } from "./templates-temp.ts";
 /** The concrete template target to fetch: a source specifier or a recorded pin. */
 export type Wanted = { readonly source: string } | { readonly pinned: TemplatePin };
 
-interface ResolvedCatalogPick {
+/** A template chosen from a catalog: its source, catalog format, and catalog location. */
+export interface CatalogPick {
   readonly source: string;
   readonly format: string;
   readonly catalog: string;
@@ -22,7 +23,7 @@ interface ResolvedCatalogPick {
 /** Result of resolving CLI/config specifier syntax to a concrete fetchable source. */
 export interface ResolvedTemplateInput {
   readonly source: string;
-  readonly pick?: ResolvedCatalogPick;
+  readonly pick?: CatalogPick;
 }
 
 /**

@@ -18,7 +18,7 @@ export async function mode(cwd: string, to: Mode, flags: ModeFlags, out: Output)
       settings: userSettings(),
     })
   ) {
-    out.outro(outroFor(true, flags, { applied: "Done.", noop: "" }));
+    out.outro("Done.");
     return;
   }
   const channel = flags.rulesync === undefined ? "" : ` with --rulesync-install ${flags.rulesync}`;

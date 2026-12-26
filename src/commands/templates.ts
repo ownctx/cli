@@ -43,23 +43,25 @@ export async function templates(
     ),
   );
   if (out.json) {
-    const { templates: found, catalogUnreachable: unreachable } = listed;
-    const skipped = [
-      ...listed.skipped,
-      ...listed.catalogSkipped.flatMap(({ location, skipped: files }) =>
-        files.map(({ file, reason }) => ({ id: `${location} ${file}`, reason })),
-      ),
-    ];
-    printReport(out, { templates: found, skipped, unreachable });
+    printReport(out, {
+      templates: listed.templates,
+      skipped: [
+        ...listed.skipped,
+        ...listed.catalogSkipped.flatMap(({ location, skipped }) =>
+          skipped.map(({ file, reason }) => ({ id: `${location} ${file}`, reason })),
+        ),
+      ],
+      unreachable: listed.catalogUnreachable,
+    });
     return;
   }
-  const skipped = [
+  const skippedNotes = [
     ...skippedLines(listed.skipped),
-    ...listed.catalogSkipped.flatMap(({ location, skipped: files }) =>
-      catalogSkippedLines(location, files),
+    ...listed.catalogSkipped.flatMap(({ location, skipped }) =>
+      catalogSkippedLines(location, skipped),
     ),
   ];
-  if (skipped.length > 0) out.note(skipped.join("\n"));
+  if (skippedNotes.length > 0) out.note(skippedNotes.join("\n"));
   for (const { location, reason } of listed.catalogUnreachable)
     out.note(`the catalog ${location} ${reason}`);
   for (const row of listed.templates) {

@@ -23,16 +23,17 @@ export function outroFor(
 }
 
 /** Emits a read-only `--json` envelope carrying `report`. */
-export function printReport(out: Output, report: unknown): void {
-  out.print(
-    okDocument(out, {
+export function printReport(out: Output, report: unknown, ok = true): void {
+  out.print({
+    ...okDocument(out, {
       applied: false,
       changes: [],
       rulesync: [],
       written: [],
       report,
     }),
-  );
+    ok,
+  });
 }
 
 /** CLI scope targeting flags accepted by every scope-aware command. */

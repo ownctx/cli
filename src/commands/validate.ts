@@ -2,12 +2,13 @@
 // (manifest schema, Liquid syntax, variables, modules, collisions, and in-memory dry render).
 import { resolve } from "node:path";
 import { EXIT } from "../core/exit.ts";
-import { okDocument, type Output } from "../core/output.ts";
+import type { Output } from "../core/output.ts";
 import {
   type ValidateDiagnostic,
   type ValidateOptions,
   validateTemplate,
 } from "../features/validate/validate-template.ts";
+import { printReport } from "./scoped-command.ts";
 
 function formatDiagnostic(item: ValidateDiagnostic): string {
   const location = item.file === undefined ? "" : ` (${item.file})`;
@@ -24,16 +25,7 @@ export function validateCommand(
 ): void {
   const result = validateTemplate(resolve(cwd, path ?? "."), options);
   if (out.json) {
-    out.print({
-      ...okDocument(out, {
-        applied: false,
-        changes: [],
-        rulesync: [],
-        written: [],
-        report: result,
-      }),
-      ok: result.valid,
-    });
+    printReport(out, result, result.valid);
   } else if (result.diagnostics.length === 0) {
     out.say(`Valid template: ${result.path}`);
   } else {

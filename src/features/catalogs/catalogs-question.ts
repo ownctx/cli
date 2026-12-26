@@ -11,19 +11,16 @@ import {
 } from "../../core/schemas/manifest-schema.ts";
 import { readManifest } from "../render/render-manifest.ts";
 import type { UserSettings } from "../templates/templates-config.ts";
-import { skippedLines } from "../templates/templates-list.ts";
+import {
+  canPromoteConfiguredDefault,
+  matchesConfiguredDefault,
+  skippedLines,
+} from "../templates/templates-list.ts";
 import { detectTemplates } from "../templates/templates-local.ts";
 import { isSourceAllowed } from "../templates/templates-policy-source.ts";
-import { parseOfficialShorthand } from "../templates/templates-source.ts";
+import type { CatalogPick } from "../templates/templates-resolve.ts";
 import { type CatalogsRead, readCatalogs } from "./catalogs.ts";
 import { fitOf } from "./catalogs-fit.ts";
-
-/** A template chosen from a catalog: its source, catalog format, and catalog location. */
-export interface CatalogPick {
-  readonly source: string;
-  readonly format: string;
-  readonly catalog: string;
-}
 
 /** The answer returned by `askTemplate`, or null when no allowed candidate exists. */
 export type Asked = { readonly source: string; readonly pick?: CatalogPick } | null;
@@ -98,12 +95,6 @@ function choiceOf(pick: CatalogCandidate, index: number, harnesses: readonly str
   };
 }
 
-function matchesDefaultPick(pick: CatalogCandidate, fallback: string): boolean {
-  if (pick.source === fallback) return true;
-  if (!pick.official) return false;
-  return pick.id === fallback || parseOfficialShorthand(fallback) === pick.id;
-}
-
 /** Collects policy- and scope-filtered template candidates from active catalogs and `.ownctx/templates/`. */
 export async function collectTemplateCandidates(
   input: AskTemplateInput,
@@ -135,12 +126,16 @@ function buildTemplateChoices(input: {
   readonly candidates: TemplateCandidates;
 }): readonly Choice[] {
   const { root, settings, harnesses, candidates } = input;
-  const policy = settings.policy ?? {};
   const fallback = settings.template;
   const matchedPickIndex =
     fallback === undefined
       ? -1
-      : candidates.catalogPicks.findIndex((pick) => matchesDefaultPick(pick, fallback));
+      : candidates.catalogPicks.findIndex((pick) =>
+          matchesConfiguredDefault(
+            { name: pick.id, source: pick.source, official: pick.official },
+            fallback,
+          ),
+        );
 
   const promoted: Choice[] = [];
   if (matchedPickIndex >= 0) {
@@ -149,11 +144,7 @@ function buildTemplateChoices(input: {
       ...choiceOf(pick, matchedPickIndex, harnesses),
       label: `${pick.label} (default)`,
     });
-  } else if (
-    fallback !== undefined &&
-    parseOfficialShorthand(fallback) === null &&
-    isSourceAllowed(fallback, policy, root)
-  ) {
+  } else if (canPromoteConfiguredDefault(fallback, settings, root)) {
     promoted.push({ value: fallback, label: `${fallback} (default)`, hint: "" });
   }
 

@@ -146,10 +146,30 @@ const localRows = (root: string, detected: Detected, fit: Fit): Listed[] =>
     };
   });
 
-function matchesConfiguredDefault(row: Listed, fallback: string): boolean {
-  if (row.source === fallback) return true;
-  if (!row.official) return false;
-  return row.name === fallback || parseOfficialShorthand(fallback) === row.name;
+/** Returns whether `item` matches the configured default template specifier `fallback`. */
+export function matchesConfiguredDefault(
+  item: { readonly name: string; readonly source: string; readonly official: boolean },
+  fallback: string,
+): boolean {
+  if (item.source === fallback) return true;
+  if (!item.official) return false;
+  return item.name === fallback || parseOfficialShorthand(fallback) === item.name;
+}
+
+/**
+ * Returns whether an unlisted configured default `fallback` may be promoted as a standalone choice
+ * (non-shorthand and allowed by `settings.policy` relative to `root`).
+ */
+export function canPromoteConfiguredDefault(
+  fallback: string | undefined,
+  settings: UserSettings,
+  root: string,
+): fallback is string {
+  return (
+    fallback !== undefined &&
+    parseOfficialShorthand(fallback) === null &&
+    isSourceAllowed(fallback, settings.policy ?? {}, root)
+  );
 }
 
 function orderWithDefault(input: {
@@ -170,9 +190,7 @@ function orderWithDefault(input: {
     return [matched, ...combined.filter((_, index) => index !== matchedIndex)];
   }
 
-  if (parseOfficialShorthand(fallback) !== null) return combined;
-  const policy = settings.policy ?? {};
-  if (!isSourceAllowed(fallback, policy, root)) return combined;
+  if (!canPromoteConfiguredDefault(fallback, settings, root)) return combined;
   const defaultRow: Listed = {
     name: fallback,
     official: false,
