@@ -180,7 +180,7 @@
             "properties": {
               "type": {
                 "const": "string",
-                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
               },
               "pattern": {
                 "type": "string",
@@ -229,7 +229,7 @@
             "properties": {
               "type": {
                 "const": "folder",
-                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
               },
               "default": {
                 "type": "string",
@@ -247,18 +247,18 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "The project's folders install proposes, the first that exists."
+                    "description": "The target directory's folders install proposes, the first that exists."
                   },
                   "names": {
                     "type": "string",
-                    "description": "A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the project's root, when none of the paths exists."
+                    "description": "A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the target root, when none of the paths exists."
                   }
                 },
                 "required": [
                   "paths"
                 ],
                 "additionalProperties": false,
-                "description": "Where install looks for the project's own value before proposing the default."
+                "description": "Where install looks for the target directory's own value before proposing the default."
               },
               "module": {
                 "type": "string",
@@ -280,7 +280,7 @@
             "properties": {
               "type": {
                 "const": "number",
-                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
               },
               "module": {
                 "type": "string",
@@ -302,7 +302,7 @@
             "properties": {
               "type": {
                 "const": "boolean",
-                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
               },
               "value": {
                 "type": "string",
@@ -328,7 +328,7 @@
             "properties": {
               "type": {
                 "const": "list",
-                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
+                "description": "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings."
               },
               "choices": {
                 "type": "array",

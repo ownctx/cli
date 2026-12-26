@@ -55,7 +55,7 @@
             "native"
           ],
           "type": "string",
-          "description": "Default project mode when not specified: \"rulesync\" or \"native\"."
+          "description": "Default mode when not specified: \"rulesync\" or \"native\"."
         },
         "generated": {
           "enum": [
@@ -79,7 +79,7 @@
             "gitignored"
           ],
           "type": "string",
-          "description": "Default persistence mode for installed templates: \"committed\" or \"gitignored\"."
+          "description": "Default persistence for installed templates: \"committed\" or \"gitignored\"."
         }
       },
       "required": [],
@@ -145,7 +145,7 @@
             "type": "string"
           },
           "minItems": 1,
-          "description": "Permitted project modes (\"rulesync\", \"native\")."
+          "description": "Permitted modes (\"rulesync\", \"native\")."
         },
         "allowedGenerated": {
           "type": "array",
@@ -181,7 +181,7 @@
             "type": "string"
           },
           "minItems": 1,
-          "description": "Permitted persistence modes (\"committed\", \"gitignored\")."
+          "description": "Permitted persistence values (\"committed\", \"gitignored\")."
         },
         "allowedScopes": {
           "type": "array",

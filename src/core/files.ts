@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { CliError } from "./output.ts";
 import { isInside } from "./schemas/file-entry-schema.ts";
-import { lf, posix } from "./text.ts";
+import { lf, sepToSlash } from "./text.ts";
 
 /** Refuses `path` when it leaves its folder, with `message`. */
 export function checkPathInside(path: string, message: string): void {
@@ -20,7 +20,7 @@ export function filesUnder(root: string, dir: string): string[] {
   if (!existsSync(full)) return [];
   return readdirSync(full, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => posix(relative(full, join(entry.parentPath, entry.name))))
+    .map((entry) => sepToSlash(relative(full, join(entry.parentPath, entry.name))))
     .toSorted();
 }
 

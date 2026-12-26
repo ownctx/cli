@@ -4,7 +4,7 @@ import { RULESYNC_FORMAT } from "../../core/harnesses.ts";
 import { type Channel, checkNative, type Generated, type Mode, MODES } from "../../core/modes.ts";
 import { canAsk, CliError, type WriteFlags } from "../../core/output.ts";
 import { select } from "../../core/prompts.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { type Answers, RECORD_FILE } from "../../core/schemas/record-schema.ts";
 import { checkModules } from "../render/render-variables.ts";
 import { filterAllowedModes } from "../templates/templates-policy.ts";

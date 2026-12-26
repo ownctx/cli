@@ -46,7 +46,7 @@ describe("post-write orchestration", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: [],
+      postWriteCommands: [],
       written: ["AGENTS.md"],
     });
   });
@@ -87,7 +87,7 @@ describe("post-write orchestration", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: ["tool generate"],
+      postWriteCommands: ["tool generate"],
       warnings: ["Warning: sample conversion"],
       ran: [{ name: "tool", version: "1.0.0" }],
       written: ["AGENTS.md"],

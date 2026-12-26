@@ -10,13 +10,13 @@ import { isRecordIgnored } from "../../core/ignored.ts";
 import type { Output } from "../../core/output.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   RECORD_FILE,
   type TemplatePin,
 } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { openTree } from "../../core/tree.ts";
 import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
 import { RULESYNC_LOCAL_CONFIG } from "../rulesync/rulesync-plan.ts";
@@ -252,7 +252,7 @@ export async function runStatus(
     command: out.command(),
     applied: false,
     changes: [],
-    rulesync: [],
+    postWriteCommands: [],
     ...(warnings.length === 0 ? {} : { warnings }),
     written: [],
     report,

@@ -3,7 +3,7 @@
 import type { TemplatePin } from "./schemas/record-schema.ts";
 
 /** Official npm scope whose packages are trusted as official ownctx templates. */
-export const OFFICIAL_SCOPE = "@ownctx";
+export const OFFICIAL_NPM_SCOPE = "@ownctx";
 
 /** Official GitHub organization and built-in catalog namespace for ownctx templates. */
 export const OFFICIAL_GH_ORG = "ownctx";

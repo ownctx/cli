@@ -1,13 +1,13 @@
 // Pure reverse-planning of template-owned files in `.ownctx/bases/<id>.json` for `ownctx uninstall`:
 // reverse-merges shared JSON/JSONC, strips Rulesync fences when no rulesync template remains,
 // deletes unmodified files, and stages modified files in `.ownctx/conflicts/` unless discarding edits.
-import type { Staged } from "../../core/conflicts.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
 import { mergeEntries, type Shape } from "../../core/entries.ts";
-import { stripRulesyncFence } from "../../core/generated-clean.ts";
+import { stripRulesyncFence } from "../../core/user-outputs-clean.ts";
 import { isBinary } from "../../core/merge.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers, TemplatePin } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
@@ -281,7 +281,7 @@ export function planReverseTargets(options: {
   readonly discardEdits: boolean;
   readonly tree: Tree;
 }): {
-  readonly staged: Staged[];
+  readonly staged: StagedConflict[];
   readonly modified: TaggedModified[];
   readonly kept: string[];
 } {
@@ -295,7 +295,7 @@ export function planReverseTargets(options: {
     discardEdits,
     tree,
   } = options;
-  const staged: Staged[] = [];
+  const staged: StagedConflict[] = [];
   const modified: TaggedModified[] = [];
   const kept: string[] = [];
   const deletedInTree = new Set<string>();
@@ -349,7 +349,7 @@ export function applyReversePlanToTree(
   tree: Pick<Tree, "write" | "delete">,
   keepEdits = true,
   templateId?: string,
-): Staged[] {
+): StagedConflict[] {
   for (const path of plan.toDelete) tree.delete(path);
   for (const { path, content } of plan.toUpdate) tree.write(path, content);
   if (!keepEdits) {

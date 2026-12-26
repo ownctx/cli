@@ -4,15 +4,15 @@
 import pkg from "../../../package.json" with { type: "json" };
 import { checkNoConflicts } from "../../core/conflicts.ts";
 import {
-  readGenerated,
-  removeGeneratedForTemplate,
-  serializeGenerated,
-} from "../../core/generated.ts";
+  readUserOutputs,
+  removeUserOutputsForTemplate,
+  serializeUserOutputs,
+} from "../../core/user-outputs.ts";
 import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import { okDocument, type Output, previewOnly, type WriteFlags } from "../../core/output.ts";
 import { cleanupEmptyOwnctx, readAllRecords, removeTemplateMetadata } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { GENERATED_FILE, type InstalledTemplate } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import { collectExcludeRemovalSets } from "../init/init-gitignored.ts";
@@ -46,7 +46,7 @@ function updateGeneratedForDetach(options: {
   readonly deleted: string[];
 }): void {
   const { root, tree, detachedIds, remainingCount, deleted } = options;
-  const generated = readGenerated(root);
+  const generated = readUserOutputs(root);
   if (generated.size === 0) {
     if (remainingCount === 0 && tree.read(GENERATED_FILE) !== null) {
       tree.delete(GENERATED_FILE);
@@ -56,14 +56,14 @@ function updateGeneratedForDetach(options: {
   }
   let nextGenerated = new Map(generated);
   for (const id of detachedIds) {
-    nextGenerated = removeGeneratedForTemplate(nextGenerated, id).next;
+    nextGenerated = removeUserOutputsForTemplate(nextGenerated, id).next;
   }
   if (remainingCount === 0 || nextGenerated.size === 0) {
     tree.delete(GENERATED_FILE);
     deleted.push(GENERATED_FILE);
     return;
   }
-  tree.write(GENERATED_FILE, serializeGenerated(nextGenerated));
+  tree.write(GENERATED_FILE, serializeUserOutputs(nextGenerated));
 }
 
 async function planGitignoredDetachExclude(options: {

@@ -3,7 +3,7 @@
 // cspell:ignore forloop endunless -- Liquid's own names: a loop variable and the closing tag of unless.
 import { describe, expect, it } from "vite-plus/test";
 import { manifestSchema } from "../../core/schemas/manifest-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { check } from "../../../test/helpers/template-check.ts";
 import { hasCompatibleMerge } from "./render-check-collisions.ts";
 import { type CheckSeverity, collectTemplateIssues, type TemplateIssue } from "./render-check.ts";

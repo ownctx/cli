@@ -3,15 +3,15 @@
 // SHA-256 (sorted keys, no whitespace) so formatters and CRLF checkouts leave the hash valid.
 import { createHash } from "node:crypto";
 import * as v from "valibot";
-import type { DeepReadonly } from "./validate.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 
-// A file the base holds, relative to the project root and inside it, in `/` form.
+// A file the base holds, relative to the target root and inside it, in `/` form.
 const relativePath = v.pipe(
   v.string(),
   v.check(
     (path) =>
       path.split("/").every((s) => s !== "" && s !== "." && s !== ".." && !/[\\:]/u.test(s)),
-    'expected a relative path inside the project, "/"-separated, with no "..", ".", or empty segment, no backslash, and no drive',
+    'expected a relative path inside the target root, "/"-separated, with no "..", ".", or empty segment, no backslash, and no drive',
   ),
 );
 
@@ -19,7 +19,7 @@ export const baseSchema = v.strictObject({
   files: v.pipe(
     v.record(relativePath, v.string()),
     v.description(
-      "Each file of the template's side of the last write, by its path from the project root: its text as that write rendered it, before any merge with the project's edits.",
+      "Each file of the template's side of the last write, by its path from the target root: its text as that write rendered it, before any merge with local edits.",
     ),
   ),
 });

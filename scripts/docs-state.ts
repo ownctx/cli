@@ -2,8 +2,8 @@
 // `.ownctx/bases/<id>.json`, and `.ownctx/generated.json`, derived from their core schemas.
 import { toJsonSchema } from "@valibot/to-json-schema";
 import { baseSchema } from "../src/core/schemas/base-schema.ts";
-import { generatedSchema } from "../src/core/schemas/generated-schema.ts";
 import { directoryRecordSchema } from "../src/core/schemas/record-schema.ts";
+import { userOutputsSchema } from "../src/core/schemas/user-outputs-schema.ts";
 import { wrap } from "./docs-markdown.ts";
 import { describedFields, fieldTable } from "./docs-schema.ts";
 
@@ -45,8 +45,8 @@ function baseDoc(): string[] {
 
 function generatedDoc(): string[] {
   const fields = describedFields(
-    toJsonSchema(generatedSchema, { errorMode: "ignore" }),
-    "src/core/schemas/generated-schema.ts",
+    toJsonSchema(userOutputsSchema, { errorMode: "ignore" }),
+    "src/core/schemas/user-outputs-schema.ts",
   );
   return [
     "## The `.ownctx/generated.json` user-scope tracker",

@@ -4,8 +4,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import { parse as parseYaml } from "yaml";
-import { type Table, isTable } from "../../core/jsonc.ts";
-import { posix } from "../../core/text.ts";
+import { type JsonRecord, isJsonRecord } from "../../core/jsonc.ts";
+import { sepToSlash } from "../../core/text.ts";
 
 export const present = <Item>(items: readonly (Item | null)[]): Item[] =>
   items.filter((item): item is Item => item !== null);
@@ -32,12 +32,12 @@ export async function readText(path: string): Promise<string | null> {
 export async function readTable(
   path: string,
   read: (text: string) => unknown,
-): Promise<Table | null> {
+): Promise<JsonRecord | null> {
   const text = await readText(path);
   if (text === null) return null;
   try {
     const value = read(text);
-    return isTable(value) ? value : null;
+    return isJsonRecord(value) ? value : null;
   } catch {
     // a file that does not parse lists no workspace and no task
     return null;
@@ -65,7 +65,7 @@ export async function list(root: string, rel: string): Promise<readonly Listed[]
     return [];
   }
   return entries.map((entry) => ({
-    path: posix(relative(root, join(entry.parentPath, entry.name))),
+    path: sepToSlash(relative(root, join(entry.parentPath, entry.name))),
     name: entry.name,
     file: entry.isFile(),
     dir: entry.isDirectory(),

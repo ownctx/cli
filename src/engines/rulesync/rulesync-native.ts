@@ -22,7 +22,7 @@ export interface Generation {
   readonly written: ReadonlyMap<string, readonly string[]>;
 }
 
-function planOf(stdout: string): Omit<Generation, "files"> {
+function writtenByFeature(stdout: string): Omit<Generation, "files"> {
   const written = new Map<string, string[]>();
   for (const { feature, path } of planWrites(stdout, "rulesync generate --json")) {
     const paths = written.get(feature) ?? [];
@@ -41,7 +41,7 @@ const OUTPUT = "output";
  * generated into an empty output root of a temporary folder, for `features` (rules, skills, subagents,
  * commands, and hooks by default).
  */
-export function generation(
+export function runNativeGenerate(
   sources: Readonly<Record<string, string>>,
   targets: readonly string[],
   rulesync: Rulesync,
@@ -62,7 +62,7 @@ export function generation(
     const stdout = await runRulesync(rulesync, [...args, "--output-roots", OUTPUT, "--json"], {
       cwd: folder,
     }).then((run) => run.stdout);
-    const plan = planOf(stdout);
+    const plan = writtenByFeature(stdout);
     const paths = [...new Set([...plan.written.values()].flat())];
     const contents = await Promise.all(
       paths.map(
@@ -73,12 +73,12 @@ export function generation(
   });
 }
 
-/** The files of `generation` for `sources`, without the paths by feature. */
-export async function generatedFrom(
+/** The files of `runNativeGenerate` for `sources`, without the paths by feature. */
+export async function generateFileMap(
   sources: Readonly<Record<string, string>>,
   targets: readonly string[],
   rulesync: Rulesync,
   features?: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
-  return (await generation(sources, targets, rulesync, features)).files;
+  return (await runNativeGenerate(sources, targets, rulesync, features)).files;
 }

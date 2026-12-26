@@ -18,7 +18,7 @@ import {
 import { CliError } from "../../core/output.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { initProject } from "../init/init-project.ts";
 import { uninstallProject } from "./uninstall-project.ts";
 
@@ -307,7 +307,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     expect(existsSync(join(env.project, ".rulesync/hooks.jsonc"))).toBe(false);
     expect(existsSync(join(env.project, ".rulesync/rules/a.md"))).toBe(true);
     expect(existsSync(join(env.project, CONFIG_FILE))).toBe(true);
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(true);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(true);
     expect(readFileSync(join(env.project, CONFIG_FILE), "utf8")).not.toContain('"hooks"');
     expect(readFileSync(join(env.project, "AGENTS.md"), "utf8")).toContain("# Pack A");
 
@@ -319,7 +319,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     );
     expect(appliedA).toBe(true);
     expect(existsSync(join(env.project, CONFIG_FILE))).toBe(false);
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(false);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(false);
     expect(existsSync(join(env.project, ".rulesync/rules/a.md"))).toBe(false);
     expect(existsSync(join(env.project, RECORD_FILE))).toBe(false);
   });

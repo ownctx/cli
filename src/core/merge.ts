@@ -1,6 +1,6 @@
-// The three-way merge upgrade runs itself: `git merge-file` over the project's file, the recorded
-// version's render (the base) and this version's, in the project's line endings, since git compares
-// lines byte for byte and a CRLF file against LF renders would conflict whole.
+// Three-way merge via `git merge-file` over the file on disk, the recorded version's render (the
+// base) and this version's, in the file's line endings, since git compares lines byte for byte and
+// a CRLF file against LF renders would conflict whole.
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { run } from "./process.ts";
@@ -46,7 +46,7 @@ export function mergeFile(input: MergeFileInput): Promise<Merged> {
       writeFile(files.next, endingsOf(current, next)),
     ]);
     const labels = [
-      `${path} (project)`,
+      `${path} (on disk)`,
       `${path} (ownctx ${versions.from})`,
       `${path} (ownctx ${versions.to})`,
     ];

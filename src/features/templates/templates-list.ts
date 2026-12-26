@@ -4,11 +4,8 @@
 import { join } from "node:path";
 import { OFFICIAL_GH_ORG } from "../../core/official.ts";
 import { readAllRecords } from "../../core/record.ts";
-import {
-  matchesScope,
-  type TargetScope,
-  type TemplateScope,
-} from "../../core/schemas/manifest-schema.ts";
+import { matchesScope, type TemplateScope } from "../../core/schemas/manifest-schema.ts";
+import { type TargetScope } from "../../core/schemas/record-schema.ts";
 import { type CatalogsRead, readCatalogs } from "../catalogs/catalogs.ts";
 import { fitOf } from "../catalogs/catalogs-fit.ts";
 import type { SkippedFile } from "../catalogs/catalogs-read.ts";

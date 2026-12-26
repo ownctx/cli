@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { filesUnder, writeFiles } from "../../core/files.ts";
 import { withTemp } from "../../core/temp.ts";
 import { lf } from "../../core/text.ts";
-import { isolatedGlobalEnv } from "../../core/tool-homes.ts";
+import { isolatedUserScopeEnv } from "../../core/harness-homes.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
 import { generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
 import { SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
-import { checkSourcePaths, generation } from "../../engines/rulesync/rulesync-native.ts";
+import { checkSourcePaths, runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import {
   planWrites,
   type PlanWrite,
@@ -57,7 +57,7 @@ export async function dryRunGeneratedPaths(
       ...(global ? {} : { deriveSubprojectPathFromGlobs: true }),
     };
     await writeFile(join(folder, "rulesync.jsonc"), `${JSON.stringify(config)}\n`);
-    const env = global ? isolatedGlobalEnv(folder, { ...process.env, ...rulesync.env }).env : {};
+    const env = global ? isolatedUserScopeEnv(folder, { ...process.env, ...rulesync.env }).env : {};
     const args = [
       "generate",
       "--dry-run",
@@ -209,11 +209,11 @@ export async function copiesOf(options: CopiesOfOptions): Promise<DroppedCopies>
   const uniqueTargets = [...new Set(targets)];
   if (Object.keys(sources).length === 0 || uniqueTargets.length === 0)
     return { deleted: [], kept: [] };
-  const generated = await generation(sources, uniqueTargets, rulesync);
+  const generated = await runNativeGenerate(sources, uniqueTargets, rulesync);
   const keptTargets = keepTargets === undefined ? [] : [...new Set(keepTargets)];
   const stillOwned =
     keptTargets.length > 0
-      ? new Set((await generation(sources, keptTargets, rulesync)).files.keys())
+      ? new Set((await runNativeGenerate(sources, keptTargets, rulesync)).files.keys())
       : null;
   const features = featureByPath(generated.written);
   const deleted: string[] = [];

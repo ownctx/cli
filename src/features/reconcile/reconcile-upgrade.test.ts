@@ -19,7 +19,7 @@ import { BatchError, CliError } from "../../core/output.ts";
 import { run } from "../../core/process.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { initProject } from "../init/init-project.ts";
 import { runUpgrade } from "./reconcile-upgrade.ts";
 
@@ -413,7 +413,7 @@ describe("multi-template runUpgrade", () => {
       recording(),
       SETTINGS,
     );
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(true);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(true);
     expect(readFileSync(join(env.project, ".gitignore"), "utf8")).toBe(trackedGitignore);
 
     // Template v2 updates core rule AND adds a hooks.jsonc (adding "hooks" feature to rulesync.jsonc).
@@ -452,7 +452,7 @@ describe("multi-template runUpgrade", () => {
     const mainConfig = readFileSync(join(env.project, CONFIG_FILE), "utf8");
     expect(mainConfig).toContain('"hooks"');
     expect(mainConfig).not.toContain('"targets"');
-    const localConfig = readFileSync(join(env.project, LOCAL_CONFIG), "utf8");
+    const localConfig = readFileSync(join(env.project, LOCAL_CONFIG_FILE), "utf8");
     expect(localConfig).toContain('"cursor"');
     expect(localConfig).toContain('"gitignoreDestination": "gitexclude"');
   });

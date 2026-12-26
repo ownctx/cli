@@ -1,6 +1,6 @@
-// Mode native commits the tool's own files, so a file it writes that git ignores would be left out of
-// the commit: warns via `out.warn` and proceeds without blocking. Also detects split mode (committed
-// installs when `.ownctx/record.json` is ignored by Git), which is refused explicitly.
+// Mode native commits the harness's own files, so a file it writes that git ignores would be left
+// out of the commit: warns via `out.warn` and proceeds without blocking. Also detects split mode
+// (committed installs when `.ownctx/record.json` is ignored by Git), which is refused explicitly.
 import { CliError, type Output, type WriteFlags } from "./output.ts";
 import { run } from "./process.ts";
 import { type Persistence, RECORD_FILE } from "./schemas/record-schema.ts";
@@ -38,7 +38,7 @@ export async function isRecordIgnored(root: string): Promise<Ignored | null> {
 }
 
 /**
- * Refuses split persistence mode (committed renders with gitignored `.ownctx/record.json`):
+ * Refuses split persistence (committed renders with gitignored `.ownctx/record.json`):
  * split mode breaks fresh clones, teammates, worktrees, and CI, so committed installs refuse
  * without writing and point to supported alternatives.
  */

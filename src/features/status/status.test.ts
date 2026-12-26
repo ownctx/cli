@@ -25,7 +25,7 @@ const statusDocSchema = v.object({
   command: v.string(),
   applied: v.literal(false),
   changes: v.array(v.unknown()),
-  rulesync: v.array(v.unknown()),
+  postWriteCommands: v.array(v.unknown()),
   written: v.array(v.string()),
   warnings: v.optional(v.array(v.string())),
   report: v.object({

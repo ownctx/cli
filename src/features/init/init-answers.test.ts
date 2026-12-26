@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
 import { manifestSchema } from "../../core/schemas/manifest-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { readManifest } from "../render/render-manifest.ts";
 import { type AnswerContext, initAnswers, shortList } from "./init-answers.ts";
 

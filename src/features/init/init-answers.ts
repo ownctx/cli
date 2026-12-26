@@ -13,9 +13,10 @@ import {
   rulesyncChannel,
 } from "../../core/modes.ts";
 import type { ManagedDefaults, ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { Manifest, TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { Manifest } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { type Answers, answersSchema } from "../../core/schemas/record-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { checkModules, checkVariables, resolveVariables } from "../render/render-variables.ts";
 import {
   checkPolicyGenerated,

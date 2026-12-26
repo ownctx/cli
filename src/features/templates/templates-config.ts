@@ -5,7 +5,7 @@ import * as v from "valibot";
 import { BUILTIN_CATALOG } from "../../core/official.ts";
 import { CliError } from "../../core/output.ts";
 import type { ManagedDefaults, ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { VALUE_FLOOR } from "../../core/schemas/variable-schema.ts";
 import { readLayeredConfig } from "../../core/scope.ts";
 import { parseOfficialShorthand, parseSource } from "./templates-source.ts";

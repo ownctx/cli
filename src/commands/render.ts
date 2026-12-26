@@ -27,6 +27,6 @@ export async function renderCommand(
   });
   out.wrote(written);
   const changes = written.map((path) => ({ kind: "create" as const, path }));
-  out.print(okDocument(out, { applied: true, changes, rulesync: [], written }));
+  out.print(okDocument(out, { applied: true, changes, postWriteCommands: [], written }));
   out.say(written.join("\n"));
 }

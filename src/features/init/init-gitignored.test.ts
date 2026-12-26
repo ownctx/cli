@@ -23,7 +23,7 @@ import {
   templateSetupDir,
   templateSetupFile,
 } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { GITIGNORED_WARNINGS } from "./init-gitignored.ts";
 import { switchMode } from "./init-mode.ts";
 import { initProject } from "./init-project.ts";
@@ -172,7 +172,7 @@ describe("personal --gitignored install in a non-ownctx repo", () => {
     expect(fenced).toContain(baseFile("personal-pack"));
     expect(fenced).toContain(`${templateSetupDir("personal-pack")}/`);
     expect(fenced).toContain(`/${CONFIG_FILE}`);
-    expect(fenced).toContain(`/${LOCAL_CONFIG}`);
+    expect(fenced).toContain(`/${LOCAL_CONFIG_FILE}`);
 
     // Honest risk warnings appear in warnings[] with no false-positive "Git ignores" warnings.
     const doc = parseDoc(out.document());
@@ -335,7 +335,7 @@ describe("gitignored coexistence with team-committed templates", () => {
 
     // With 2 harnesses in `rulesync.local.jsonc`, off-TTY refuses naming `--harness <id>` (exit 2).
     writeFileSync(
-      join(env.project, LOCAL_CONFIG),
+      join(env.project, LOCAL_CONFIG_FILE),
       json({ targets: ["claudecode", "cursor"], gitignoreDestination: "gitexclude" }),
     );
     await expect(
@@ -353,7 +353,7 @@ describe("gitignored coexistence with team-committed templates", () => {
 
     // Restore sole local harness (`cursor`) -> auto-resolves single-harness `mode: "native"` on `cursor`.
     writeFileSync(
-      join(env.project, LOCAL_CONFIG),
+      join(env.project, LOCAL_CONFIG_FILE),
       json({ targets: ["cursor"], gitignoreDestination: "gitexclude" }),
     );
     const out = recording();

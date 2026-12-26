@@ -13,7 +13,7 @@ import {
   manifestRangeSchema,
   manifestSchema,
 } from "../../core/schemas/manifest-schema.ts";
-import { DataError, parseData, readJsonData } from "../../core/schemas/validate.ts";
+import { DataError, parseData, readJsonData } from "../../core/schemas/schema-validate.ts";
 
 /**
  * The code of the refusal of a template whose `ownctx` range excludes this version.

@@ -3,7 +3,7 @@
 import { Argument, type Command, Option } from "@commander-js/extra-typings";
 import { CHANNELS, GENERATED as GENERATED_CHOICES, MODES } from "../core/modes.ts";
 import type { Output } from "../core/output.ts";
-import { PERSISTENCE_MODES } from "../core/schemas/record-schema.ts";
+import { PERSISTENCES } from "../core/schemas/record-schema.ts";
 import { fromTarget, harnessArg, harnessList, rulesyncVersion, variable } from "./program-flags.ts";
 import {
   bindSubcommandTracking,
@@ -159,7 +159,7 @@ export function definePersist(root: Command, out: Output): void {
     root
       .command("persist")
       .description("Promote or demote templates between committed and gitignored")
-      .addArgument(new Argument("<target>", "Target persistence mode").choices(PERSISTENCE_MODES))
+      .addArgument(new Argument("<target>", "Target persistence mode").choices(PERSISTENCES))
       .addArgument(new Argument("[templates...]", "Installed template ids to move")),
   )
     .optionsGroup("Selection:")

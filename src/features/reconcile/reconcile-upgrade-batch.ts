@@ -361,7 +361,7 @@ export async function upgradeBatch(options: {
     okDocument(out, {
       applied: ctx.batchState.anyApplied,
       changes: ctx.batchState.allChanges,
-      rulesync: ctx.batchState.allRulesync,
+      postWriteCommands: ctx.batchState.allRulesync,
       ...(flags.diff === true ? { diffs: ctx.batchState.allDiffs } : {}),
       ran: ctx.batchState.allRan,
       results: ctx.batchState.results,

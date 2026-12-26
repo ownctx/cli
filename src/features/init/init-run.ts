@@ -4,7 +4,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { isRulesyncTarget } from "../../core/harnesses.ts";
 import type { Output } from "../../core/output.ts";
 import { otherTemplateBases } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
@@ -12,7 +12,7 @@ import {
   type InstalledTemplate,
   type Persistence,
   type TemplatePin,
-  type TemplateView,
+  type TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import type { BatchPlanOptions } from "../plan/plan.ts";
@@ -70,7 +70,7 @@ export interface Run {
   readonly flags: InitFlags;
   readonly records: AllRecords;
   readonly installed: InstalledTemplate | null;
-  readonly state: TemplateView | null;
+  readonly state: TemplateRecordView | null;
   readonly persistence: Persistence;
   readonly template: Chosen;
   readonly change: InitChange | undefined;

@@ -8,8 +8,8 @@ import {
   CONFIG_FILE,
   droppedFeatures,
   generationFeatures,
-  globalConfig,
-  LOCAL_CONFIG,
+  buildUserConfig,
+  LOCAL_CONFIG_FILE,
   OWNCTX_CONFIG_KEYS,
   readConfig,
   readLocalConfig,
@@ -139,8 +139,8 @@ describe("user-scope global rulesync.jsonc", () => {
     expect(again.listChanges()).toEqual([]);
   });
 
-  it("builds canonical globalConfig preserving custom keys and explicit safety-flag overrides, covered by OWNCTX_CONFIG_KEYS", () => {
-    const canonical = globalConfig(["claudecode"], [...BASE, "hooks"]);
+  it("builds canonical buildUserConfig preserving custom keys and explicit safety-flag overrides, covered by OWNCTX_CONFIG_KEYS", () => {
+    const canonical = buildUserConfig(["claudecode"], [...BASE, "hooks"]);
     expect(canonical).toMatchObject({
       $schema: expect.stringMatching(/config-schema\.json$/u),
       targets: ["claudecode"],
@@ -154,7 +154,7 @@ describe("user-scope global rulesync.jsonc", () => {
     });
     expect(canonical).not.toHaveProperty("deriveSubprojectPathFromGlobs");
 
-    const overridden = globalConfig(["cursor"], [...BASE, "mcp"], {
+    const overridden = buildUserConfig(["cursor"], [...BASE, "mcp"], {
       $schema: "https://example.com/custom-schema.json",
       targets: ["old"],
       features: ["rules"],
@@ -224,7 +224,7 @@ describe("harness-neutral local targets (omitTargets and rulesync.local.jsonc)",
     });
     const arrayTree = await openTree(arrayProject.path);
     writeLocalConfig(arrayTree, readConfig(arrayTree), ["cursor", "codexcli"]);
-    expect(readJsonc(arrayTree.read(LOCAL_CONFIG) ?? "null", LOCAL_CONFIG)).toEqual({
+    expect(readJsonc(arrayTree.read(LOCAL_CONFIG_FILE) ?? "null", LOCAL_CONFIG_FILE)).toEqual({
       targets: ["cursor", "codexcli"],
       gitignoreDestination: "gitexclude",
     });
@@ -236,7 +236,7 @@ describe("harness-neutral local targets (omitTargets and rulesync.local.jsonc)",
 
     // Outside a git root, omit gitignoreDestination.
     writeLocalConfig(arrayAgain, readConfig(arrayAgain), ["cursor"], { gitexclude: false });
-    expect(readJsonc(arrayAgain.read(LOCAL_CONFIG) ?? "null", LOCAL_CONFIG)).toEqual({
+    expect(readJsonc(arrayAgain.read(LOCAL_CONFIG_FILE) ?? "null", LOCAL_CONFIG_FILE)).toEqual({
       targets: ["cursor"],
     });
 
@@ -249,7 +249,7 @@ describe("harness-neutral local targets (omitTargets and rulesync.local.jsonc)",
     });
     const objTree = await openTree(objProject.path);
     writeLocalConfig(objTree, readConfig(objTree), ["cursor"]);
-    expect(readJsonc(objTree.read(LOCAL_CONFIG) ?? "null", LOCAL_CONFIG)).toEqual({
+    expect(readJsonc(objTree.read(LOCAL_CONFIG_FILE) ?? "null", LOCAL_CONFIG_FILE)).toEqual({
       targets: { cursor: [...BASE, "hooks", "mcp"] },
       gitignoreDestination: "gitexclude",
     });

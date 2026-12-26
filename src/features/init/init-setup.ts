@@ -4,13 +4,13 @@ import { existsSync } from "node:fs";
 import { inGit as isInsideGit } from "../../core/git.ts";
 import { canAsk, type Output } from "../../core/output.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
   type InstalledTemplate,
   type Persistence,
-  type TemplateView,
+  type TemplateRecordView,
   templateModuleSetupFile,
   templateSetupFile,
 } from "../../core/schemas/record-schema.ts";
@@ -102,7 +102,7 @@ function resolveEffectiveFlags(options: {
 
 function isDirectInstall(options: {
   readonly flags: InitFlags;
-  readonly state: TemplateView | null;
+  readonly state: TemplateRecordView | null;
   readonly format: string;
   readonly switching: Parameters<typeof initSources>[0]["switching"];
 }): boolean {
@@ -131,7 +131,7 @@ export async function prepareRunState(options: {
   readonly flags: InitFlags;
   readonly records: AllRecords;
   readonly installed: InstalledTemplate | null;
-  readonly state: TemplateView | null;
+  readonly state: TemplateRecordView | null;
   readonly persistence: Persistence;
   readonly template: Chosen;
   readonly switching: Parameters<typeof initSources>[0]["switching"];

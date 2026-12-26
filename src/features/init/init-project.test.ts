@@ -7,7 +7,7 @@ import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
-import { readGenerated } from "../../core/generated.ts";
+import { readUserOutputs } from "../../core/user-outputs.ts";
 import { readJsonc } from "../../core/jsonc.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, templateSetupFile } from "../../core/schemas/record-schema.ts";
@@ -365,7 +365,7 @@ describe("mixed rulesync and native composition with shared JSON preservation", 
     expect(records.scope).toBe("user");
     expect(records.templates.map((t) => t.id)).toEqual(["nat-user", "rs-user"]);
     expect(existsSync(join(userDir, RECORD_FILE))).toBe(true);
-    const generated = readGenerated(userDir);
+    const generated = readUserOutputs(userDir);
     expect(generated.size).toBeGreaterThan(0);
     for (const entry of generated.values()) {
       expect(entry.templates).toEqual(["rs-user"]);

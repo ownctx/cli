@@ -1,7 +1,10 @@
 // Canonical harness identifiers: Rulesync's targets (generated from rulesync's public API) plus
 // lowercase native harness IDs without any `rulesync:` prefix.
-import { RULESYNC_TARGETS } from "./harnesses.generated.ts";
+import * as v from "valibot";
 import { CliError } from "./output.ts";
+import { RULESYNC_TARGETS } from "./rulesync-targets.generated.ts";
+import { lowerName, RECORD_FILE, type TemplateRecordView } from "./schemas/record-schema.ts";
+import { DataError } from "./schemas/schema-validate.ts";
 
 /** The format of a template written in rulesync's own format. */
 export const RULESYNC_FORMAT = "rulesync";
@@ -27,4 +30,16 @@ export function invalidHarness(names: readonly string[], exit?: "usage"): CliErr
     `invalid harness: ${names.join(", ")} (expected lowercase letters, digits, and hyphens, such as claudecode or codexcli, with no rulesync: prefix); nothing was written`,
     exit,
   );
+}
+
+/**
+ * Refuses a record whose harnesses are not valid lowercase identifiers; targets absent from the
+ * bundled Rulesync list are not blocked so newer Rulesync versions remain usable.
+ */
+export function checkHarnessSyntax(record: TemplateRecordView): void {
+  const invalid = record.answers.harnesses.filter((harness) => !v.is(lowerName, harness));
+  if (invalid.length > 0)
+    throw new DataError(
+      `${RECORD_FILE} records invalid harnesses (${invalid.join(", ")}): expected lowercase target identifiers with no rulesync: prefix; fix it or restore it from git; nothing was written`,
+    );
 }

@@ -9,7 +9,7 @@ import {
 } from "../../core/ignore-block.ts";
 import type { Mode } from "../../core/modes.ts";
 import { readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   baseFile,

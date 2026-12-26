@@ -72,7 +72,7 @@ const Document = v.strictObject({
   command: v.string(),
   applied: v.boolean(),
   changes: v.array(v.unknown()),
-  rulesync: v.array(v.unknown()),
+  postWriteCommands: v.array(v.unknown()),
   written: v.array(v.unknown()),
   report: v.strictObject({
     templates: v.array(v.unknown()),
@@ -174,7 +174,7 @@ describe("filters, user scope, and --json", () => {
       command: "templates",
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       written: [],
     });
     expect(report.templates).toEqual([

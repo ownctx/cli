@@ -39,16 +39,16 @@ export interface RulesyncCopy {
 
 // One command: its runs and the seam's copy. The CLI runs one command per process, the integration
 // tests one per `withRulesync`.
-interface Scope {
+interface RunContext {
   readonly copy?: RulesyncCopy;
   readonly onRun?: (run: RulesyncRun) => void;
   readonly runs: RulesyncRun[];
   /** The warnings its conversions' imports wrote (rulesync-convert.ts), for the conversion warning. */
   readonly warned: string[];
 }
-const processScope: Scope = { runs: [], warned: [] };
-const scopes = new AsyncLocalStorage<Scope>();
-const scope = (): Scope => scopes.getStore() ?? processScope;
+const processContext: RunContext = { runs: [], warned: [] };
+const contexts = new AsyncLocalStorage<RunContext>();
+const currentContext = (): RunContext => contexts.getStore() ?? processContext;
 
 /**
  * Runs `action` as one command of its own: `onRun` sees each of its runs of rulesync, and `copy`, set
@@ -61,29 +61,29 @@ export function withRulesync<Result>(
   },
   action: () => Result,
 ): Result {
-  return scopes.run({ ...options, runs: [], warned: [] }, action);
+  return contexts.run({ ...options, runs: [], warned: [] }, action);
 }
 
 /** The running command, a key for what it keeps of rulesync. */
-export const commandScope = (): object => scope();
+export const commandContext = (): object => currentContext();
 
 /** The integration tests' copy, if this command has one. */
-export const seamCopy = (): RulesyncCopy | undefined => scope().copy;
+export const seamCopy = (): RulesyncCopy | undefined => currentContext().copy;
 
 /** The runs of rulesync this command made, in order. */
-export const rulesyncRuns = (): readonly RulesyncRun[] => scope().runs;
+export const rulesyncRuns = (): readonly RulesyncRun[] => currentContext().runs;
 
 /** The warnings this command's conversions' imports wrote, as rulesync wrote them. */
-export const conversionWarnings = (): readonly string[] => [...scope().warned];
+export const conversionWarnings = (): readonly string[] => [...currentContext().warned];
 
 /** Notes the warnings a conversion's import of this command wrote. */
 export function noteConversionWarnings(lines: readonly string[]): void {
-  scope().warned.push(...lines);
+  currentContext().warned.push(...lines);
 }
 
 /** Logs a run of rulesync this command made. */
 export function noteRun(entry: RulesyncRun): void {
-  const { runs, onRun } = scope();
+  const { runs, onRun } = currentContext();
   runs.push(entry);
   onRun?.(entry);
 }
@@ -122,7 +122,7 @@ export interface ImportRun {
 }
 
 // The result document in `text`, the whole of one stream; undefined when it holds none.
-function documentIn(text: string): v.InferOutput<typeof ResultDocument> | undefined {
+function parseImportResult(text: string): v.InferOutput<typeof ResultDocument> | undefined {
   try {
     const parsed = v.safeParse(ResultDocument, JSON.parse(text));
     return parsed.success ? parsed.output : undefined;
@@ -149,7 +149,7 @@ export async function startImport(
     throw new CliError("RULESYNC_FAILED", `${failureLine(result)}; nothing was written`);
   const exit = result.ok ? 0 : result.exitCode;
   const out = lf(`${result.stdout}\n${result.stderr}`).trim();
-  const document = documentIn(result.stdout) ?? documentIn(result.stderr);
+  const document = parseImportResult(result.stdout) ?? parseImportResult(result.stderr);
   const command = `rulesync ${args.join(" ")}`;
   return {
     command,

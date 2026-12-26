@@ -2,7 +2,7 @@
 // across the split `program-*.ts` command definition modules.
 import { type Command, Option, type OptionValues } from "@commander-js/extra-typings";
 import type { Output } from "../core/output.ts";
-import { TARGET_SCOPES } from "../core/schemas/manifest-schema.ts";
+import { TARGET_SCOPES } from "../core/schemas/record-schema.ts";
 
 const SCOPE_DESC = "Target project or user scope";
 const USER_DESC = "Target user scope (shorthand for --scope user)";

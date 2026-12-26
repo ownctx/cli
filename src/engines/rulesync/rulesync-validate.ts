@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { writeFiles } from "../../core/files.ts";
 import { checkSourcePaths } from "./rulesync-native.ts";
 import { type Rulesync, RulesyncError, runRulesync } from "./rulesync-run.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { withTemp } from "../../core/temp.ts";
 
 interface RenderedSource {

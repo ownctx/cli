@@ -8,10 +8,10 @@ import { templateSources } from "../rulesync/rulesync-render-sources.ts";
 import { type Rulesync, rulesyncFor } from "../rulesync/rulesync-install.ts";
 import { checkRecordedTools } from "../rulesync/rulesync-init-targets.ts";
 import type { WriteFlags } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type Answers,
-  type TemplateView,
+  type TemplateRecordView,
   recordedChannel,
 } from "../../core/schemas/record-schema.ts";
 
@@ -81,7 +81,7 @@ export async function generated(
  */
 export async function resolveFor(
   root: string,
-  state: TemplateView,
+  state: TemplateRecordView,
   context: {
     readonly format: string;
     readonly range?: string | undefined;

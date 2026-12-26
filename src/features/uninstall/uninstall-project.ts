@@ -7,17 +7,17 @@ import pkg from "../../../package.json" with { type: "json" };
 import {
   checkNoConflicts,
   clearConflicts,
-  type Staged,
+  type StagedConflict,
   stageConflicts,
   stagingDir,
 } from "../../core/conflicts.ts";
 import { buildDiffs, type FileDiff } from "../../core/diff.ts";
 import {
-  applyGlobalCleanPlan,
-  type GlobalCleanPlan,
+  applyUserOutputCleanPlan,
+  type UserOutputCleanPlan,
   isProtectedUserRoot,
-} from "../../core/generated-clean.ts";
-import { writeGenerated } from "../../core/generated.ts";
+} from "../../core/user-outputs-clean.ts";
+import { writeUserOutputs } from "../../core/user-outputs.ts";
 import type { ExternalFileEdit } from "../../core/ignore-block.ts";
 import {
   canAsk,
@@ -31,7 +31,7 @@ import {
 } from "../../core/output.ts";
 import { cleanupEmptyOwnctx, readAllRecords } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   GENERATED_FILE,
@@ -69,11 +69,11 @@ interface UninstallContext {
   readonly out: Output;
 }
 
-function globalChanges(plan: GlobalCleanPlan): Change[] {
+function globalChanges(plan: UserOutputCleanPlan): Change[] {
   return plan.actions.map(({ kind, path }): Change => ({ kind, path }));
 }
 
-function globalDiffs(plan: GlobalCleanPlan): readonly FileDiff[] {
+function globalDiffs(plan: UserOutputCleanPlan): readonly FileDiff[] {
   return buildDiffs(
     plan.actions.map((action) => ({
       path: action.path,
@@ -91,7 +91,7 @@ function discardWarning(modified: readonly TaggedModified[]): string {
 function combinedChanges(
   tree: Readonly<Tree>,
   externalEdits: readonly ExternalFileEdit[],
-  globalPlan: GlobalCleanPlan,
+  globalPlan: UserOutputCleanPlan,
 ): Change[] {
   return [
     ...tree.listChanges(),
@@ -103,7 +103,7 @@ function combinedChanges(
 function buildUninstallReport(
   ctx: UninstallContext,
   built: BuiltUninstallPlan,
-  staged: readonly Staged[],
+  staged: readonly StagedConflict[],
 ): Record<string, unknown> {
   const { scope, selected, remaining, targets, uninstalledIds } = ctx;
   const metadataOnlyIds = targets.filter((target) => target.metadataOnly).map((t) => t.entry.id);
@@ -206,12 +206,12 @@ async function executeUninstallPlan(
       }
     },
     afterFlush: () => {
-      const globalResult = applyGlobalCleanPlan(built.globalPlan);
+      const globalResult = applyUserOutputCleanPlan(built.globalPlan);
       const wroteGenerated =
         scope === "user" &&
         remaining.length > 0 &&
         built.globalPlan.nextTracked.size > 0 &&
-        writeGenerated(root, built.globalPlan.nextTracked);
+        writeUserOutputs(root, built.globalPlan.nextTracked);
       cleanupEmptyOwnctx(root, uninstalledIds, {
         removeConflicts: built.staged.length === 0 && remaining.length === 0,
       });
@@ -239,7 +239,7 @@ async function executeUninstallPlan(
 function sayStagedNotice(
   out: Pick<Output, "say">,
   discardEdits: boolean,
-  staged: readonly Staged[],
+  staged: readonly StagedConflict[],
 ): void {
   if (!discardEdits && staged.length > 0) {
     out.say(

@@ -57,7 +57,7 @@ describe("ownctx validate", () => {
       command: "validate",
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       written: [],
       report: {
         valid: true,

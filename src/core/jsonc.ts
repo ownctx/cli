@@ -3,17 +3,18 @@
 import { isDeepStrictEqual } from "node:util";
 import { type JsonObject, type JsonValue, parse, type RootNode } from "jsonc-morph";
 import * as v from "valibot";
-import { DataError } from "./schemas/validate.ts";
+import { DataError } from "./schemas/schema-validate.ts";
 
 /** A JSON object. */
-export type Table = Readonly<Record<string, unknown>>;
+export type JsonRecord = Readonly<Record<string, unknown>>;
 
 const List = v.array(v.unknown());
-/** Whether `value` is a JSON object: a list is no table. */
-export const isTable = (value: unknown): value is Table =>
+/** Whether `value` is a JSON object: an array is not a record. */
+export const isJsonRecord = (value: unknown): value is JsonRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 /** `value` as a JSON object, or null. */
-export const tableOf = (value: unknown): Table | null => (isTable(value) ? value : null);
+export const asJsonRecord = (value: unknown): JsonRecord | null =>
+  isJsonRecord(value) ? value : null;
 const listOf = (value: unknown): readonly unknown[] => (v.is(List, value) ? value : []);
 /** The strings of `value` when it is a list, else none. */
 export const strings = (value: unknown): string[] =>

@@ -4,20 +4,20 @@ import { filesUnder } from "../../core/files.ts";
 import { isGitRepoRoot } from "../../core/git.ts";
 import { CliError, type Output } from "../../core/output.ts";
 import { readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
   ignoresGenerated,
   type InstalledTemplate,
-  type TemplateView,
+  type TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import {
   activeTargets,
   type Config,
   droppedFeatures,
-  LOCAL_CONFIG,
+  LOCAL_CONFIG_FILE,
   readConfig,
   readLocalConfig,
   storedLocalTargets,
@@ -45,12 +45,12 @@ export interface UpgradeTargetContext {
 /** Resolves stored and active targets for an upgrade before `tree` edits `rulesync.jsonc`. */
 export function upgradeTargetContext(
   tree: Pick<Tree, "read">,
-  state: TemplateView,
+  state: TemplateRecordView,
   scope: TargetScope,
 ): UpgradeTargetContext {
   const existingBefore = readConfig(tree);
   const local = readLocalConfig(tree);
-  const hasLocalBefore = tree.read(LOCAL_CONFIG) !== null;
+  const hasLocalBefore = tree.read(LOCAL_CONFIG_FILE) !== null;
   if (scope === "user" || !ignoresGenerated(state.answers)) {
     const targets = [...new Set([...targetsOf(existingBefore), ...state.answers.harnesses])];
     return { existingBefore, hasLocalBefore, stored: targets, active: targets };
@@ -140,7 +140,7 @@ export async function syncUpgradeLocalConfig(options: {
   readonly root: string;
   readonly tree: Tree;
   readonly targetCtx: UpgradeTargetContext;
-  readonly state: TemplateView;
+  readonly state: TemplateRecordView;
   readonly answers: Answers;
   readonly scope: TargetScope;
 }): Promise<void> {

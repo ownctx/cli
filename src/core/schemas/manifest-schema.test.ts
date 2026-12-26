@@ -6,7 +6,7 @@ import { invalidHarness, isRulesyncTarget } from "../harnesses.ts";
 import { mergeShape } from "./file-entry-schema.ts";
 import { formatSchema } from "./format-schema.ts";
 import { manifestSchema } from "./manifest-schema.ts";
-import { parseData } from "./validate.ts";
+import { parseData } from "./schema-validate.ts";
 import { FOLDER, VALUE_FLOOR } from "./variable-schema.ts";
 
 const manifest = {

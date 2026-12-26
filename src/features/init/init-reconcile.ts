@@ -10,7 +10,7 @@ import {
   writeDirectoryRecord,
   writeTemplateBase,
 } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
@@ -19,7 +19,7 @@ import {
   type InstalledTemplate,
   type InstalledTemplateRecord,
   type Persistence,
-  type TemplateView,
+  type TemplateRecordView,
   type TemplatePin,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
@@ -31,8 +31,11 @@ import { retiredOf } from "../rulesync/rulesync-init-retire.ts";
 import { droppedIn, otherRulesyncBasePaths } from "../rulesync/rulesync-reconcile-sources.ts";
 import type { InitPlan, InitRun } from "./init-types.ts";
 
-/** Builds a synthetic single-template `TemplateView` from an `InstalledTemplate`. */
-export function toTemplateView(installed: InstalledTemplate, records: AllRecords): TemplateView {
+/** Builds a synthetic single-template `TemplateRecordView` from an `InstalledTemplate`. */
+export function toTemplateView(
+  installed: InstalledTemplate,
+  records: AllRecords,
+): TemplateRecordView {
   const sourceRecord = installed.persistence === "gitignored" ? records.local : records.committed;
   return {
     ownctx: sourceRecord?.ownctx ?? pkg.version,

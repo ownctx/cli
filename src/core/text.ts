@@ -5,7 +5,7 @@ import { sep } from "node:path";
 export const lf = (text: string): string => text.replaceAll("\r\n", "\n");
 
 /** A native path `/`-separated, as rulesync and the render name paths; a `\` legal in a POSIX name stays. */
-export const posix = (path: string): string => path.split(sep).join("/");
+export const sepToSlash = (path: string): string => path.split(sep).join("/");
 
 /**
  * A path another tool printed, every `\` turned into `/` on any OS: rulesync 45 joins a skill's paths
@@ -25,3 +25,7 @@ export const listed = (names: readonly string[]): string =>
   names.length < 3
     ? names.join(" and ")
     : `${names.slice(0, -1).join(", ")}, and ${names.at(-1) ?? ""}`;
+
+/** A titled indented section for CLI previews/listings; empty when `lines` is empty. */
+export const formatSection = (title: string, lines: readonly string[]): string[] =>
+  lines.length === 0 ? [] : [`  ${title}`, ...lines.map((line) => `    ${line}`)];

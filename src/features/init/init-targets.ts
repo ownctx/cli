@@ -5,7 +5,7 @@ import { canAsk, CliError, type Output, type WriteFlags } from "../../core/outpu
 import { select } from "../../core/prompts.ts";
 import { findTemplate, readAllRecords } from "../../core/record.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type InstalledTemplate,

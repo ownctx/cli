@@ -1,19 +1,19 @@
-// Unit tests for src/core/tool-homes.ts: `HOME_DIR` precedence, per-variable tilde expansion,
+// Unit tests for src/core/harness-homes.ts: `HOME_DIR` precedence, per-variable tilde expansion,
 // `KIRO_HOME` filtering, `omp` profile/config resolution, global output path resolution, and
 // isolated global environment construction.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, parse, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { isProtectedUserRoot } from "./generated-clean.ts";
+import { isProtectedUserRoot } from "./user-outputs-clean.ts";
 import {
-  configuredToolHomeEntries,
-  configuredToolHomes,
+  configuredHarnessHomeEntries,
+  configuredHarnessHomes,
   homeOf,
-  isolatedGlobalEnv,
-  resolveGlobalOutputPaths,
-  TOOL_HOME_ENV_VARS,
-} from "./tool-homes.ts";
+  isolatedUserScopeEnv,
+  resolveUserOutputPaths,
+  HARNESS_HOME_ENV_VARS,
+} from "./harness-homes.ts";
 
 describe("homeOf", () => {
   it("honors non-empty HOME_DIR before HOME and USERPROFILE", () => {
@@ -28,7 +28,7 @@ describe("homeOf", () => {
   });
 });
 
-describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
+describe("configuredHarnessHomeEntries and resolveUserOutputPaths", () => {
   it("ignores KIMCHI_CODING_AGENT_DIR when it matches KIMCHI_CODING_AGENT_DIR_DERIVED and honors it when distinct", async () => {
     await using dir = await createFixture({});
     const home = join(dir.path, "home");
@@ -43,8 +43,8 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
       KIMCHI_CODING_AGENT_DIR: derivedKimchi,
       KIMCHI_CODING_AGENT_DIR_DERIVED: derivedKimchi,
     };
-    expect(configuredToolHomes(derivedEnv)).toEqual([resolve(dshHome)]);
-    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", derivedEnv)).toEqual([
+    expect(configuredHarnessHomes(derivedEnv)).toEqual([resolve(dshHome)]);
+    expect(resolveUserOutputPaths("skills/s1/SKILL.md", derivedEnv)).toEqual([
       resolve(home, "skills/s1/SKILL.md"),
     ]);
     expect(isProtectedUserRoot(dshHome, derivedEnv)).toBe(true);
@@ -55,8 +55,8 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
       KIMCHI_CODING_AGENT_DIR: derivedKimchi,
       KIMCHI_CODING_AGENT_DIR_DERIVED: join(dir.path, "other-derived"),
     };
-    expect(configuredToolHomes(activeEnv)).toEqual([resolve(derivedKimchi)]);
-    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", activeEnv)).toEqual([
+    expect(configuredHarnessHomes(activeEnv)).toEqual([resolve(derivedKimchi)]);
+    expect(resolveUserOutputPaths("skills/s1/SKILL.md", activeEnv)).toEqual([
       resolve(derivedKimchi, "skills/s1/SKILL.md"),
     ]);
     expect(isProtectedUserRoot(derivedKimchi, activeEnv)).toBe(true);
@@ -64,7 +64,7 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
 
   it("expands tilde relative to homeOf(env) strictly for DEEPAGENTS_HOME, DSH_HOME, and KIMCHI_CODING_AGENT_DIR", () => {
     const home = resolve("/virtual/home-dir");
-    const expanding = configuredToolHomeEntries({
+    const expanding = configuredHarnessHomeEntries({
       HOME_DIR: home,
       DEEPAGENTS_HOME: "~/da",
       DSH_HOME: "~/dsh",
@@ -76,7 +76,7 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
       ["KIMCHI_CODING_AGENT_DIR", resolve(home, "kimchi")],
     ]);
 
-    const nonExpanding = configuredToolHomeEntries({
+    const nonExpanding = configuredHarnessHomeEntries({
       HOME_DIR: home,
       CLAUDE_CONFIG_DIR: "~/claude",
       FREEHAND_HOME: "~/freehand",
@@ -96,18 +96,18 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
   it("ignores relative, root, home, and home-ancestor KIRO_HOME values while accepting valid absolute paths", () => {
     const home = resolve("/virtual/users/alice");
     const root = parse(home).root;
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: "relative/kiro" })).toEqual([]);
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: ` ${join(home, ".kiro")}` })).toEqual(
-      [],
-    );
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: root })).toEqual([]);
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: home })).toEqual([]);
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: resolve("/virtual/users") })).toEqual(
-      [],
-    );
+    expect(configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: "relative/kiro" })).toEqual([]);
+    expect(
+      configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: ` ${join(home, ".kiro")}` }),
+    ).toEqual([]);
+    expect(configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: root })).toEqual([]);
+    expect(configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: home })).toEqual([]);
+    expect(
+      configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: resolve("/virtual/users") }),
+    ).toEqual([]);
 
     const valid = resolve("/virtual/custom-kiro");
-    expect(configuredToolHomeEntries({ HOME: home, KIRO_HOME: valid })).toEqual([
+    expect(configuredHarnessHomeEntries({ HOME: home, KIRO_HOME: valid })).toEqual([
       ["KIRO_HOME", valid],
     ]);
   });
@@ -116,7 +116,7 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
     const home = resolve("/virtual/home");
 
     // OMP_PROFILE wins over PI_PROFILE and PI_CODING_AGENT_DIR, emitting PI_CODING_AGENT_DIR once.
-    const both = configuredToolHomeEntries({
+    const both = configuredHarnessHomeEntries({
       HOME: home,
       OMP_PROFILE: "work",
       PI_PROFILE: "other",
@@ -126,7 +126,7 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
 
     // PI_CONFIG_DIR renames `.omp` under homeOf(env) for both profiles and default agent dir.
     expect(
-      configuredToolHomeEntries({
+      configuredHarnessHomeEntries({
         HOME_DIR: home,
         PI_CONFIG_DIR: ".custom-omp",
       }),
@@ -134,7 +134,7 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
 
     // PI_PROFILE-derived PI_CODING_AGENT_DIR is ignored when OMP_PROFILE resets to default.
     expect(
-      configuredToolHomeEntries({
+      configuredHarnessHomeEntries({
         HOME: home,
         OMP_PROFILE: "default",
         PI_PROFILE: "work",
@@ -144,16 +144,16 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
 
     // Default `<home>/.omp/agent` and invalid profile names yield no override.
     expect(
-      configuredToolHomeEntries({
+      configuredHarnessHomeEntries({
         HOME: home,
         PI_CODING_AGENT_DIR: resolve(home, ".omp/agent"),
       }),
     ).toEqual([]);
-    expect(configuredToolHomeEntries({ HOME: home, OMP_PROFILE: "../escape" })).toEqual([]);
-    expect(configuredToolHomeEntries({ HOME: home, OMP_PROFILE: "CON" })).toEqual([]);
+    expect(configuredHarnessHomeEntries({ HOME: home, OMP_PROFILE: "../escape" })).toEqual([]);
+    expect(configuredHarnessHomeEntries({ HOME: home, OMP_PROFILE: "CON" })).toEqual([]);
   });
 
-  it.each(TOOL_HOME_ENV_VARS)(
+  it.each(HARNESS_HOME_ENV_VARS)(
     "resolves global paths under %s before homedir when the file exists there",
     async (envVar) => {
       await using dir = await createFixture({});
@@ -165,20 +165,20 @@ describe("configuredToolHomeEntries and resolveGlobalOutputPaths", () => {
       writeFileSync(expected, "# Skill\n");
 
       const env: NodeJS.ProcessEnv = { HOME: home, [envVar]: toolHome };
-      expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", env)).toEqual([resolve(expected)]);
-      expect(resolveGlobalOutputPaths(".codex/AGENTS.md", env)).toEqual([
+      expect(resolveUserOutputPaths("skills/s1/SKILL.md", env)).toEqual([resolve(expected)]);
+      expect(resolveUserOutputPaths(".codex/AGENTS.md", env)).toEqual([
         resolve(home, ".codex/AGENTS.md"),
       ]);
     },
   );
 });
 
-describe("isolatedGlobalEnv", () => {
+describe("isolatedUserScopeEnv", () => {
   it("sets fake HOME_DIR/HOME, clears all tool-home and companion vars, and maps active overrides", async () => {
     await using tmp = await createFixture({});
     const realHome = resolve("/virtual/real-home");
     const claudeDir = resolve("/virtual/claude");
-    const iso = isolatedGlobalEnv(tmp.path, {
+    const iso = isolatedUserScopeEnv(tmp.path, {
       HOME_DIR: realHome,
       CLAUDE_CONFIG_DIR: claudeDir,
       OMP_PROFILE: "work",
@@ -203,7 +203,9 @@ describe("isolatedGlobalEnv", () => {
     const fakeOmp = resolve(join(tmp.path, "PI_CODING_AGENT_DIR"));
     expect(iso.env["CLAUDE_CONFIG_DIR"]).toBe(fakeClaude);
     expect(iso.env["PI_CODING_AGENT_DIR"]).toBe(fakeOmp);
-    expect(iso.toolDirMap.get(fakeClaude)).toBe(claudeDir);
-    expect(iso.toolDirMap.get(fakeOmp)).toBe(resolve(realHome, ".custom-omp/profiles/work/agent"));
+    expect(iso.harnessDirMap.get(fakeClaude)).toBe(claudeDir);
+    expect(iso.harnessDirMap.get(fakeOmp)).toBe(
+      resolve(realHome, ".custom-omp/profiles/work/agent"),
+    );
   });
 });

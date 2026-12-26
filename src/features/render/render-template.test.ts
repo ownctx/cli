@@ -6,7 +6,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
 import { templateFixture } from "../../../test/helpers/template.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { mergeShapes, render, renderModuleSetups, renderSetup } from "./render-template.ts";
 

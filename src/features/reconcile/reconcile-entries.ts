@@ -2,7 +2,7 @@
 // native Rulesync shared configs), using other installed templates' bases to protect shared entries
 // from accidental removal when one template drops a module or entry.
 import { mergeEntries, type Shape } from "../../core/entries.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
 import { isRootSource } from "../render/render-entries.ts";

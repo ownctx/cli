@@ -7,7 +7,7 @@ import { ignoresGenerated } from "../../core/schemas/record-schema.ts";
 import { conversionOf } from "../../engines/engines.ts";
 import {
   CONFIG_FILE,
-  LOCAL_CONFIG,
+  LOCAL_CONFIG_FILE,
   readConfig,
   writeConfig,
   writeLocalConfig,
@@ -88,7 +88,7 @@ async function planGitignoredSources(options: {
   const candidatePaths = [
     ...renderedPaths,
     CONFIG_FILE,
-    ...(init.syncLocal === true ? [LOCAL_CONFIG] : []),
+    ...(init.syncLocal === true ? [LOCAL_CONFIG_FILE] : []),
   ];
   const { tracked } = await checkTrackedCollisions({
     root,
@@ -117,7 +117,7 @@ async function syncLocalConfigIfNeeded(init: SourceInit): Promise<void> {
     ignoresGenerated(state.answers) &&
     !ignoresGenerated(answers);
   if (switchedToCommit) {
-    if (tree.read(LOCAL_CONFIG) !== null) tree.delete(LOCAL_CONFIG);
+    if (tree.read(LOCAL_CONFIG_FILE) !== null) tree.delete(LOCAL_CONFIG_FILE);
     return;
   }
   if (init.syncLocal === true) {

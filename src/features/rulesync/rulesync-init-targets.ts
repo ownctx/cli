@@ -5,7 +5,7 @@ import { CliError, type WriteFlags } from "../../core/output.ts";
 import {
   activeTargets,
   type Config,
-  LOCAL_CONFIG,
+  LOCAL_CONFIG_FILE,
   readConfig,
   readLocalConfig,
   storedLocalTargets,
@@ -21,9 +21,9 @@ import { installedToAnswers } from "../../core/record.ts";
 import {
   type AllRecords,
   type Answers,
-  type TemplateView,
+  type TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
-import { checkKnownTools } from "../../engines/rulesync/rulesync-targets.ts";
+import { checkHarnessSyntax } from "../../core/harnesses.ts";
 import type { Tree } from "../../core/tree.ts";
 import { SHORT_TARGETS } from "../init/init-answers.ts";
 import { usesRulesync } from "../../engines/engines.ts";
@@ -45,7 +45,7 @@ export function readProjectConfig(tree: Pick<Tree, "read">): {
     own: targetsOf(existing),
     local,
     localTargets: targetsOf(local),
-    hasLocal: tree.read(LOCAL_CONFIG) !== null,
+    hasLocal: tree.read(LOCAL_CONFIG_FILE) !== null,
   };
 }
 
@@ -82,8 +82,8 @@ export function writeLocalTargets(
 }
 
 /** Refuses a recorded harness whose syntax is not a valid canonical lowercase identifier. */
-export function checkRecordedTools(state: TemplateView): void {
-  checkKnownTools(state);
+export function checkRecordedTools(state: TemplateRecordView): void {
+  checkHarnessSyntax(state);
 }
 
 // A target that writes no file per rule folds every rule into its root file (rulesync's
@@ -137,7 +137,7 @@ export function projectTargets(options: {
 }
 
 export interface SurveyOptions {
-  readonly state?: TemplateView | null | undefined;
+  readonly state?: TemplateRecordView | null | undefined;
   readonly records?: AllRecords | undefined;
 }
 
@@ -160,7 +160,7 @@ export async function survey(
   if (state !== null && state !== undefined) checkRecordedTools(state);
   if (records !== undefined) {
     for (const entry of records.templates) {
-      checkKnownTools({
+      checkHarnessSyntax({
         ownctx: "",
         template: entry.record.template,
         format: entry.record.format,

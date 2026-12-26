@@ -2,7 +2,7 @@
 // Only paths in `base`, `next`, or mode-converted `ours` are touched; shared config files merge
 // entry by entry (`src/core/entries.ts`) while unresolvable text/binary conflicts stage for review.
 import { dirname } from "node:path";
-import type { Staged } from "../../core/conflicts.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
 import { endingsOf, isBinary, mergeFile } from "../../core/merge.ts";
 import { filesUnder } from "../../core/files.ts";
 import { lf } from "../../core/text.ts";
@@ -11,7 +11,7 @@ import { onDisk, type Tree } from "../../core/tree.ts";
 export interface Plan {
   /** Merged in place. */
   readonly merged: string[];
-  readonly conflicts: Staged[];
+  readonly conflicts: StagedConflict[];
   /** Edited by the project and no longer rendered, or kept by the caller: kept. */
   readonly kept: string[];
   /** Deleted by the project: left deleted. */

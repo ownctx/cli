@@ -14,7 +14,7 @@ interface Row {
   readonly shape?: Shape;
 }
 
-// Each root file's shared block and the same block under a tool's key (`claudecode.mcpServers`).
+// Each root file's shared block and the same block under a target's key (`claudecode.mcpServers`).
 const MCP: Shape = {
   mcpServers: { "*": "keyed" },
   "*": { mcpServers: { "*": "keyed" }, "*": "keyed" },

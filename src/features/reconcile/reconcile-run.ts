@@ -3,7 +3,7 @@
 // rulesync finishes on the consistent tree.
 import type { ExternalFileEdit } from "../../core/ignore-block.ts";
 import type { Output, WriteFlags } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers, Persistence } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";

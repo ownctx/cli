@@ -55,7 +55,7 @@ function reportBlocked(
     okDocument(out, {
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       ...(flags.diff === true ? { diffs: [] } : {}),
       report: { from, to: pkg.version, template: target.versions },
     }),

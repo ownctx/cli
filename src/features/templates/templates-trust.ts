@@ -3,7 +3,7 @@
 // official provenance delegates to `src/core/official.ts`.
 import { isDeepStrictEqual } from "node:util";
 import { type Entry, entriesOf, type Shape } from "../../core/entries.ts";
-import { isTable, readJsonc, strings, type Table } from "../../core/jsonc.ts";
+import { isJsonRecord, readJsonc, strings, type JsonRecord } from "../../core/jsonc.ts";
 import { isOfficialPin } from "../../core/official.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { TRUST_KINDS as KINDS, type TrustKind as Kind } from "../../core/trust-kinds.ts";
@@ -32,7 +32,7 @@ export const isOfficial = (pin: TemplatePin): boolean => isOfficialPin(pin);
 
 const isDeny = ({ at, value }: Entry): boolean => at.at(-3) === "permission" && value === "deny";
 
-function commandLines(entry: Table): { readonly line: string; readonly windows: boolean }[] {
+function commandLines(entry: JsonRecord): { readonly line: string; readonly windows: boolean }[] {
   const { command, commandWindows } = entry;
   const main =
     typeof command === "string"
@@ -44,7 +44,7 @@ function commandLines(entry: Table): { readonly line: string; readonly windows: 
 }
 
 const hookLines = (at: string, entry: unknown): Found[] => {
-  const lines = isTable(entry) ? commandLines(entry) : [];
+  const lines = isJsonRecord(entry) ? commandLines(entry) : [];
   const shown = lines.length === 0 ? [{ line: JSON.stringify(entry), windows: false }] : lines;
   return shown.map(({ line, windows }) => {
     const key = `${at}${windows ? " (on Windows)" : ""}: ${line}`;

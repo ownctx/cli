@@ -91,7 +91,7 @@ const BUILD_FOLDER = { type: "folder", default: "out/build", detect: { paths: ["
 
 const Features = v.looseObject({ features: v.array(v.string()) });
 const Preserve = v.looseObject({ preserveUnownedHooks: v.optional(v.boolean()) });
-const Table = v.record(v.string(), v.unknown());
+const JsonRecord = v.record(v.string(), v.unknown());
 const Config = v.object({ features: v.array(v.string()) });
 
 // Published npm packages shared across the npm template upgrade and refusal tests.
@@ -174,7 +174,7 @@ async function olderFilesWithRootFiles(): Promise<Files> {
     json({ permission: { bash: TEMPLATE_RULE } }),
   );
   const baseFiles = await initializedBy(template);
-  const config = v.parse(Table, JSON.parse(String(baseFiles["rulesync.jsonc"])));
+  const config = v.parse(JsonRecord, JSON.parse(String(baseFiles["rulesync.jsonc"])));
   const { features } = v.parse(Config, config);
   return {
     ...baseFiles,
@@ -491,7 +491,7 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     await cli(root, ["install", FIXTURE_TEMPLATE, "--trust", "--yes", "--generated", "commit"]);
     await project.fs.rm(`project/${BASE}`);
     const raw = v.parse(
-      v.looseObject({ templates: v.record(v.string(), Table) }),
+      v.looseObject({ templates: v.record(v.string(), JsonRecord) }),
       JSON.parse(read(root, ".ownctx/record.json")),
     );
     const { base: _hash, ...withoutHash } = raw.templates["fixture"] ?? {};
@@ -571,7 +571,7 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     const config = v.parse(Config, readJsonc(read(root, "rulesync.jsonc"), "rulesync.jsonc"));
     expect(config.features).not.toContain("mcp");
     expect(config.features).toContain("permissions");
-    expect(v.parse(Table, JSON.parse(read(root, ".ownctx/record.json")))).not.toHaveProperty(
+    expect(v.parse(JsonRecord, JSON.parse(read(root, ".ownctx/record.json")))).not.toHaveProperty(
       "features",
     );
 

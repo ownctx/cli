@@ -4,7 +4,7 @@ import { filesUnder, textOf } from "../../core/files.ts";
 import { lf } from "../../core/text.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE, generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
-import { generation } from "../../engines/rulesync/rulesync-native.ts";
+import { runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isRootRule } from "../../engines/rulesync/rulesync-rules.ts";
 import { isShared } from "../../engines/rulesync/rulesync-shared.ts";
@@ -38,7 +38,8 @@ async function toolFiles(
 ): Promise<ReadonlyMap<string, string>> {
   const paths = Object.keys(sources);
   if (paths.length === 0) return new Map();
-  return (await generation({ ...sources }, [tool], rulesync, generationFeatures(paths))).files;
+  return (await runNativeGenerate({ ...sources }, [tool], rulesync, generationFeatures(paths)))
+    .files;
 }
 
 // `files` with its root rule at `path`, next's: the import names the rule it makes from the tool's root

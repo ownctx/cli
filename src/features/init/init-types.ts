@@ -3,13 +3,13 @@
 import type { ExternalFileEdit } from "../../core/ignore-block.ts";
 import type { Mode } from "../../core/modes.ts";
 import type { WriteFlags } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type {
   AllRecords,
   Answers,
   InstalledTemplate,
   Persistence,
-  TemplateView,
+  TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { BatchPlanOptions } from "../plan/plan.ts";
@@ -29,7 +29,7 @@ export interface InitRun {
   /** The installed rulesync; null where none runs (rulesync-init-harness-files.ts `HarnessInit`). */
   readonly rulesync: Rulesync | null;
   /** Synthetic single-template view (null on a first install of this template). */
-  readonly state: TemplateView | null;
+  readonly state: TemplateRecordView | null;
   /** Owning template ID (`manifest.id`). */
   readonly templateId: string;
   /** Target persistence mode (`"committed"` or `"gitignored"`, default `"committed"`). */

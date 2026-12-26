@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { confirm, multiselect, select, text } from "../../core/prompts.ts";
 import { type Manifest, manifestSchema } from "../../core/schemas/manifest-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import type { AnswerContext } from "./init-answers.ts";
 import { askLocalHarnesses, askNativeHarnessChoice } from "./init-prompts.ts";
 import { answersFor, askReconfigure, type InitFlags } from "./init-questions.ts";

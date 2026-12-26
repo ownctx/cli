@@ -7,7 +7,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { gitPrefix } from "../../core/git.ts";
 import type { Output } from "../../core/output.ts";
 import { readAllRecords, readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type Answers,
   GENERATED_FILE,
@@ -17,7 +17,7 @@ import {
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { Conversion } from "../../engines/engines.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { findRulesync, type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, preserveNativeSharedJson } from "../../engines/rulesync/rulesync-shared.ts";
 import { conversionWarnings, rulesyncRuns } from "../../engines/rulesync/rulesync-start.ts";
@@ -27,7 +27,7 @@ import { syncGlobalGenerated } from "./rulesync-reconcile-global.ts";
 
 /** Shared Rulesync config filenames re-exported for features outside the Rulesync engine boundary. */
 export const RULESYNC_CONFIG_FILE = CONFIG_FILE;
-export const RULESYNC_LOCAL_CONFIG = LOCAL_CONFIG;
+export const RULESYNC_LOCAL_CONFIG = LOCAL_CONFIG_FILE;
 
 /**
  * A dropped harness's rulesync targets, and the features the base ships, whose generated outputs
@@ -132,7 +132,7 @@ async function runGitignorePreservingTracked(
 ) {
   if (
     !preserveGitignore &&
-    !existsSync(join(root, LOCAL_CONFIG)) &&
+    !existsSync(join(root, LOCAL_CONFIG_FILE)) &&
     !existsSync(join(root, RECORD_LOCAL_FILE))
   )
     return runRulesync(rulesync, args, { cwd: root });

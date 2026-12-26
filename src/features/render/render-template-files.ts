@@ -8,7 +8,7 @@ import { MANIFEST } from "../../core/schemas/manifest-schema.ts";
 import type { Scope } from "./render-variables.ts";
 import { filesUnder } from "../../core/files.ts";
 import type { FileEntry, Manifest } from "../../core/schemas/manifest-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
 
 // The folder of the files a template renders.

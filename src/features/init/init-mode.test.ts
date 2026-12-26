@@ -8,7 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import { readAllRecords } from "../../core/record.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { switchMode } from "./init-mode.ts";
 import { initProject } from "./init-project.ts";
 
@@ -106,7 +106,7 @@ describe("switchMode (ownctx mode)", () => {
     ).toBe(true);
     expect(readAllRecords(env.project, "0.1.0").committed?.templates["alpha"]?.mode).toBe("native");
     expect(existsSync(join(env.project, CONFIG_FILE))).toBe(true);
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(true);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(true);
     expect(existsSync(join(env.project, ".rulesync/rules/beta.md"))).toBe(true);
 
     // Switching the last rulesync template (`beta`) to native on `--yes` WITHOUT `--prune` keeps `.rulesync/` & configs by default.
@@ -122,7 +122,7 @@ describe("switchMode (ownctx mode)", () => {
     ).toBe(true);
     expect(readAllRecords(env.project, "0.1.0").committed?.templates["beta"]?.mode).toBe("native");
     expect(existsSync(join(env.project, CONFIG_FILE))).toBe(true);
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(true);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(true);
     expect(existsSync(join(env.project, ".rulesync/rules/beta.md"))).toBe(true);
   }, 60_000);
 
@@ -156,7 +156,7 @@ describe("switchMode (ownctx mode)", () => {
     ).toBe(true);
     expect(readAllRecords(env.project, "0.1.0").committed?.templates["solo"]?.mode).toBe("native");
     expect(existsSync(join(env.project, CONFIG_FILE))).toBe(false);
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(false);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(false);
     expect(existsSync(join(env.project, ".rulesync/rules/solo.md"))).toBe(false);
   }, 60_000);
 });

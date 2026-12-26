@@ -106,6 +106,7 @@
     "pathext",
     "pathspec",
     "pathspecs",
+    "persistences",
     "picklist",
     "pids",
     "procps",

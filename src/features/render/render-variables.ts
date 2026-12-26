@@ -7,7 +7,7 @@ import { MANIFEST } from "../../core/schemas/manifest-schema.ts";
 import type { OwnctxValues } from "./render-provided.ts";
 import type { Manifest, Variable } from "../../core/schemas/manifest-schema.ts";
 import { FOLDER, isLiquid, VALUE_FLOOR } from "../../core/schemas/variable-schema.ts";
-import { DataError, parseData } from "../../core/schemas/validate.ts";
+import { DataError, parseData } from "../../core/schemas/schema-validate.ts";
 import { CliError } from "../../core/output.ts";
 
 // What the answers are named in an error: the values the CLI gives the render, and the template's own.

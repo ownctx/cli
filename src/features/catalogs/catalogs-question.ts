@@ -4,11 +4,8 @@
 import { join } from "node:path";
 import type { Output } from "../../core/output.ts";
 import { type Choice, select } from "../../core/prompts.ts";
-import {
-  type Manifest,
-  matchesScope,
-  type TargetScope,
-} from "../../core/schemas/manifest-schema.ts";
+import { type Manifest, matchesScope } from "../../core/schemas/manifest-schema.ts";
+import { type TargetScope } from "../../core/schemas/record-schema.ts";
 import { readManifest } from "../render/render-manifest.ts";
 import type { UserSettings } from "../templates/templates-config.ts";
 import {

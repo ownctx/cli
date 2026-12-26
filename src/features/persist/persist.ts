@@ -15,7 +15,7 @@ import {
 } from "../../core/output.ts";
 import { multiselect } from "../../core/prompts.ts";
 import { buildDirectoryRecord, listInstalled, writeDirectoryRecord } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type InstalledTemplate,

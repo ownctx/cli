@@ -3,7 +3,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { isTable } from "../../core/jsonc.ts";
+import { isJsonRecord } from "../../core/jsonc.ts";
 import type { Config } from "../../engines/rulesync/rulesync-config.ts";
 import { filesUnder, writeFiles } from "../../core/files.ts";
 import { splitFrontMatter, YAML_READ } from "../../core/front-matter.ts";
@@ -32,7 +32,7 @@ export function dataOf(text: string): Config | null {
   try {
     const data: unknown = parseYaml(split.yaml, YAML_READ);
     if (data === null || data === undefined) return {};
-    return isTable(data) ? data : null;
+    return isJsonRecord(data) ? data : null;
   } catch {
     return null;
   }

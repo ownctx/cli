@@ -1,7 +1,7 @@
 // The generated copies of the sources (or dropped local targets) init's re-run drops: rulesync
 // deletes no file it no longer writes, so unmodified copies generated from them are listed for
 // the caller to delete.
-import { ignoresGenerated, type TemplateView } from "../../core/schemas/record-schema.ts";
+import { ignoresGenerated, type TemplateRecordView } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { Config } from "../../engines/rulesync/rulesync-config.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
@@ -18,7 +18,7 @@ export async function droppedCopies(
   root: string,
   planned: Pick<InitPlan, "plan" | "base" | "next">,
   recorded: {
-    readonly state: TemplateView;
+    readonly state: TemplateRecordView;
     readonly existing: Config;
     readonly rulesync: Rulesync;
     /** Where a shared file that differs loses the dropped sources' entries (`copiesOf`). */

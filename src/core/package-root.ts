@@ -1,6 +1,6 @@
-// The package's own folder, which holds `templates/` and `schemas/`: the repository when run
-// from these sources, the installed package once bundled into `dist/`, whose chunks sit at another
-// depth than the sources, so no fixed `../` reaches it from both.
+// The package's own folder, which holds `schemas/`: the repository when run from these sources,
+// or the installed package once bundled into `dist/`, whose chunks sit at another depth than the
+// sources, so no fixed `../` reaches it from both.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 

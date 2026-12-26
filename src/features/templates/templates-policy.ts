@@ -5,7 +5,7 @@ import { isAbsolute, resolve } from "node:path";
 import type { Channel, Generated, Mode } from "../../core/modes.ts";
 import { CliError } from "../../core/output.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type {
   AllRecords,
   DirectoryRecord,

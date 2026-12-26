@@ -146,7 +146,7 @@ describe("the reconcile's merge of an edited file", () => {
         path: "conflicted.md",
         binary: false,
         content: [
-          "<<<<<<< conflicted.md (project)",
+          "<<<<<<< conflicted.md (on disk)",
           "# Team title",
           "=======",
           "# New title",

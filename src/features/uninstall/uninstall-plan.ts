@@ -2,8 +2,8 @@
 // and `$GIT_COMMON_DIR/info/exclude` pruning for personal gitignored templates.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Staged } from "../../core/conflicts.ts";
-import type { StoredGeneratedEntry } from "../../core/generated.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
+import type { StoredUserOutputEntry } from "../../core/user-outputs.ts";
 import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import { CliError, type Output } from "../../core/output.ts";
 import {
@@ -12,7 +12,7 @@ import {
   readVerifiedBase,
   removeTemplateMetadata,
 } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   baseFile,
@@ -42,7 +42,7 @@ import {
 
 export interface BuiltUninstallPlan {
   readonly tree: Tree;
-  readonly staged: readonly Staged[];
+  readonly staged: readonly StagedConflict[];
   readonly modified: readonly TaggedModified[];
   readonly globalPlan: UserGlobalUninstallPlan;
   readonly externalEdits: readonly ExternalFileEdit[];
@@ -55,7 +55,7 @@ const EMPTY_USER_GLOBAL: UserGlobalUninstallPlan = {
   actions: [],
   kept: [],
   warnings: [],
-  nextTracked: new Map<string, StoredGeneratedEntry>(),
+  nextTracked: new Map<string, StoredUserOutputEntry>(),
 };
 
 /** Verifies each selected template's `.ownctx/bases/<id>.json` before any deletion is planned. */

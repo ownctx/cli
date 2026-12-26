@@ -1,12 +1,12 @@
-// User-scope home and Rulesync tool-home environment variable resolution, plus isolated global
-// environment construction for scratch dry-runs and target probes.
+// User-scope home and Rulesync harness-home environment variable resolution, plus isolated
+// user-scope environment construction for scratch dry-runs and target probes.
 import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 import { forwardSlashes } from "./text.ts";
 
-/** Rulesync's documented tool-home environment variables in global scope. */
-export const TOOL_HOME_ENV_VARS = [
+/** Rulesync's documented harness-home environment variables in user scope. */
+export const HARNESS_HOME_ENV_VARS = [
   "CLAUDE_CONFIG_DIR",
   "KIRO_HOME",
   "HERMES_HOME",
@@ -18,9 +18,9 @@ export const TOOL_HOME_ENV_VARS = [
   "KIMCHI_CODING_AGENT_DIR",
 ] as const;
 
-export type ToolHomeEnvVar = (typeof TOOL_HOME_ENV_VARS)[number];
+export type HarnessHomeEnvVar = (typeof HARNESS_HOME_ENV_VARS)[number];
 
-const COMPANION_TOOL_HOME_ENV_VARS = [
+const COMPANION_HARNESS_HOME_ENV_VARS = [
   "KIMCHI_CODING_AGENT_DIR_DERIVED",
   "OMP_PROFILE",
   "PI_PROFILE",
@@ -72,14 +72,14 @@ function resolveKiroHome(raw: string, home: string): string | undefined {
   return candidate;
 }
 
-interface ToolHomeDescriptor {
-  readonly name: Exclude<ToolHomeEnvVar, "PI_CODING_AGENT_DIR">;
+interface HarnessHomeDescriptor {
+  readonly name: Exclude<HarnessHomeEnvVar, "PI_CODING_AGENT_DIR">;
   readonly expandTilde?: boolean;
   readonly derivedEnvVar?: string;
   readonly resolve?: (raw: string, home: string) => string | undefined;
 }
 
-const SINGLE_VAR_TOOL_HOMES: readonly ToolHomeDescriptor[] = [
+const SINGLE_VAR_HARNESS_HOMES: readonly HarnessHomeDescriptor[] = [
   { name: "CLAUDE_CONFIG_DIR" },
   { name: "KIRO_HOME", resolve: resolveKiroHome },
   { name: "HERMES_HOME" },
@@ -157,16 +157,16 @@ function resolveOmpAgentDir(env: NodeJS.ProcessEnv, home: string): string | unde
 }
 
 /**
- * Returns active Rulesync tool-home environment variable entries and their resolved paths, honoring
- * per-variable tilde expansion, `KIRO_HOME` validation, `KIMCHI_CODING_AGENT_DIR_DERIVED`, and
- * `omp` profile/config precedence (emitting `PI_CODING_AGENT_DIR` at most once).
+ * Returns active Rulesync harness-home environment variable entries and their resolved paths,
+ * honoring per-variable tilde expansion, `KIRO_HOME` validation, `KIMCHI_CODING_AGENT_DIR_DERIVED`,
+ * and `omp` profile/config precedence (emitting `PI_CODING_AGENT_DIR` at most once).
  */
-export function configuredToolHomeEntries(
+export function configuredHarnessHomeEntries(
   env: NodeJS.ProcessEnv,
-): readonly (readonly [name: ToolHomeEnvVar, dir: string])[] {
+): readonly (readonly [name: HarnessHomeEnvVar, dir: string])[] {
   const home = homeOf(env);
-  const entries: (readonly [name: ToolHomeEnvVar, dir: string])[] = [];
-  for (const descriptor of SINGLE_VAR_TOOL_HOMES) {
+  const entries: (readonly [name: HarnessHomeEnvVar, dir: string])[] = [];
+  for (const descriptor of SINGLE_VAR_HARNESS_HOMES) {
     const raw = env[descriptor.name];
     if (raw === undefined) continue;
     if (descriptor.resolve !== undefined) {
@@ -185,49 +185,49 @@ export function configuredToolHomeEntries(
   return entries;
 }
 
-/** Returns deduplicated resolved paths for any configured Rulesync tool-home environment variables. */
-export function configuredToolHomes(env: NodeJS.ProcessEnv): string[] {
-  return [...new Set(configuredToolHomeEntries(env).map(([, dir]) => dir))];
+/** Returns deduplicated resolved paths for any configured Rulesync harness-home environment variables. */
+export function configuredHarnessHomes(env: NodeJS.ProcessEnv): string[] {
+  return [...new Set(configuredHarnessHomeEntries(env).map(([, dir]) => dir))];
 }
 
 /**
- * Resolves a path emitted by `rulesync generate --json` (in global scope) to its absolute path(s)
- * on disk, honoring Rulesync's documented tool-home environment variables before `homeOf(env)`.
+ * Resolves a path emitted by `rulesync generate --json` (in user scope) to its absolute path(s)
+ * on disk, honoring Rulesync's documented harness-home environment variables before `homeOf(env)`.
  */
-export function resolveGlobalOutputPaths(
+export function resolveUserOutputPaths(
   planPath: string,
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
   if (isAbsolute(planPath)) return [resolve(planPath)];
   const home = homeOf(env);
-  const toolHomes = configuredToolHomes(env);
+  const harnessHomes = configuredHarnessHomes(env);
   const normalized = forwardSlashes(planPath);
-  const matchedToolHomes = toolHomes
+  const matchedHarnessHomes = harnessHomes
     .map((dir) => resolve(dir, planPath))
     .filter((candidate) => existsSync(candidate));
   const homeCandidate = resolve(home, planPath);
   const isHomeDotDir = normalized.startsWith(".") && normalized.includes("/");
-  if (matchedToolHomes.length > 0) {
-    if (isHomeDotDir && existsSync(homeCandidate) && !matchedToolHomes.includes(homeCandidate))
-      return [...matchedToolHomes, homeCandidate];
-    return matchedToolHomes;
+  if (matchedHarnessHomes.length > 0) {
+    if (isHomeDotDir && existsSync(homeCandidate) && !matchedHarnessHomes.includes(homeCandidate))
+      return [...matchedHarnessHomes, homeCandidate];
+    return matchedHarnessHomes;
   }
   return [homeCandidate];
 }
 
 /**
- * Builds an isolated fake home and tool-home env mapping under `tmp` for global Rulesync dry-runs
- * and probes, clearing `HOME_DIR`, every tool-home variable, and companion profile/derived vars so
- * ambient host state never leaks into child processes.
+ * Builds an isolated fake home and harness-home env mapping under `tmp` for user-scope Rulesync
+ * dry-runs and probes, clearing `HOME_DIR`, every harness-home variable, and companion
+ * profile/derived vars so ambient host state never leaks into child processes.
  */
-export function isolatedGlobalEnv(
+export function isolatedUserScopeEnv(
   tmp: string,
   sourceEnv: NodeJS.ProcessEnv,
 ): {
   readonly fakeHome: string;
   readonly realHome: string;
   readonly env: Record<string, string>;
-  readonly toolDirMap: ReadonlyMap<string, string>;
+  readonly harnessDirMap: ReadonlyMap<string, string>;
 } {
   const fakeHome = resolve(join(tmp, "home"));
   mkdirSync(fakeHome, { recursive: true });
@@ -239,14 +239,14 @@ export function isolatedGlobalEnv(
     XDG_CONFIG_HOME: join(fakeHome, ".config"),
     APPDATA: join(fakeHome, "AppData", "Roaming"),
   };
-  for (const name of TOOL_HOME_ENV_VARS) env[name] = "";
-  for (const name of COMPANION_TOOL_HOME_ENV_VARS) env[name] = "";
-  const toolDirMap = new Map<string, string>();
-  for (const [name, realDir] of configuredToolHomeEntries(sourceEnv)) {
+  for (const name of HARNESS_HOME_ENV_VARS) env[name] = "";
+  for (const name of COMPANION_HARNESS_HOME_ENV_VARS) env[name] = "";
+  const harnessDirMap = new Map<string, string>();
+  for (const [name, realDir] of configuredHarnessHomeEntries(sourceEnv)) {
     const fakeDir = resolve(join(tmp, name));
     mkdirSync(fakeDir, { recursive: true });
     env[name] = fakeDir;
-    toolDirMap.set(fakeDir, realDir);
+    harnessDirMap.set(fakeDir, realDir);
   }
-  return { fakeHome, realHome, env, toolDirMap };
+  return { fakeHome, realHome, env, harnessDirMap };
 }

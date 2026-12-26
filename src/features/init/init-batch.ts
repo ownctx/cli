@@ -247,7 +247,7 @@ export async function installTemplates(
     okDocument(out, {
       applied: acc.anyApplied,
       changes: acc.changes,
-      rulesync: acc.rulesync,
+      postWriteCommands: acc.rulesync,
       ...(flags.diff === true ? { diffs: acc.diffs } : {}),
       ran: acc.ran,
       results: formattedResults,

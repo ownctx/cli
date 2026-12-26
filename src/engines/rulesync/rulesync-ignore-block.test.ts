@@ -12,7 +12,7 @@ import {
   hasBlock,
   isMarker,
   RULESYNC_IGNORE_MARKERS,
-  withoutRulesyncLines,
+  stripRulesyncIgnoreBlocks,
 } from "./rulesync-ignore-block.ts";
 
 describe("rulesync-ignore-block", () => {
@@ -51,7 +51,7 @@ describe("rulesync-ignore-block", () => {
     expect(hasBlock(files[0]?.lines ?? [])).toBe(true);
     expect(blockOf(files[0]?.lines ?? []).size).toBe(1);
 
-    const edits = await withoutRulesyncLines(dir.project, tree, dir.env);
+    const edits = await stripRulesyncIgnoreBlocks(dir.project, tree, dir.env);
     expect(edits.external).toEqual([]);
     expect(edits.texts.get(".gitignore")).toBe("node_modules/\n");
     expect(edits.texts.get(".git/info/exclude")).toBe("# user exclude\n*.bak\n");
@@ -99,7 +99,7 @@ describe("rulesync-ignore-block", () => {
     const inTreeFiles = await blockFiles(worktree, tree, dir.env);
     expect(inTreeFiles.map((file) => file.name)).toEqual([".gitignore"]);
 
-    const edits = await withoutRulesyncLines(worktree, tree, dir.env);
+    const edits = await stripRulesyncIgnoreBlocks(worktree, tree, dir.env);
     expect(edits.texts.get(".gitignore")).toBe("dist/\n");
     expect(edits.external).toHaveLength(1);
     expect(realpathSync(edits.external[0]?.filePath ?? "")).toBe(realpathSync(mainExclude));

@@ -3,9 +3,10 @@
 import type { Shape } from "../../core/entries.ts";
 import { checkPathInside } from "../../core/files.ts";
 import { mergeShape } from "../../core/schemas/file-entry-schema.ts";
-import { MANIFEST, type Manifest, type TargetScope } from "../../core/schemas/manifest-schema.ts";
+import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
+import { type TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { byCodePoint, lf } from "../../core/text.ts";
 import type { Engine, Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";

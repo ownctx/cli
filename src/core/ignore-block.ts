@@ -6,7 +6,7 @@ import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { buildDiffs, type FileDiff } from "./diff.ts";
 import { gitPath } from "./git.ts";
 import type { Env } from "./process.ts";
-import { byCodePoint, lf, posix } from "./text.ts";
+import { byCodePoint, lf, sepToSlash } from "./text.ts";
 
 /** Opening and closing fence lines surrounding a managed ignore block. */
 export interface IgnoreBlockMarkers {
@@ -181,7 +181,7 @@ export async function resolveGitExclude(
   if (filePath === null) return null;
   const rel = relative(resolve(root), filePath);
   const inTree = rel !== "" && !isAbsolute(rel) && !rel.startsWith("..");
-  const treePath = inTree ? posix(rel) : null;
+  const treePath = inTree ? sepToSlash(rel) : null;
   return {
     displayPath: treePath ?? filePath,
     filePath,

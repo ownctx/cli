@@ -7,7 +7,7 @@ import { checkGenerate } from "./rulesync-validate.ts";
 import { type Rulesync, RulesyncError } from "./rulesync-run.ts";
 import { fakeBin } from "../../../test/helpers/bin.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { TESTED_MAJOR } from "../../../test/helpers/project.ts";
 
 // rulesync's exact version in a message, of the tested major.

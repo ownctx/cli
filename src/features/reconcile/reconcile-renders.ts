@@ -5,7 +5,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import type { Shape } from "../../core/entries.ts";
 import type { Output } from "../../core/output.ts";
 import { readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { declaredMergeShapes } from "./reconcile-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";

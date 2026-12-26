@@ -2,7 +2,7 @@
 // are exactly the write operations of rulesync's JSON plan.
 import { describe, expect, it } from "vite-plus/test";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { generatedFrom, generation } from "./rulesync-native.ts";
+import { generateFileMap, runNativeGenerate } from "./rulesync-native.ts";
 
 const rule = (name: string, extra = ""): string =>
   `---\ntargets: ["*"]\ndescription: "${name}"\n${extra}---\n\n# ${name}\n`;
@@ -23,7 +23,7 @@ const byName = (a: string, b: string): number => a.localeCompare(b);
 describe("mode native's files, from rulesync's plan", () => {
   it("are exactly the plan's written paths, with no source or config among them", async () => {
     const rulesync = await repositoryRulesync();
-    const { files, written } = await generation(SOURCES, ["claudecode"], rulesync);
+    const { files, written } = await runNativeGenerate(SOURCES, ["claudecode"], rulesync);
     const planned = [...new Set([...written.values()].flat())].toSorted(byName);
     expect([...files.keys()].toSorted(byName)).toEqual(planned);
     expect(planned).toEqual([
@@ -37,11 +37,11 @@ describe("mode native's files, from rulesync's plan", () => {
   });
 });
 
-describe("generatedFrom, the installed rulesync", () => {
+describe("generateFileMap, the installed rulesync", () => {
   it("generates the files a source tree gives", async () => {
     const rulesync = await repositoryRulesync();
     const skill = "---\nname: demo\ndescription: A demo\ntargets: ['*']\n---\n\n# Demo\n";
-    const files = await generatedFrom(
+    const files = await generateFileMap(
       { ".rulesync/skills/demo/SKILL.md": skill },
       ["claudecode"],
       rulesync,

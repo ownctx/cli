@@ -5,9 +5,9 @@ import { byCodePoint } from "../../core/text.ts";
 import type { Layout } from "../engine.ts";
 import type { Generation } from "./rulesync-native.ts";
 import {
-  DERIVED,
   type ProbeOptions,
   probeTargetPaths,
+  SAMPLE_SUBPROJECT_DIR,
   type TargetPaths,
 } from "./rulesync-paths.ts";
 import type { Rulesync } from "./rulesync-run.ts";
@@ -44,7 +44,7 @@ export function layoutFrom(paths: TargetPaths | null): Layout {
     ...paths.roots,
     ...Object.values(paths.features)
       .flat()
-      .filter((p) => !p.startsWith(DERIVED)),
+      .filter((p) => !p.startsWith(SAMPLE_SUBPROJECT_DIR)),
   ]
     .map((p) => p.split("/")[0] ?? "")
     .filter((segment) => segment !== "");
@@ -78,7 +78,7 @@ export async function hooksFile(
 }
 
 /** The harness's hooks file: the one rulesync's plan wrote for the hooks feature, else `hooksFile`'s. */
-export async function hooksOf(
+export async function resolveHooksFile(
   generated: Pick<Generation, "written">,
   target: string,
   rulesync: Rulesync,

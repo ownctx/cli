@@ -1,7 +1,7 @@
 // A template's `.rulesync/` sources, whatever its format: a rulesync template's render as it is;
 // a template in a harness's own format rendered as that harness's files, then imported by rulesync
 // into sources (rulesync-convert.ts), which take a rulesync template's path from there on.
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";

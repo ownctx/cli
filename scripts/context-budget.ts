@@ -7,7 +7,7 @@ import { join } from "node:path";
 import spawn, { SubprocessError } from "nano-spawn";
 import { parse } from "yaml";
 import { splitFrontMatter, YAML_READ } from "../src/core/front-matter.ts";
-import { lf, posix } from "../src/core/text.ts";
+import { lf, sepToSlash } from "../src/core/text.ts";
 
 const LIMIT = 150;
 const RULES = ".agents/rules";
@@ -53,7 +53,7 @@ try {
     const rulesDir = join(scratch, RULES);
     const alwaysOnRules = readdirSync(rulesDir)
       .filter((file) => file.endsWith(".md"))
-      .map((file) => posix(join(rulesDir, file)))
+      .map((file) => sepToSlash(join(rulesDir, file)))
       .filter((path) => alwaysOn(path));
     const files = [join(scratch, "AGENTS.md"), ...alwaysOnRules];
     const lines = countLines(files);

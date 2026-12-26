@@ -1,12 +1,8 @@
 // In-memory dry-render checks across declared scopes and module combinations for `ownctx validate`,
 // synthesizing sample variable values and detecting runtime output path collisions.
 import * as v from "valibot";
-import {
-  type FileEntry,
-  MANIFEST,
-  type Manifest,
-  type TargetScope,
-} from "../../core/schemas/manifest-schema.ts";
+import { type FileEntry, MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
+import { type TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import type { Engine } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";

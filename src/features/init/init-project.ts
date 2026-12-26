@@ -5,12 +5,12 @@ import { checkNotSplitMode } from "../../core/ignored.ts";
 import { canAsk, type Output } from "../../core/output.ts";
 import { findTemplate, readAllRecords } from "../../core/record.ts";
 import type { ManagedDefaults, ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type {
   AllRecords,
   InstalledTemplate,
   Persistence,
-  TemplateView,
+  TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
 import { checkTemplateScope, effectiveScope } from "../../core/scope.ts";
 import { foldersOf } from "../detect/detect-folders.ts";
@@ -200,7 +200,7 @@ function validateTemplateForRun(options: {
   readonly flags: InitFlags;
   readonly scope: TargetScope;
   readonly installed: InstalledTemplate | null;
-  readonly state: TemplateView | null;
+  readonly state: TemplateRecordView | null;
   readonly template: Chosen;
   readonly change: InitChange | undefined;
   readonly out: Output;

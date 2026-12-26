@@ -180,7 +180,7 @@ describe("rulesyncPostWrite", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: [],
+      postWriteCommands: [],
       warnings: [
         "Warning: rulesync converts this claudecode template into codexcli's own files; a conversion between formats may lose features.\nrulesync import warned: skipped unsupported key",
       ],

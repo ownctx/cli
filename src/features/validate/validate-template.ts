@@ -5,7 +5,7 @@ import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { CliError } from "../../core/output.ts";
 import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
 import { type CheckSeverity, collectTemplateIssues } from "../render/render-check.ts";
 import { CLI_RANGE, readManifest } from "../render/render-manifest.ts";

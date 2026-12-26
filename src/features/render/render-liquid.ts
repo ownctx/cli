@@ -1,7 +1,7 @@
 // LiquidJS wrapper with strict variables/filters and an in-memory `templates` map (MapFS) so
 // nothing reads from disk; rethrows LiquidError as DataError naming the template file.
 import { Liquid, LiquidError, type Template } from "liquidjs";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 
 /** `template` rendered with `scope`; a DataError naming `file` and the line where it fails. */
 export type RenderLiquid = (

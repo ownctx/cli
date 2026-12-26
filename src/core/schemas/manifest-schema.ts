@@ -4,8 +4,8 @@ import { valid, validRange } from "semver";
 import * as v from "valibot";
 import { fileEntry, isInside } from "./file-entry-schema.ts";
 import { formatField } from "./format-schema.ts";
-import { exactVersion, lowerName, variableName } from "./record-schema.ts";
-import type { DeepReadonly } from "./validate.ts";
+import { exactVersion, lowerName, type TargetScope, variableName } from "./record-schema.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 import { variable } from "./variable-schema.ts";
 
 /** The manifest's name in a template's folder. */
@@ -14,10 +14,6 @@ export const MANIFEST = "manifest.json";
 /** The target scopes a template may declare in `manifest.json` and catalog entries. */
 export const TEMPLATE_SCOPES = ["project", "user", "both"] as const;
 export type TemplateScope = (typeof TEMPLATE_SCOPES)[number];
-
-/** The concrete target scopes a render or filter targets. */
-export const TARGET_SCOPES = ["project", "user"] as const;
-export type TargetScope = (typeof TARGET_SCOPES)[number];
 
 /** Whether a template declaring `declared` matches the concrete `target` scope. */
 export const matchesScope = (declared: TemplateScope, target: TargetScope): boolean =>

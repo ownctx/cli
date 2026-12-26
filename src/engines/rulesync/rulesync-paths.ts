@@ -4,18 +4,18 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as v from "valibot";
 import { writeFiles } from "../../core/files.ts";
-import { CONFIG_EXT } from "../../core/generated-clean.ts";
-import { isTable } from "../../core/jsonc.ts";
+import { isolatedUserScopeEnv } from "../../core/harness-homes.ts";
+import { isJsonRecord } from "../../core/jsonc.ts";
 import { withTemp } from "../../core/temp.ts";
 import { forwardSlashes } from "../../core/text.ts";
-import { isolatedGlobalEnv } from "../../core/tool-homes.ts";
+import { CONFIG_EXT } from "../../core/user-outputs-clean.ts";
 import { type Rulesync, RulesyncError, runRulesync } from "./rulesync-run.ts";
 
-// The sample rules: `root` is the root rule, `dir` is scoped to DERIVED, `ts` to a file glob, `plain`
-// has no scope.
+// The sample rules: `root` is the root rule, `dir` is scoped to SAMPLE_SUBPROJECT_DIR, `ts` to a
+// file glob, `plain` has no scope.
 const SAMPLE_RULES = new Set(["root", "dir", "ts", "plain"]);
 // The folder of the sample's directory-glob rule (`pkg/api/**`), where a target nests a root file.
-export const DERIVED = "pkg/api/";
+export const SAMPLE_SUBPROJECT_DIR = "pkg/api/";
 // Every sample file's name: the rules above, and the skill, subagent, command, and workflow of the sample sources.
 export const SAMPLE_NAMES: ReadonlySet<string> = new Set([
   ...SAMPLE_RULES,
@@ -121,9 +121,9 @@ export function planWrites(
   } catch {
     throw new RulesyncError("RULESYNC_FAILED", `${command} printed no JSON`);
   }
-  if (isTable(json) && json["success"] === true && isTable(json["data"])) {
+  if (isJsonRecord(json) && json["success"] === true && isJsonRecord(json["data"])) {
     const plan = json["data"]["plan"];
-    if (!isTable(plan)) {
+    if (!isJsonRecord(plan)) {
       throw new RulesyncError(
         "RULESYNC_FAILED",
         `${command} returned no JSON plan v4 (ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx)`,
@@ -169,13 +169,15 @@ const writtenFeaturesOf = (writes: readonly PlanWrite[]): string[] => [
 ];
 
 /** Each feature's paths, in the plan's order, each once, from `generate --dry-run --json`'s stdout. */
-export const parseDryRun = (stdout: string): FeaturePaths => featurePathsOf(planWrites(stdout));
+export const featurePathsFromPlan = (stdout: string): FeaturePaths =>
+  featurePathsOf(planWrites(stdout));
 
 /**
  * The features a dry run writes something for, in the plan's order, from its stdout: a feature missing
  * here writes nothing for the target in the probed scope.
  */
-export const writtenOf = (stdout: string): string[] => writtenFeaturesOf(planWrites(stdout));
+export const writtenFeaturesFromPlan = (stdout: string): string[] =>
+  writtenFeaturesOf(planWrites(stdout));
 
 export interface TargetPaths {
   /** What the target writes for the sample, by feature. */
@@ -201,10 +203,12 @@ const ruleFile = (path: string): boolean => !named(path) && !isConfig(path);
 // Returns null when rulesync writes nothing (e.g. an unknown target name exits 0 with no writes).
 function pathsOf(features: FeaturePaths, writes: readonly string[]): TargetPaths | null {
   if (Object.values(features).every((paths) => paths.length === 0)) return null;
-  const roots = features.rules.filter((path) => !path.startsWith(DERIVED) && ruleFile(path));
+  const roots = features.rules.filter(
+    (path) => !path.startsWith(SAMPLE_SUBPROJECT_DIR) && ruleFile(path),
+  );
   const nested = features.rules
-    .filter((path) => path.startsWith(DERIVED))
-    .map((path) => path.slice(DERIVED.length))
+    .filter((path) => path.startsWith(SAMPLE_SUBPROJECT_DIR))
+    .map((path) => path.slice(SAMPLE_SUBPROJECT_DIR.length))
     .filter((name) => !name.includes("/") && ruleFile(name));
   return { features, roots, nested, writes };
 }
@@ -245,7 +249,7 @@ export async function probeTargetPaths(
       };
       await writeFile(join(folder, "rulesync.jsonc"), `${JSON.stringify(config)}\n`);
       const probedRulesync = global
-        ? { ...rulesync, env: { ...rulesync.env, ...isolatedGlobalEnv(folder, {}).env } }
+        ? { ...rulesync, env: { ...rulesync.env, ...isolatedUserScopeEnv(folder, {}).env } }
         : rulesync;
       const args = [
         "generate",

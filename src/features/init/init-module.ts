@@ -3,7 +3,7 @@
 // to `runInitProject` targeting that template.
 import { checkNoConflicts } from "../../core/conflicts.ts";
 import { canAsk, CliError, type Output, type WriteFlags } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type InstalledTemplate,

@@ -2,7 +2,7 @@
 // conflicts, and project files `rulesync generate` would overwrite without a `.rulesync/` copy.
 import { join } from "node:path";
 import { CliError } from "../../core/output.ts";
-import { generatedFrom } from "../../engines/rulesync/rulesync-native.ts";
+import { generateFileMap } from "../../engines/rulesync/rulesync-native.ts";
 import { lf } from "../../core/text.ts";
 import type { Tree } from "../../core/tree.ts";
 import { AGAIN, type Collected, type ImportInput } from "./import-collect.ts";
@@ -26,7 +26,7 @@ export async function checkRoundTrip(
   const own =
     others.length === 0
       ? new Map<string, string>()
-      : await generatedFrom(Object.fromEntries(c.files), others, input.rulesync);
+      : await generateFileMap(Object.fromEntries(c.files), others, input.rulesync);
   for (const [path, { text }] of c.rules) {
     const after = back.get(path) ?? own.get(path);
     const lost = after === undefined ? [] : lostKeys(text, after);

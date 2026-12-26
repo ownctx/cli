@@ -1,14 +1,18 @@
-// Mode native generation: renders template sources into a temporary folder using runtime layout
+// Mode native runNativeGenerate: renders template sources into a temporary folder using runtime layout
 // paths (`nativeLayout`) and runs rulesync there so it never rewrites project files directly.
 import { generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
-import { type Generation, generation } from "../../engines/rulesync/rulesync-native.ts";
-import { hooksFile, hooksOf, nativeLayout } from "../../engines/rulesync/rulesync-layout.ts";
+import { type Generation, runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
+import {
+  hooksFile,
+  resolveHooksFile,
+  nativeLayout,
+} from "../../engines/rulesync/rulesync-layout.ts";
 import { probeTargetPaths } from "../../engines/rulesync/rulesync-paths.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { templateSources } from "./rulesync-render-sources.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 
 /**
@@ -68,7 +72,7 @@ export async function harnessGeneration(
   const targets = answers.harnesses;
   const [tool = ""] = targets;
   const paths = rendered.map((file) => file.path);
-  const generated = await generation(sources, targets, rulesync, generationFeatures(paths));
+  const generated = await runNativeGenerate(sources, targets, rulesync, generationFeatures(paths));
   return { ...generated, warnings: await unsupportedWarnings(paths, tool, rulesync) };
 }
 
@@ -100,7 +104,7 @@ export async function generateNativeNext(
   return {
     files: list,
     warnings: generated.warnings,
-    hooks: await hooksOf(generated, target, rulesync),
+    hooks: await resolveHooksFile(generated, target, rulesync),
   };
 }
 

@@ -7,7 +7,8 @@ import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-b
 import type { Output, WriteFlags } from "../../core/output.ts";
 import { otherTemplateBases, writeTemplateBase } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
-import type { Manifest, TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { Manifest } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
@@ -16,7 +17,7 @@ import {
   type InstalledTemplate,
   type Persistence,
   type TemplatePin,
-  type TemplateView,
+  type TemplateRecordView,
   RECORD_LOCAL_FILE,
   templateSetupDir,
 } from "../../core/schemas/record-schema.ts";
@@ -58,7 +59,7 @@ export interface Upgrade {
   readonly tree: Tree;
   readonly plan: Plan;
   /** Synthetic single-template record view for trust and report builders. */
-  readonly state: TemplateView;
+  readonly state: TemplateRecordView;
   /** The template ID being upgraded. */
   readonly templateId: string;
   /** Persistence store (`"committed"` or `"gitignored"`) for this template. */
@@ -186,7 +187,7 @@ async function prepareUpgradeContext(options: PlannedOptions) {
   const { root, installed, records, next, flags, out } = options;
   const rawState = toTemplateView(installed, records);
   // Personal gitignored mode never edits package.json: restrict any new rulesync install to global.
-  const state: TemplateView =
+  const state: TemplateRecordView =
     installed.persistence === "gitignored" && rawState.answers.mode === "rulesync"
       ? { ...rawState, answers: { ...rawState.answers, channel: "global" } }
       : rawState;

@@ -5,7 +5,7 @@ import { filesUnder } from "../../core/files.ts";
 import { CliError, type Output } from "../../core/output.ts";
 import { type Answers, ignoresGenerated, RECORD_FILE } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { hooksLock } from "./rulesync-init-native.ts";
 import { mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
 
@@ -29,7 +29,7 @@ interface CheckNoSourcesOptions {
 export function checkNoSources(options: CheckNoSourcesOptions): void {
   const { root, tree, to, hooks, force, onWarn, hasOtherRulesync } = options;
   if (hasOtherRulesync === true) return;
-  const own = [".rulesync", CONFIG_FILE, LOCAL_CONFIG].filter((path) =>
+  const own = [".rulesync", CONFIG_FILE, LOCAL_CONFIG_FILE].filter((path) =>
     path === ".rulesync" ? filesUnder(root, path).length > 0 : tree.read(path) !== null,
   );
   if (own.length > 0) {

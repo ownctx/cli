@@ -183,7 +183,7 @@ function buildFinish(
         okDocument(out, {
           applied,
           changes,
-          rulesync,
+          postWriteCommands: rulesync,
           ...(diffs === undefined ? {} : { diffs }),
           ran,
           ...(report === undefined ? {} : { report }),

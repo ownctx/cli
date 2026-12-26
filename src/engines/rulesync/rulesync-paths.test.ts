@@ -5,8 +5,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { recordedOutput } from "../../../test/helpers/project.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
 import { namesIn } from "../../../test/helpers/watch.ts";
-import { parseDryRun, probeTargetPaths, writtenOf } from "./rulesync-paths.ts";
-import { generatedFrom } from "./rulesync-native.ts";
+import {
+  featurePathsFromPlan,
+  probeTargetPaths,
+  writtenFeaturesFromPlan,
+} from "./rulesync-paths.ts";
+import { generateFileMap } from "./rulesync-native.ts";
 import { type Rulesync } from "./rulesync-run.ts";
 
 // The recorded document's parts a test rewrites.
@@ -19,7 +23,7 @@ const Doc = v.looseObject({
 
 describe("the dry-run JSON", () => {
   it("reads each feature's paths from a recorded output's plan, in its order", () => {
-    const paths = parseDryRun(recordedOutput("dry-run-claudecode.json"));
+    const paths = featurePathsFromPlan(recordedOutput("dry-run-claudecode.json"));
     expect(paths.rules).toEqual([
       ".claude/rules/dir.md",
       ".claude/rules/plain.md",
@@ -37,8 +41,8 @@ describe("the dry-run JSON", () => {
     const empty = { count: 0, paths: [] };
     const features = Object.fromEntries(Object.keys(recorded.data.features).map((f) => [f, empty]));
     const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, features } });
-    expect(parseDryRun(stdout).skills).toEqual([".claude/skills/sample-skill/SKILL.md"]);
-    expect(writtenOf(stdout)).toEqual([
+    expect(featurePathsFromPlan(stdout).skills).toEqual([".claude/skills/sample-skill/SKILL.md"]);
+    expect(writtenFeaturesFromPlan(stdout)).toEqual([
       "mcp",
       "commands",
       "subagents",
@@ -61,8 +65,8 @@ describe("the dry-run JSON", () => {
         `returned unsupported plan version ${String(version)} \\(ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx\\)`,
         "u",
       );
-      expect(() => parseDryRun(stdout)).toThrow(expected);
-      expect(() => writtenOf(stdout)).toThrow(expected);
+      expect(() => featurePathsFromPlan(stdout)).toThrow(expected);
+      expect(() => writtenFeaturesFromPlan(stdout)).toThrow(expected);
     },
   );
 
@@ -72,22 +76,26 @@ describe("the dry-run JSON", () => {
     const stdout = JSON.stringify({ ...recorded, data: dataWithoutPlan });
     const expected =
       /returned no JSON plan v4 \(ownctx requires Rulesync JSON plan v4; install a compatible rulesync or upgrade ownctx\)/u;
-    expect(() => parseDryRun(stdout)).toThrow(expected);
-    expect(() => writtenOf(stdout)).toThrow(expected);
+    expect(() => featurePathsFromPlan(stdout)).toThrow(expected);
+    expect(() => writtenFeaturesFromPlan(stdout)).toThrow(expected);
   });
 
   it("reports an unexpected shape for malformed operations on plan version 4", () => {
     const recorded = v.parse(Doc, JSON.parse(recordedOutput("dry-run-claudecode.json")));
     const plan = { ...recorded.data.plan, operations: [{ action: "invalid" }] };
     const stdout = JSON.stringify({ ...recorded, data: { ...recorded.data, plan } });
-    expect(() => parseDryRun(stdout)).toThrow(/unexpected shape \(data\.plan\.operations\./u);
-    expect(() => writtenOf(stdout)).toThrow(/unexpected shape \(data\.plan\.operations\./u);
+    expect(() => featurePathsFromPlan(stdout)).toThrow(
+      /unexpected shape \(data\.plan\.operations\./u,
+    );
+    expect(() => writtenFeaturesFromPlan(stdout)).toThrow(
+      /unexpected shape \(data\.plan\.operations\./u,
+    );
   });
 
   // The win32 file is the Linux recording with the skill paths rulesync joins natively on Windows.
   it("names every path with / when rulesync on Windows lists a skill's with \\", () => {
-    expect(parseDryRun(recordedOutput("dry-run-claudecode-win32.json"))).toEqual(
-      parseDryRun(recordedOutput("dry-run-claudecode.json")),
+    expect(featurePathsFromPlan(recordedOutput("dry-run-claudecode-win32.json"))).toEqual(
+      featurePathsFromPlan(recordedOutput("dry-run-claudecode.json")),
     );
   });
 });
@@ -154,7 +162,7 @@ const neverRun: Rulesync = {
   said: "",
 };
 
-describe("generatedFrom", () => {
+describe("generateFileMap", () => {
   it("refuses a path outside .rulesync/ before it creates a temporary folder", async () => {
     await using temporary = await createFixture();
     vi.stubEnv("TMPDIR", temporary.path);
@@ -166,7 +174,7 @@ describe("generatedFrom", () => {
     );
     const created = await namesIn(temporary.path, async () => {
       await expect(
-        generatedFrom({ ...sources, ".rulesync/../escape.md": "x\n" }, ["claudecode"], neverRun),
+        generateFileMap({ ...sources, ".rulesync/../escape.md": "x\n" }, ["claudecode"], neverRun),
       ).rejects.toThrow("not a rulesync source path: .rulesync/../escape.md");
     });
 

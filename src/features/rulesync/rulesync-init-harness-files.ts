@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { CliError, type Output } from "../../core/output.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
-import { hooksOf, nativeLayout } from "../../engines/rulesync/rulesync-layout.ts";
+import { resolveHooksFile, nativeLayout } from "../../engines/rulesync/rulesync-layout.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
 import type { InitFlags } from "../init/init-questions.ts";
@@ -109,6 +109,6 @@ export async function writeHarness(
     },
     tree,
   );
-  const hooks = await hooksOf({ written }, tool, rulesync);
+  const hooks = await resolveHooksFile({ written }, tool, rulesync);
   return { plan, next: generated, hooks };
 }

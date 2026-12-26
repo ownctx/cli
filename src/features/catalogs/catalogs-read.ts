@@ -9,11 +9,11 @@ import {
   type CatalogFile,
   catalogEntrySchema,
   catalogSchema,
-  ENTRIES_FOLDER,
+  CATALOG_ENTRIES_DIR,
 } from "../../core/schemas/catalog-schema.ts";
 import type { TemplateScope } from "../../core/schemas/manifest-schema.ts";
 import { lowerName } from "../../core/schemas/record-schema.ts";
-import { DataError, readJsonData } from "../../core/schemas/validate.ts";
+import { DataError, readJsonData } from "../../core/schemas/schema-validate.ts";
 import { byCodePoint } from "../../core/text.ts";
 import { catalogEntrySource } from "../templates/templates-source.ts";
 
@@ -49,7 +49,7 @@ export interface CatalogRead {
 // an id is the manifest's, a lowercase name.
 const NAME = /^[a-z0-9][a-z0-9-]*$/u;
 const NAME_RULE = "expected lowercase letters, digits, and hyphens";
-const DEPTH = `expected ${ENTRIES_FOLDER}/<namespace>/<format>/<id>.json`;
+const DEPTH = `expected ${CATALOG_ENTRIES_DIR}/<namespace>/<format>/<id>.json`;
 
 // `text` as one bounded line for CLI table output.
 const singleLine = (text: string): string => {
@@ -119,7 +119,7 @@ const skip = (file: string, reason: string): Walked => ({ files: [], skipped: [{
 const entryFiles = (root: string, path: string): Walked =>
   joined(
     children(join(root, path)).map((item) => {
-      const file = `${ENTRIES_FOLDER}/${path}/${item.name}`;
+      const file = `${CATALOG_ENTRIES_DIR}/${path}/${item.name}`;
       return item.isFile() && item.name.endsWith(".json")
         ? { files: [file], skipped: [] }
         : skip(file, "expected a <id>.json entry");
@@ -130,7 +130,7 @@ const entryFiles = (root: string, path: string): Walked =>
 function formatFolders(root: string, namespace: string): Walked {
   return joined(
     children(join(root, namespace)).map((format) => {
-      const file = `${ENTRIES_FOLDER}/${namespace}/${format.name}`;
+      const file = `${CATALOG_ENTRIES_DIR}/${namespace}/${format.name}`;
       if (!format.isDirectory()) return skip(file, DEPTH);
       if (v.safeParse(lowerName, format.name).success)
         return entryFiles(root, `${namespace}/${format.name}`);
@@ -144,11 +144,11 @@ function formatFolders(root: string, namespace: string): Walked {
 
 // The entries folder's files at `<namespace>/<format>/<id>.json`, and each other path with why.
 function walk(dir: string): Walked {
-  const root = join(dir, ENTRIES_FOLDER);
+  const root = join(dir, CATALOG_ENTRIES_DIR);
   if (!existsSync(root)) return { files: [], skipped: [] };
   return joined(
     children(root).map((namespace) => {
-      const file = `${ENTRIES_FOLDER}/${namespace.name}`;
+      const file = `${CATALOG_ENTRIES_DIR}/${namespace.name}`;
       if (!namespace.isDirectory()) return skip(file, DEPTH);
       if (NAME.test(namespace.name)) return formatFolders(root, namespace.name);
       return skip(file, `${namespace.name} is no namespace: ${NAME_RULE}`);

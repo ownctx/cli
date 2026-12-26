@@ -4,11 +4,11 @@ import { CliError, type Output } from "../../core/output.ts";
 import { filesUnder, textOf } from "../../core/files.ts";
 import { lf } from "../../core/text.ts";
 import type { Tree } from "../../core/tree.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { RECORD_FILE } from "../../core/schemas/record-schema.ts";
 import { isRootRule } from "../../engines/rulesync/rulesync-rules.ts";
 import { hooksLock } from "./rulesync-init-native.ts";
-import { withoutRulesyncLines } from "../../engines/rulesync/rulesync-ignore-block.ts";
+import { stripRulesyncIgnoreBlocks } from "../../engines/rulesync/rulesync-ignore-block.ts";
 import type { Renders } from "../reconcile/reconcile-renders.ts";
 import type { InitFlags } from "../init/init-questions.ts";
 import type { InitPlan } from "../init/init-types.ts";
@@ -29,7 +29,7 @@ export interface ToNative {
 
 // A source the switch deletes once the tool's files hold its content.
 const isSource = (path: string): boolean =>
-  path.startsWith(".rulesync/") || path === CONFIG_FILE || path === LOCAL_CONFIG;
+  path.startsWith(".rulesync/") || path === CONFIG_FILE || path === LOCAL_CONFIG_FILE;
 
 const wantsPrune = (flags: InitFlags): boolean => flags.prune === true || flags.force === true;
 
@@ -82,7 +82,7 @@ function checkDelete(c: ToNative, deletes: number, theirs: readonly string[], ou
   }
   if (!wantsPrune(flags) && flags.yes === true) {
     out.say(
-      `Keeping .rulesync/, ${CONFIG_FILE}, and ${LOCAL_CONFIG} by default under --yes (pass --prune to remove retired Rulesync sources).`,
+      `Keeping .rulesync/, ${CONFIG_FILE}, and ${LOCAL_CONFIG_FILE} by default under --yes (pass --prune to remove retired Rulesync sources).`,
     );
     return;
   }
@@ -112,7 +112,7 @@ export const checkToNative =
     checkRootRule(c.root, stored, force, out);
     const all = filesUnder(c.root, ".rulesync").map((rel) => `.rulesync/${rel}`);
     const theirs = all.filter((path) => !stored.has(path));
-    const localCount = textOf(c.root, LOCAL_CONFIG) === null ? 0 : 1;
+    const localCount = textOf(c.root, LOCAL_CONFIG_FILE) === null ? 0 : 1;
     checkDelete(c, all.length + 1 + localCount, theirs, out);
   };
 
@@ -169,7 +169,7 @@ export async function finishToNative(
     .filter((change) => change.kind !== "delete" && !isSource(change.path))
     .map((change) => change.path);
   const paths = [...new Set([...planned.next.keys(), ...written])];
-  const { texts, external, removed } = await withoutRulesyncLines(root, tree);
+  const { texts, external, removed } = await stripRulesyncIgnoreBlocks(root, tree);
   for (const [path, text] of texts) tree.write(path, text);
   if (removed.length > 0) {
     out.say(
@@ -182,12 +182,15 @@ export async function finishToNative(
   const stale = removeStaleHooksLock(tree, hooks, paths);
   checkHookScriptsInSources(tree, hooks, c.flags, out);
   const deletedLocal =
-    tree.read(LOCAL_CONFIG) !== null && !keepSources(c.flags, false)(LOCAL_CONFIG);
-  if (deletedLocal) tree.delete(LOCAL_CONFIG);
+    tree.read(LOCAL_CONFIG_FILE) !== null && !keepSources(c.flags, false)(LOCAL_CONFIG_FILE);
+  if (deletedLocal) tree.delete(LOCAL_CONFIG_FILE);
   const moved: InitPlan = {
     ...planned,
-    pruned: [...planned.pruned, ...stale, ...(deletedLocal ? [LOCAL_CONFIG] : [])],
-    unignored: [...(removed.length === 0 ? [] : paths), ...(deletedLocal ? [LOCAL_CONFIG] : [])],
+    pruned: [...planned.pruned, ...stale, ...(deletedLocal ? [LOCAL_CONFIG_FILE] : [])],
+    unignored: [
+      ...(removed.length === 0 ? [] : paths),
+      ...(deletedLocal ? [LOCAL_CONFIG_FILE] : []),
+    ],
     ...(external.length === 0
       ? {}
       : { externalEdits: [...(planned.externalEdits ?? []), ...external] }),
@@ -198,9 +201,9 @@ export async function finishToNative(
 /** The switch's last line, once written. */
 export function sayNative(tree: Pick<Tree, "read">, out: Output): void {
   const local =
-    tree.read(LOCAL_CONFIG) === null
+    tree.read(LOCAL_CONFIG_FILE) === null
       ? ""
-      : ` ${LOCAL_CONFIG} is personal and stays; move it aside before a switch back to mode rulesync, which refuses it.`;
+      : ` ${LOCAL_CONFIG_FILE} is personal and stays; move it aside before a switch back to mode rulesync, which refuses it.`;
   out.say(
     `Mode native. Commit ${RECORD_FILE}, the harness's files, the ignore files, and any removed .rulesync/ or ${CONFIG_FILE} files.${local}`,
   );

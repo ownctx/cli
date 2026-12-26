@@ -1,7 +1,7 @@
 // Orchestrates importing a project's existing agent files into `.rulesync/` via a temporary
 // copy, validating round-trip fidelity and write conflicts before staging into the Tree.
 import { join } from "node:path";
-import { generatedFrom } from "../../engines/rulesync/rulesync-native.ts";
+import { generateFileMap } from "../../engines/rulesync/rulesync-native.ts";
 import { withTemp } from "../../core/temp.ts";
 import type { Tree } from "../../core/tree.ts";
 import { checkRoundTrip, checkWrites } from "./import-checks.ts";
@@ -76,7 +76,7 @@ export async function planImport(tree: Tree, input: ImportInput): Promise<Import
     const kept = await projectRule(c, input);
     const made =
       c.files.size > 0 && input.tools.length > 0
-        ? await generatedFrom(Object.fromEntries(c.files), input.tools, input.rulesync)
+        ? await generateFileMap(Object.fromEntries(c.files), input.tools, input.rulesync)
         : new Map<string, string>();
     await checkRoundTrip(c, input, made);
     return { roots: kept, back: made };

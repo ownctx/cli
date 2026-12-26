@@ -3,7 +3,7 @@
 // already holds a root rule.
 import { join } from "node:path";
 import {
-  DERIVED,
+  SAMPLE_SUBPROJECT_DIR,
   type Feature,
   SAMPLE_NAMES,
   type TargetPaths,
@@ -16,7 +16,7 @@ import { list, readText } from "../detect/detect-read.ts";
 // A generated path's marker: a root file, a file one folder down (`.github/copilot-instructions.md`), or a
 // folder prefix up to depth 2 (`.claude/skills/`, `.clinerules/`); null for a path derived from a scope.
 function markerOf(path: string): Pick<Marker, "dir" | "path"> | null {
-  if (path.startsWith(DERIVED)) return null;
+  if (path.startsWith(SAMPLE_SUBPROJECT_DIR)) return null;
   const segments = path.split("/");
   const k = segments.findIndex((segment) => SAMPLE_NAMES.has(segment.split(".")[0] ?? ""));
   if (k === 0) return null;

@@ -1,7 +1,7 @@
 // Builds the reserved `ownctx` Liquid context (format, scope, mode, harnesses, modules, and
 // rulesync-only `layout`), plus `projectName` for variable defaults evaluated before answers.
 import { basename } from "node:path";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { type Answers, prefixOf, recordedChannel } from "../../core/schemas/record-schema.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";

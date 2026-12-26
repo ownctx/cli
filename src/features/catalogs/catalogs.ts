@@ -5,10 +5,10 @@ import {
   BUILTIN_CATALOG,
   isOfficialSource,
   OFFICIAL_GH_ORG,
-  OFFICIAL_SCOPE,
+  OFFICIAL_NPM_SCOPE,
 } from "../../core/official.ts";
-import { ENTRIES_FOLDER } from "../../core/schemas/catalog-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { CATALOG_ENTRIES_DIR } from "../../core/schemas/catalog-schema.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import type { UserSettings } from "../templates/templates-config.ts";
 import { isCatalogBlocked, normalizeGitIdentity } from "../templates/templates-policy-source.ts";
 import { parseSource } from "../templates/templates-source.ts";
@@ -100,8 +100,8 @@ function applyRoleFilter(snapshot: Snapshot, plan: CatalogPlan): Catalog {
       if (!plan.includeOfficial) continue;
       if (!isOfficialSource(entry.source)) {
         skipped.push({
-          file: `${ENTRIES_FOLDER}/${entry.namespace}/${entry.format}/${entry.id}.json`,
-          reason: `official namespace entry source "${entry.source}" must originate from gh:${OFFICIAL_GH_ORG}/* or ${OFFICIAL_SCOPE}/*`,
+          file: `${CATALOG_ENTRIES_DIR}/${entry.namespace}/${entry.format}/${entry.id}.json`,
+          reason: `official namespace entry source "${entry.source}" must originate from gh:${OFFICIAL_GH_ORG}/* or ${OFFICIAL_NPM_SCOPE}/*`,
         });
         continue;
       }

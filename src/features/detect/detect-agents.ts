@@ -3,7 +3,7 @@
 import { glob } from "node:fs/promises";
 import { join } from "node:path";
 import { filesUnder } from "../../core/files.ts";
-import { posix } from "../../core/text.ts";
+import { sepToSlash } from "../../core/text.ts";
 import { CI_FOLDERS, SKIPPED_FOLDERS } from "./detect-lists.ts";
 import {
   allMarkers,
@@ -62,7 +62,7 @@ async function nestedAgents(real: string): Promise<string[]> {
     cwd: real,
     exclude: ["**/.*", ...SKIPPED_FOLDERS.map((name) => `**/${name}`)],
   })) {
-    const name = posix(path);
+    const name = sepToSlash(path);
     if (name.includes("/")) found.push(name);
   }
   return found.toSorted();

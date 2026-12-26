@@ -1,7 +1,7 @@
 // The workspaces a project declares: pnpm, npm, Cargo, and uv by their manifests' members, go, nx, and
 // turbo by their file's presence.
 import { join } from "node:path";
-import { isTable, strings } from "../../core/jsonc.ts";
+import { isJsonRecord, strings } from "../../core/jsonc.ts";
 import { have, json, kindOf, readTable, toml, yaml } from "./detect-read.ts";
 
 type WorkspaceKind = "pnpm" | "npm" | "cargo" | "uv" | "go" | "nx" | "turbo";
@@ -26,7 +26,7 @@ async function manifestWorkspaces(root: string): Promise<Workspace[]> {
     found.push({ kind: "pnpm", file: "pnpm-workspace.yaml", members: strings(pnpm?.["packages"]) });
   }
   const npm = pkg?.["workspaces"];
-  if (Array.isArray(npm) || isTable(npm)) {
+  if (Array.isArray(npm) || isJsonRecord(npm)) {
     found.push({
       kind: "npm",
       file: "package.json",
@@ -34,12 +34,12 @@ async function manifestWorkspaces(root: string): Promise<Workspace[]> {
     });
   }
   const crates = cargo?.["workspace"];
-  if (isTable(crates)) {
+  if (isJsonRecord(crates)) {
     found.push({ kind: "cargo", file: "Cargo.toml", members: strings(crates["members"]) });
   }
   const tool = pyproject?.["tool"];
-  const uv = isTable(tool) && isTable(tool["uv"]) ? tool["uv"]["workspace"] : undefined;
-  if (isTable(uv)) {
+  const uv = isJsonRecord(tool) && isJsonRecord(tool["uv"]) ? tool["uv"]["workspace"] : undefined;
+  if (isJsonRecord(uv)) {
     found.push({ kind: "uv", file: "pyproject.toml", members: strings(uv["members"]) });
   }
   return found;

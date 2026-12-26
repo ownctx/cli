@@ -9,7 +9,7 @@ import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import { readJsonc } from "../../core/jsonc.ts";
 import { baseFile, RECORD_FILE } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { configureLocal } from "./init-local.ts";
 import { initProject } from "./init-project.ts";
 
@@ -97,7 +97,9 @@ describe("configureLocal (ownctx local)", () => {
     expect(readFileSync(join(env.project, baseFile("rs-local")), "utf8")).toBe(baseBefore);
     expect(readFileSync(join(env.project, CONFIG_FILE), "utf8")).toBe(configBefore);
     expect(readFileSync(join(env.project, ".gitignore"), "utf8")).toBe(gitignoreBefore);
-    expect(readJsonc(readFileSync(join(env.project, LOCAL_CONFIG), "utf8"), LOCAL_CONFIG)).toEqual({
+    expect(
+      readJsonc(readFileSync(join(env.project, LOCAL_CONFIG_FILE), "utf8"), LOCAL_CONFIG_FILE),
+    ).toEqual({
       targets: ["cursor"],
       gitignoreDestination: "gitexclude",
     });

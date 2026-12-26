@@ -9,7 +9,7 @@ import { stagingDir } from "./conflicts.ts";
 import { filesUnder } from "./files.ts";
 import type { Channel, Generated } from "./modes.ts";
 import { baseHash, baseOf, baseSchema } from "./schemas/base-schema.ts";
-import type { TargetScope } from "./schemas/manifest-schema.ts";
+import type { TargetScope } from "./schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
@@ -27,7 +27,7 @@ import {
   SETUP_DIR,
   templateSetupDir,
 } from "./schemas/record-schema.ts";
-import { DataError, parseData, parseJson } from "./schemas/validate.ts";
+import { DataError, parseData, parseJson } from "./schemas/schema-validate.ts";
 import { byCodePoint } from "./text.ts";
 import type { Tree } from "./tree.ts";
 

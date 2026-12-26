@@ -3,7 +3,7 @@
 // and bare non-interactive single-candidate auto-selection or `MISSING_TEMPLATE` refusal.
 import { CliError, type Output } from "../../core/output.ts";
 import { findTemplate } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { AllRecords, Persistence } from "../../core/schemas/record-schema.ts";
 import {
   askTemplate,

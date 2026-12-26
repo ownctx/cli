@@ -1,4 +1,4 @@
-// Unit tests for src/core/generated.ts and src/core/generated-clean.ts: `.ownctx/generated.json`
+// Unit tests for src/core/generated.ts and src/core/user-outputs-clean.ts: `.ownctx/generated.json`
 // read/write, ownership tracking, fenced block stripping, and strict category precedence during
 // dropped global output cleanup.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -6,26 +6,26 @@ import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  cleanDroppedGlobal,
+  cleanDroppedUserOutputs,
   isProtectedUserRoot,
   isSharedConfig,
   stripRulesyncFence,
-} from "./generated-clean.ts";
+} from "./user-outputs-clean.ts";
 import {
-  droppedGenerated,
+  droppedUserOutputs,
   pathsOwnedOnlyBy,
-  readGenerated,
-  removeGeneratedForTemplate,
+  readUserOutputs,
+  removeUserOutputsForTemplate,
   sha256Of,
-  type StoredGeneratedEntry,
-  updateGeneratedForTemplate,
-  writeGenerated,
-} from "./generated.ts";
+  type StoredUserOutputEntry,
+  updateUserOutputsForTemplate,
+  writeUserOutputs,
+} from "./user-outputs.ts";
 
-describe("readGenerated and writeGenerated", () => {
+describe("readUserOutputs and writeUserOutputs", () => {
   it("round-trips entries sorted by path with normalized templates arrays and is idempotent when unchanged", async () => {
     await using dir = await createFixture({});
-    expect(readGenerated(dir.path).size).toBe(0);
+    expect(readUserOutputs(dir.path).size).toBe(0);
 
     const entries = new Map([
       [
@@ -34,13 +34,13 @@ describe("readGenerated and writeGenerated", () => {
       ],
       ["/a/file.md", { sha256: sha256Of("a"), feature: "skills", templates: ["alpha"] }],
     ]);
-    expect(writeGenerated(dir.path, entries)).toBe(true);
-    expect(writeGenerated(dir.path, entries)).toBe(false);
+    expect(writeUserOutputs(dir.path, entries)).toBe(true);
+    expect(writeUserOutputs(dir.path, entries)).toBe(false);
 
     const raw = readFileSync(join(dir.path, ".ownctx/generated.json"), "utf8");
     expect(JSON.parse(raw)).not.toHaveProperty("version");
     expect(raw.indexOf("/a/file.md")).toBeLessThan(raw.indexOf("/b/file.md"));
-    expect(readGenerated(dir.path)).toEqual(
+    expect(readUserOutputs(dir.path)).toEqual(
       new Map([
         ["/a/file.md", { sha256: sha256Of("a"), feature: "skills", templates: ["alpha"] }],
         ["/b/file.md", { sha256: sha256Of("b"), feature: "rules", templates: ["alpha", "beta"] }],
@@ -54,14 +54,14 @@ describe("readGenerated and writeGenerated", () => {
         files: { "/a/file.md": { sha256: sha256Of("a"), feature: "rules" } },
       }),
     });
-    expect(() => readGenerated(dir.path)).toThrow(/templates/u);
+    expect(() => readUserOutputs(dir.path)).toThrow(/templates/u);
   });
 });
 
 describe("multi-template generated ownership helpers", () => {
   it("tracks shared paths across templates and drops paths only once their last owner leaves", () => {
-    const initial = updateGeneratedForTemplate(
-      new Map<string, StoredGeneratedEntry>(),
+    const initial = updateUserOutputsForTemplate(
+      new Map<string, StoredUserOutputEntry>(),
       "alpha",
       new Map([
         ["/home/CLAUDE.md", { sha256: sha256Of("a"), feature: "rules" }],
@@ -70,7 +70,7 @@ describe("multi-template generated ownership helpers", () => {
     );
     expect(initial.dropped.size).toBe(0);
 
-    const withBeta = updateGeneratedForTemplate(
+    const withBeta = updateUserOutputsForTemplate(
       initial.next,
       "beta",
       new Map([
@@ -83,11 +83,11 @@ describe("multi-template generated ownership helpers", () => {
       "/home/skills/a/SKILL.md",
     ]);
 
-    const afterRemoveAlpha = removeGeneratedForTemplate(withBeta.next, "alpha");
+    const afterRemoveAlpha = removeUserOutputsForTemplate(withBeta.next, "alpha");
     expect([...afterRemoveAlpha.dropped.keys()]).toEqual(["/home/skills/a/SKILL.md"]);
     expect(afterRemoveAlpha.next.get("/home/CLAUDE.md")?.templates).toEqual(["beta"]);
 
-    const afterRemoveBeta = removeGeneratedForTemplate(afterRemoveAlpha.next, "beta");
+    const afterRemoveBeta = removeUserOutputsForTemplate(afterRemoveAlpha.next, "beta");
     expect([...afterRemoveBeta.dropped.keys()].toSorted()).toEqual([
       "/home/CLAUDE.md",
       "/home/skills/b/SKILL.md",
@@ -113,7 +113,7 @@ describe("stripRulesyncFence", () => {
   });
 });
 
-describe("cleanDroppedGlobal category precedence", () => {
+describe("cleanDroppedUserOutputs category precedence", () => {
   it("enforces (a) fenced strip before hash match, (b) shared JSON reverse-merge / non-JSON warning without whole-delete, and (c) hash-matched non-shared delete with protected roots", async () => {
     await using dir = await createFixture({});
     const home = join(dir.path, "home");
@@ -163,8 +163,8 @@ describe("cleanDroppedGlobal category precedence", () => {
       [editedSkill, { sha256: sha256Of("# Original skill\n"), feature: "skills" }],
     ]);
 
-    const dropped = droppedGenerated(previous, new Map());
-    const result = await cleanDroppedGlobal(dropped, {
+    const dropped = droppedUserOutputs(previous, new Map());
+    const result = await cleanDroppedUserOutputs(dropped, {
       env,
       reverseMerge: (absPath, now) => {
         if (absPath === sharedJson) return '{\n  "theme": "dark"\n}\n';
@@ -214,7 +214,7 @@ describe("cleanDroppedGlobal category precedence", () => {
       files.map((file) => [file, { sha256: sha256Of("# generated\n"), feature: "skills" }]),
     );
 
-    await cleanDroppedGlobal(droppedGenerated(previous, new Map()), { env });
+    await cleanDroppedUserOutputs(droppedUserOutputs(previous, new Map()), { env });
 
     for (const file of files) expect(existsSync(file)).toBe(false);
     expect(existsSync(join(home, ".freehand/skills"))).toBe(false);

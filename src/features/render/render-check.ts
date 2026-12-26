@@ -2,7 +2,7 @@
 // `ownctx.layout.*` on native templates), unused variable warnings, and path collisions.
 // Partials/layouts are syntax-checked only because callers pass their arguments at render time.
 import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { isLiquid } from "../../core/schemas/variable-schema.ts";
 import { engineFor } from "../../engines/engines.ts";
 import { detectPathCollisions } from "./render-check-collisions.ts";

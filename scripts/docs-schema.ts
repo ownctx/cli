@@ -2,7 +2,7 @@
 // with the description its schema gives, read from the JSON Schema `toJsonSchema` derives from the
 // valibot schema the CLI validates the file with.
 import type { JsonSchema } from "@valibot/to-json-schema";
-import type { DeepReadonly } from "../src/core/schemas/validate.ts";
+import type { DeepReadonly } from "../src/core/schemas/schema-validate.ts";
 import { table } from "./docs-markdown.ts";
 
 /** One field of a data file, by its path from the file's root. */

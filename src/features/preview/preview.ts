@@ -2,7 +2,7 @@
 // folder using default answers plus CLI overrides, with no rulesync run, record, or base.
 import { resolve } from "node:path";
 import type { Output } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { engineFor } from "../../engines/engines.ts";
 import { initAnswers } from "../init/init-answers.ts";
 import { projectName } from "../render/render-provided.ts";

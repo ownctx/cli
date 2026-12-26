@@ -3,7 +3,7 @@
 // read because they reach a shell; variables are validated against the manifest at render time.
 import * as v from "valibot";
 import { type Channel, CHANNELS, GENERATED, MODES } from "../modes.ts";
-import type { DeepReadonly } from "./validate.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 
 /** ownctx's own folder in a project. */
 export const OWNCTX_DIR = ".ownctx";
@@ -17,7 +17,7 @@ export const BASES_DIR = `${OWNCTX_DIR}/bases`;
 /** The merge base path for template `id`: `.ownctx/bases/<id>.json`. */
 export const baseFile = (id: string): string => `${BASES_DIR}/${id}.json`;
 
-/** Machine-local record of `rulesync --global` generated output paths, hashes, and owning templates (src/core/generated.ts). */
+/** Machine-local record of `rulesync --global` generated output paths, hashes, and owning templates (src/core/user-outputs.ts). */
 export const GENERATED_FILE = `${OWNCTX_DIR}/generated.json`;
 
 /** Folder holding per-template and per-module setup prompts. */
@@ -31,8 +31,12 @@ export const templateModuleSetupFile = (id: string, module: string): string =>
   `${SETUP_DIR}/${id}/${module}.md`;
 
 /** Where an installed template's metadata and rendered files are persisted. */
-export const PERSISTENCE_MODES = ["committed", "gitignored"] as const;
-export type Persistence = (typeof PERSISTENCE_MODES)[number];
+export const PERSISTENCES = ["committed", "gitignored"] as const;
+export type Persistence = (typeof PERSISTENCES)[number];
+
+/** The concrete target scopes a render or filter targets. */
+export const TARGET_SCOPES = ["project", "user"] as const;
+export type TargetScope = (typeof TARGET_SCOPES)[number];
 
 /** The record file corresponding to `persistence` (`.ownctx/record.json` or `.ownctx/record.local.json`). */
 export const recordFileFor = (persistence: Persistence): string =>
@@ -72,7 +76,7 @@ const sharedAnswers = {
 };
 
 const MODE =
-  "What the project keeps: rulesync, the rulesync sources it generates its harness files from; native, one harness's own files.";
+  "What this directory keeps: rulesync, the rulesync sources it generates its harness files from; native, one harness's own files.";
 
 const HARNESSES =
   "The harnesses the context is generated for, by canonical lowercase id; mode native takes one, and project rulesync with generated: ignore omits it (per-developer in rulesync.local.jsonc).";
@@ -88,7 +92,7 @@ export const answersSchema = v.pipe(
       channel: v.pipe(
         v.picklist(CHANNELS),
         v.description(
-          "Where the project installs rulesync: repo (its devDependency) or global; mode rulesync only.",
+          "Where this directory installs rulesync: repo (its devDependency) or global; mode rulesync only.",
         ),
       ),
       generated: v.pipe(
@@ -131,7 +135,7 @@ export const answersSchema = v.pipe(
 // a commit; or a local folder at its git tree hash.
 const GIT_HASH = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/u;
 const gitHash = v.pipe(v.string(), v.regex(GIT_HASH, "expected a full git object hash"));
-const pin = {
+const pinIdentity = {
   id: v.pipe(lowerName, v.description("The template's id, from its manifest.")),
   version: v.pipe(
     exactVersion,
@@ -140,9 +144,9 @@ const pin = {
 };
 const SOURCE_DESCRIPTION =
   "Where the template came from: npm, a package at the template's version; git, a repository at a commit; local, a folder at its git tree hash.";
-const templateSchema = v.variant("source", [
+const templatePinSchema = v.variant("source", [
   v.strictObject({
-    ...pin,
+    ...pinIdentity,
     source: v.pipe(v.literal("npm"), v.description(SOURCE_DESCRIPTION)),
     package: v.pipe(
       v.string(),
@@ -154,7 +158,7 @@ const templateSchema = v.variant("source", [
     ),
   }),
   v.strictObject({
-    ...pin,
+    ...pinIdentity,
     source: v.pipe(v.literal("git"), v.description(SOURCE_DESCRIPTION)),
     location: v.pipe(
       v.string(),
@@ -174,14 +178,12 @@ const templateSchema = v.variant("source", [
     commit: v.pipe(gitHash, v.description("The commit the ref named at the render.")),
   }),
   v.strictObject({
-    ...pin,
+    ...pinIdentity,
     source: v.pipe(v.literal("local"), v.description(SOURCE_DESCRIPTION)),
     path: v.pipe(
       v.string(),
       v.regex(/^[^\\]+$/u, "expected the folder's path in forward slashes"),
-      v.description(
-        "The template folder's path, relative to the project root, in forward slashes.",
-      ),
+      v.description("The template folder's path, relative to the target root, in forward slashes."),
     ),
     tree: v.pipe(gitHash, v.description("The folder's git tree hash at the render.")),
   }),
@@ -189,14 +191,14 @@ const templateSchema = v.variant("source", [
 
 export type Answers = DeepReadonly<v.InferOutput<typeof answersSchema>>;
 /** A template's pinned source record (`npm`, `git`, or `local`). */
-export type TemplatePin = DeepReadonly<v.InferOutput<typeof templateSchema>>;
+export type TemplatePin = DeepReadonly<v.InferOutput<typeof templatePinSchema>>;
 
 /** Internal single-template view assembled from an `InstalledTemplate` + directory settings. */
-export interface TemplateView {
+export interface TemplateRecordView {
   readonly ownctx: string;
   readonly template: TemplatePin;
   readonly format: string;
-  readonly scope?: "project" | "user" | undefined;
+  readonly scope?: TargetScope | undefined;
   readonly importTarget?: string | undefined;
   readonly rulesync?: string | undefined;
   readonly answers: Answers;
@@ -215,7 +217,7 @@ const at = (input: Readonly<Record<string, unknown>>, key: string): v.ObjectPath
 export const installedTemplateRecordSchema = v.pipe(
   v.strictObject({
     template: v.pipe(
-      templateSchema,
+      templatePinSchema,
       v.description(
         "The template the context was rendered from, and where it came from with the pin that fetches the same content again.",
       ),
@@ -266,7 +268,7 @@ export const directoryRecordSchema = v.pipe(
     ),
     scope: v.optional(
       v.pipe(
-        v.picklist(["project", "user"] as const),
+        v.picklist(TARGET_SCOPES),
         v.description(
           'The scope this context targets: "user" in user scope; omitted (defaulting to "project") in project scope.',
         ),
@@ -364,7 +366,7 @@ export interface AllRecords {
   readonly committed: DirectoryRecord | null;
   readonly local: DirectoryRecord | null;
   /** Effective scope across both records (`"user"` when either records `"user"`, else `"project"`). */
-  readonly scope: "project" | "user";
+  readonly scope: TargetScope;
   /** Effective directory-level Rulesync channel (committed `record.json` takes precedence). */
   readonly channel: Channel | undefined;
   /** Effective directory-level generated mode (committed `record.json` takes precedence). */
