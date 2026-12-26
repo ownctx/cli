@@ -442,10 +442,10 @@ exit 2 otherwise.
 ## The `.ownctx/record.json` and `.ownctx/record.local.json` records
 
 `.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside
-`$GIT_COMMON_DIR/info/exclude`) use format version 3 to record installed templates, their pinned sources,
-answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist,
-committed `.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync`
-settings. ownctx checks each field as it reads the file.
+`$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256
+hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed
+`.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync` settings. ownctx
+checks each field as it reads the file.
 
 | Field | Type | Required | Only when | Description |
 | --- | --- | --- | --- | --- |
@@ -495,11 +495,10 @@ one template deletes only outputs no remaining template owns.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `version` | `1` | yes | Format version of `.ownctx/generated.json` (`1`). |
-| `files` | object | yes | Generated global output files keyed by resolved output path. |
-| `files.<path>.sha256` | string | yes | Lowercase hexadecimal SHA-256 hash of the generated file. |
-| `files.<path>.feature` | string | yes | Rulesync feature name that generated the file. |
-| `files.<path>.templates` | list of strings | yes | Sorted template IDs that currently own this output path. |
+| `files` | object | yes | Each tracked global output file by its absolute path on disk: its post-generate SHA-256, Rulesync feature, and owning template IDs. |
+| `files.<name>.sha256` | string matching `^[0-9a-f]{64}$` | yes | Lowercase hexadecimal SHA-256 digest of the generated file after the last write. |
+| `files.<name>.feature` | string of at least 1 character | yes | Rulesync feature name that produced this global output file. |
+| `files.<name>.templates` | list, each a string matching `^[a-z][a-z0-9-]*$` | yes | Sorted template IDs that currently own this global output file. |
 
 ## The catalog files
 

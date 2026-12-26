@@ -2,8 +2,9 @@
 // `.ownctx/bases/<id>.json`, and `.ownctx/generated.json`, derived from their core schemas.
 import { toJsonSchema } from "@valibot/to-json-schema";
 import { baseSchema } from "../src/core/schemas/base-schema.ts";
+import { generatedSchema } from "../src/core/schemas/generated-schema.ts";
 import { directoryRecordSchema } from "../src/core/schemas/record-schema.ts";
-import { table, wrap } from "./docs-markdown.ts";
+import { wrap } from "./docs-markdown.ts";
 import { describedFields, fieldTable } from "./docs-schema.ts";
 
 export function recordDoc(): string[] {
@@ -15,7 +16,7 @@ export function recordDoc(): string[] {
     "## The `.ownctx/record.json` and `.ownctx/record.local.json` records",
     "",
     ...wrap(
-      "`.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside `$GIT_COMMON_DIR/info/exclude`) use format version 3 to record installed templates, their pinned sources, answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed `.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync` settings. ownctx checks each field as it reads the file.",
+      "`.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside `$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed `.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync` settings. ownctx checks each field as it reads the file.",
     ),
     "",
     ...fieldTable(fields),
@@ -43,6 +44,10 @@ function baseDoc(): string[] {
 }
 
 function generatedDoc(): string[] {
+  const fields = describedFields(
+    toJsonSchema(generatedSchema, { errorMode: "ignore" }),
+    "src/core/schemas/generated-schema.ts",
+  );
   return [
     "## The `.ownctx/generated.json` user-scope tracker",
     "",
@@ -50,36 +55,7 @@ function generatedDoc(): string[] {
       "`.ownctx/generated.json` stores machine-local paths, SHA-256 hashes, Rulesync feature names, and owning template IDs (`templates[]`) for `rulesync --global` outputs in `--scope user` scope so upgrading or removing one template deletes only outputs no remaining template owns.",
     ),
     "",
-    ...table(
-      ["Field", "Type", "Required", "Description"],
-      [
-        ["`version`", "`1`", "yes", "Format version of `.ownctx/generated.json` (`1`)."],
-        [
-          "`files`",
-          "object",
-          "yes",
-          "Generated global output files keyed by resolved output path.",
-        ],
-        [
-          "`files.<path>.sha256`",
-          "string",
-          "yes",
-          "Lowercase hexadecimal SHA-256 hash of the generated file.",
-        ],
-        [
-          "`files.<path>.feature`",
-          "string",
-          "yes",
-          "Rulesync feature name that generated the file.",
-        ],
-        [
-          "`files.<path>.templates`",
-          "list of strings",
-          "yes",
-          "Sorted template IDs that currently own this output path.",
-        ],
-      ],
-    ),
+    ...fieldTable(fields),
     "",
   ];
 }
