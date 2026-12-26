@@ -1,10 +1,11 @@
 // Writes mode-rulesync sources, `rulesync.jsonc`, and directory record into the Tree, reconciling
 // beside imported files and collecting generated copies of dropped sources for cleanup.
 import { CliError, type Output } from "../../core/output.ts";
+import { otherTemplateBases } from "../../core/record.ts";
 import { ignoresGenerated, type TemplatePin } from "../../core/schemas/record-schema.ts";
 import { type Config, writeConfig } from "../../engines/rulesync/rulesync-config.ts";
 import type { InitFlags } from "../init/init-questions.ts";
-import { otherTemplateBases, planInit, upsertDirectoryRecord } from "../init/init-reconcile.ts";
+import { planInit, upsertDirectoryRecord } from "../init/init-reconcile.ts";
 import type { InitPlan, InitRun } from "../init/init-types.ts";
 import { entryMergeOf } from "../reconcile/reconcile-entries.ts";
 import { templateManifest } from "../render/render-template.ts";

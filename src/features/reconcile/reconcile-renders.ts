@@ -4,12 +4,12 @@
 import pkg from "../../../package.json" with { type: "json" };
 import type { Shape } from "../../core/entries.ts";
 import type { Output } from "../../core/output.ts";
+import { readVerifiedBase } from "../../core/record.ts";
 import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { declaredMergeShapes } from "./reconcile-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { harnessHooks, sayKinds } from "../rulesync/rulesync-init-native.ts";
-import { readTemplateBase } from "./reconcile-base.ts";
 import { type Converted, convertedSides } from "../rulesync/rulesync-reconcile-convert.ts";
 import { generated } from "./reconcile-next.ts";
 
@@ -110,7 +110,13 @@ export async function rendersOf(
   const { answers, recorded } = sides;
   const { out, templateDir, importTarget, scope, otherBases } = context;
   const stored =
-    recorded === null ? EMPTY : readTemplateBase(root, recorded.id, recorded.base, out);
+    recorded === null
+      ? EMPTY
+      : readVerifiedBase(root, recorded.id, recorded.base, {
+          onWarn: (message) => {
+            out.warn([message]);
+          },
+        }).files;
   // A conversion into rulesync sources runs rulesync in mode rulesync too.
   const next = await generated(answers, resolved, { templateDir, importTarget, scope });
   const shapes = declaredMergeShapes({ answers, templateDir, scope });

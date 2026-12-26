@@ -20,6 +20,15 @@ export const OWNCTX_IGNORE_MARKERS: IgnoreBlockMarkers = {
   footer: "# End of ownctx",
 };
 
+/**
+ * Formats a repo-relative path for `$GIT_COMMON_DIR/info/exclude`, anchoring root-level
+ * single-segment files with a leading `/` so nested files of the same basename are not matched.
+ */
+export const toExcludePattern = (path: string): string => (path.includes("/") ? path : `/${path}`);
+
+/** Strips an optional leading `/` from an exclude pattern for path comparison. */
+export const normalizeExcludePattern = (pattern: string): string => pattern.replace(/^\//u, "");
+
 /** A planned edit to a file outside `Tree` (such as `$GIT_COMMON_DIR/info/exclude` in a worktree). */
 export interface ExternalFileEdit {
   /** Path shown in previews, diffs, and `written` lists. */
@@ -246,6 +255,98 @@ export async function planGitExcludeStrip(
     },
     removed: stripped.removed,
   };
+}
+
+/** Options for `planGitExcludeUpdate`. */
+export interface PlanGitExcludeUpdateOptions {
+  /** Normalized paths to remove from the fenced block (unless also in `keep`). */
+  readonly remove?: ReadonlySet<string> | undefined;
+  /** Normalized paths protected from `remove`. */
+  readonly keep?: ReadonlySet<string> | undefined;
+  /** Repo-relative paths to format with `toExcludePattern` and add to the fenced block. */
+  readonly add?: Iterable<string> | undefined;
+  /** Existing planned external edits to compose with when one already targets `info/exclude`. */
+  readonly existingEdits?: readonly ExternalFileEdit[] | undefined;
+  readonly markers?: IgnoreBlockMarkers | undefined;
+  readonly env?: Env | undefined;
+}
+
+function computeNextExcludeText(
+  baseText: string | null,
+  options: {
+    readonly remove: ReadonlySet<string> | undefined;
+    readonly keep: ReadonlySet<string> | undefined;
+    readonly add: Iterable<string> | undefined;
+    readonly markers: IgnoreBlockMarkers;
+  },
+): string | null {
+  const { remove, keep, add, markers } = options;
+  const existingEntries = baseText === null ? [] : readIgnoreBlockEntries(baseText, markers);
+  const keptEntries =
+    remove === undefined
+      ? existingEntries
+      : existingEntries.filter((pattern) => {
+          const normalized = normalizeExcludePattern(pattern);
+          return !remove.has(normalized) || keep?.has(normalized) === true;
+        });
+  const additions = add === undefined ? [] : [...add].map((path) => toExcludePattern(path));
+  const nextEntries = [...keptEntries, ...additions];
+  if (existingEntries.length === 0 && nextEntries.length === 0) return null;
+  if (nextEntries.length > 0) return upsertIgnoreBlock(baseText, nextEntries, markers);
+  return baseText === null ? "" : stripIgnoreBlock(baseText, markers).text;
+}
+
+function composeExcludeEdit(
+  current: {
+    readonly displayPath: string;
+    readonly filePath: string;
+    readonly text: string | null;
+  },
+  existingEdits: readonly ExternalFileEdit[],
+  existingIndex: number,
+  after: string,
+): readonly ExternalFileEdit[] {
+  const existingEdit = existingIndex >= 0 ? existingEdits[existingIndex] : undefined;
+  if (existingEdit !== undefined) {
+    const merged = [...existingEdits];
+    if (after === existingEdit.before) merged.splice(existingIndex, 1);
+    else merged[existingIndex] = { ...existingEdit, after };
+    return merged;
+  }
+  if (current.text === null && after === "") return existingEdits;
+  if (current.text !== null && after === current.text) return existingEdits;
+  return [
+    ...existingEdits,
+    {
+      displayPath: current.displayPath,
+      filePath: current.filePath,
+      kind: current.text === null ? "create" : "update",
+      before: current.text ?? "",
+      after,
+    },
+  ];
+}
+
+/**
+ * Plans an external-to-`Tree` update of a fenced block in `$GIT_COMMON_DIR/info/exclude`:
+ * removes entries in `remove` (except those in `keep`), adds formatted `add` paths, strips the
+ * block when empty, and composes cleanly with any existing external edit targeting the same file.
+ */
+export async function planGitExcludeUpdate(
+  root: string,
+  options: PlanGitExcludeUpdateOptions = {},
+): Promise<readonly ExternalFileEdit[]> {
+  const { remove, keep, add, existingEdits = [], markers = OWNCTX_IGNORE_MARKERS, env } = options;
+  const current = await readGitExclude(root, env);
+  if (current === null) return existingEdits;
+
+  const existingIndex = existingEdits.findIndex((edit) => edit.filePath === current.filePath);
+  const baseText =
+    existingIndex >= 0 ? (existingEdits[existingIndex]?.after ?? current.text) : current.text;
+  const after = computeNextExcludeText(baseText, { remove, keep, add, markers });
+  if (after === null) return existingEdits;
+
+  return composeExcludeEdit(current, existingEdits, existingIndex, after);
 }
 
 /** Applies planned external-to-`Tree` file edits via `node:fs` and returns their display paths. */

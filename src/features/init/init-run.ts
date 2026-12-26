@@ -3,6 +3,7 @@
 import pkg from "../../../package.json" with { type: "json" };
 import { isRulesyncTarget } from "../../core/harnesses.ts";
 import type { Output } from "../../core/output.ts";
+import { otherTemplateBases } from "../../core/record.ts";
 import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import {
   type AllRecords,
@@ -26,7 +27,6 @@ import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import type { Chosen, InstallTemplateChoice } from "../templates/templates-choice.ts";
 import { initHarness } from "./init-harness.ts";
 import { answersFor, type InitFlags } from "./init-questions.ts";
-import { otherTemplateBases } from "./init-reconcile.ts";
 import {
   planSetupFiles,
   type PreparedRunState,

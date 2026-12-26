@@ -8,21 +8,14 @@ import {
   removeGeneratedForTemplate,
   serializeGenerated,
 } from "../../core/generated.ts";
-import {
-  type ExternalFileEdit,
-  OWNCTX_IGNORE_MARKERS,
-  planGitExcludeStrip,
-  planGitExcludeUpsert,
-  readGitExclude,
-  readIgnoreBlockEntries,
-} from "../../core/ignore-block.ts";
+import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import { okDocument, type Output, previewOnly, type WriteFlags } from "../../core/output.ts";
 import { cleanupEmptyOwnctx, readAllRecords, removeTemplateMetadata } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
 import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import { GENERATED_FILE, type InstalledTemplate } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { collectExcludeRemovalSets, normalizeExcludePattern } from "../init/init-gitignored.ts";
+import { collectExcludeRemovalSets } from "../init/init-gitignored.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { selectInstalledTemplates } from "../reconcile/reconcile-select.ts";
 
@@ -89,23 +82,7 @@ async function planGitignoredDetachExclude(options: {
     tree,
   });
 
-  const currentExclude = await readGitExclude(root);
-  const excludeText = currentExclude?.text ?? null;
-  if (excludeText === null) return [];
-  const existingEntries = readIgnoreBlockEntries(excludeText, OWNCTX_IGNORE_MARKERS);
-  if (existingEntries.length === 0) return [];
-
-  const keptEntries = existingEntries.filter((pattern) => {
-    const normalized = normalizeExcludePattern(pattern);
-    return !removedPaths.has(normalized) || remainingPaths.has(normalized);
-  });
-
-  if (keptEntries.length === 0) {
-    const stripped = await planGitExcludeStrip(root);
-    return stripped.edit === null ? [] : [stripped.edit];
-  }
-  const edit = await planGitExcludeUpsert(root, keptEntries);
-  return edit === null ? [] : [edit];
+  return planGitExcludeUpdate(root, { remove: removedPaths, keep: remainingPaths });
 }
 
 function reportNothingToDetach(

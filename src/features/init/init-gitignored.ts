@@ -6,13 +6,7 @@ import { join } from "node:path";
 import { filesUnder } from "../../core/files.ts";
 import { gitPrefix, gitTrackedFiles } from "../../core/git.ts";
 import { RULESYNC_FORMAT } from "../../core/harnesses.ts";
-import {
-  type ExternalFileEdit,
-  OWNCTX_IGNORE_MARKERS,
-  planGitExcludeUpsert,
-  readGitExclude,
-  readIgnoreBlockEntries,
-} from "../../core/ignore-block.ts";
+import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import type { Channel, Generated, Mode } from "../../core/modes.ts";
 import { canAsk, CliError, type Output, type WriteFlags } from "../../core/output.ts";
 import { readVerifiedBase } from "../../core/record.ts";
@@ -49,15 +43,6 @@ export const GITIGNORED_WARNINGS: readonly string[] = [
 export const NO_METADATA_WARNINGS: readonly string[] = [
   "Warning: --no-metadata writes template files without .ownctx/ metadata — upgrade, uninstall, module, mode, reconfigure, and status tracking are unavailable.",
 ];
-
-/**
- * Formats a repo-relative path for `$GIT_COMMON_DIR/info/exclude`, anchoring root-level single-segment
- * files with a leading `/` so nested files of the same basename are not matched unintentionally.
- */
-export const toExcludePattern = (path: string): string => (path.includes("/") ? path : `/${path}`);
-
-/** Strips an optional leading `/` from an exclude pattern for path comparison. */
-export const normalizeExcludePattern = (pattern: string): string => pattern.replace(/^\//u, "");
 
 /** Minimal flag shape checked by `checkGitignoredFlags`. */
 export interface GitignoredFlagSubset {
@@ -274,31 +259,25 @@ export async function planGitignoredExcludeForInstall(options: {
     tracked,
     noMetadata = false,
   } = options;
-  const current = await readGitExclude(root);
-  const existing =
-    current?.text === null || current === null
-      ? []
-      : readIgnoreBlockEntries(current.text, OWNCTX_IGNORE_MARKERS);
 
   const additions = new Set<string>();
   if (!noMetadata) {
-    additions.add(toExcludePattern(RECORD_LOCAL_FILE));
-    additions.add(toExcludePattern(baseFile(templateId)));
+    additions.add(RECORD_LOCAL_FILE);
+    additions.add(baseFile(templateId));
     const setupDir = templateSetupDir(templateId);
     if (setupFiles.length > 0 || filesUnder(root, setupDir).length > 0) {
       additions.add(`${setupDir}/`);
     }
   }
   for (const path of renderedPaths) {
-    if (!tracked.has(path)) additions.add(toExcludePattern(path));
+    if (!tracked.has(path)) additions.add(path);
   }
   if (mode === "rulesync") {
-    if (!tracked.has(RULESYNC_CONFIG_FILE)) additions.add(toExcludePattern(RULESYNC_CONFIG_FILE));
-    if (!tracked.has(RULESYNC_LOCAL_CONFIG)) additions.add(toExcludePattern(RULESYNC_LOCAL_CONFIG));
+    if (!tracked.has(RULESYNC_CONFIG_FILE)) additions.add(RULESYNC_CONFIG_FILE);
+    if (!tracked.has(RULESYNC_LOCAL_CONFIG)) additions.add(RULESYNC_LOCAL_CONFIG);
   }
 
-  const edit = await planGitExcludeUpsert(root, [...existing, ...additions]);
-  return edit === null ? [] : [edit];
+  return planGitExcludeUpdate(root, { add: additions });
 }
 
 /** Workspace paths owned by an installed template for exclude-block and persistence updates. */
@@ -327,7 +306,7 @@ function resolveOwnedTargets(
  * rendered files, and runtime `rulesync generate` outputs when applicable and rulesync is
  * installed). Pass a pre-verified `base` to avoid re-reading `.ownctx/bases/<id>.json`.
  */
-export async function templateOwnedPaths(
+async function templateOwnedPaths(
   root: string,
   entry: InstalledTemplate,
   tree: Pick<Tree, "read">,
@@ -350,7 +329,8 @@ export async function templateOwnedPaths(
 
 /**
  * Collects the normalized workspace paths owned by removed vs remaining gitignored templates so
- * `detach` and `uninstall` can prune `$GIT_COMMON_DIR/info/exclude` without dropping shared paths.
+ * `detach`, `persist`, and `uninstall` can prune `$GIT_COMMON_DIR/info/exclude` without dropping
+ * shared paths.
  */
 export async function collectExcludeRemovalSets(options: {
   readonly root: string;
@@ -360,33 +340,44 @@ export async function collectExcludeRemovalSets(options: {
   }[];
   readonly remaining: readonly InstalledTemplate[];
   readonly tree: Pick<Tree, "read">;
-}): Promise<{ readonly removedPaths: Set<string>; readonly remainingPaths: Set<string> }> {
+}): Promise<{
+  readonly removedOwned: ReadonlyMap<string, TemplateOwnedPaths>;
+  readonly removedPaths: Set<string>;
+  readonly remainingPaths: Set<string>;
+}> {
   const { root, removed, remaining, tree } = options;
-  const [removedOwned, remainingOwned] = await Promise.all([
+  const [removedOwnedList, remainingOwnedList] = await Promise.all([
     Promise.all(removed.map((item) => templateOwnedPaths(root, item.entry, tree, item.base))),
     Promise.all(remaining.map((entry) => templateOwnedPaths(root, entry, tree))),
   ]);
 
+  const removedOwned = new Map<string, TemplateOwnedPaths>();
   const removedPaths = new Set<string>();
-  for (const owned of removedOwned) {
+  for (const [index, item] of removed.entries()) {
+    const owned = removedOwnedList[index];
+    if (owned === undefined) continue;
+    removedOwned.set(item.entry.id, owned);
     for (const path of owned.all) removedPaths.add(path);
   }
 
+  const remainingHasRulesync = remaining.some((entry) => entry.record.mode === "rulesync");
   const remainingPaths = new Set<string>();
   if (remaining.length > 0) {
     remainingPaths.add(RECORD_LOCAL_FILE);
-    for (const owned of remainingOwned) {
+    for (const owned of remainingOwnedList) {
       for (const path of owned.all) remainingPaths.add(path);
     }
-    if (remaining.some((entry) => entry.record.mode === "rulesync")) {
+    if (remainingHasRulesync) {
       remainingPaths.add(RULESYNC_CONFIG_FILE);
       remainingPaths.add(RULESYNC_LOCAL_CONFIG);
     }
   } else {
     removedPaths.add(RECORD_LOCAL_FILE);
+  }
+  if (!remainingHasRulesync) {
     removedPaths.add(RULESYNC_CONFIG_FILE);
     removedPaths.add(RULESYNC_LOCAL_CONFIG);
   }
 
-  return { removedPaths, remainingPaths };
+  return { removedOwned, removedPaths, remainingPaths };
 }

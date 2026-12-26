@@ -3,15 +3,9 @@
 // updated record/base/local config files, and `$GIT_COMMON_DIR/info/exclude` updates.
 import pkg from "../../../package.json" with { type: "json" };
 import { filesUnder } from "../../core/files.ts";
-import {
-  type ExternalFileEdit,
-  OWNCTX_IGNORE_MARKERS,
-  planGitExcludeUpsert,
-  readGitExclude,
-  readIgnoreBlockEntries,
-} from "../../core/ignore-block.ts";
+import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import type { Output, WriteFlags } from "../../core/output.ts";
-import { readVerifiedBase, writeTemplateBase } from "../../core/record.ts";
+import { otherTemplateBases, writeTemplateBase } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
 import type { Manifest, TargetScope } from "../../core/schemas/manifest-schema.ts";
 import {
@@ -26,16 +20,8 @@ import {
   templateSetupDir,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import {
-  checkTrackedCollisions,
-  normalizeExcludePattern,
-  toExcludePattern,
-} from "../init/init-gitignored.ts";
-import {
-  otherTemplateBases,
-  toProjectRecordView,
-  upsertDirectoryRecord,
-} from "../init/init-reconcile.ts";
+import { checkTrackedCollisions } from "../init/init-gitignored.ts";
+import { toProjectRecordView, upsertDirectoryRecord } from "../init/init-reconcile.ts";
 import { isRootSource } from "../render/render-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import {
@@ -136,12 +122,12 @@ function droppedCopies(options: {
 }
 
 function collectOtherLocalPaths(root: string, records: AllRecords, excludeId: string): Set<string> {
-  const paths = new Set<string>();
-  for (const entry of records.templates) {
-    if (entry.id === excludeId || entry.persistence !== "gitignored") continue;
-    paths.add(baseFile(entry.id));
-    const otherBase = readVerifiedBase(root, entry.id, entry.record.base).files;
-    for (const path of otherBase.keys()) paths.add(path);
+  const otherLocal = records.templates.filter(
+    (entry) => entry.id !== excludeId && entry.persistence === "gitignored",
+  );
+  const paths = new Set<string>(otherLocal.map((entry) => baseFile(entry.id)));
+  for (const base of otherTemplateBases(root, { templates: otherLocal })) {
+    for (const path of base.keys()) paths.add(path);
   }
   return paths;
 }
@@ -172,29 +158,18 @@ async function planGitignoredUpgradeExclude(options: {
     if (!next.has(path) && !otherLocalPaths.has(path)) droppedPaths.add(path);
   }
 
-  const current = await readGitExclude(root);
-  const existing =
-    current?.text === null || current === null
-      ? []
-      : readIgnoreBlockEntries(current.text, OWNCTX_IGNORE_MARKERS);
-  const kept = existing.filter((pattern) => !droppedPaths.has(normalizeExcludePattern(pattern)));
-
-  const additions = new Set<string>([
-    toExcludePattern(RECORD_LOCAL_FILE),
-    toExcludePattern(baseFile(installed.id)),
-  ]);
+  const additions = new Set<string>([RECORD_LOCAL_FILE, baseFile(installed.id)]);
   const setupDir = templateSetupDir(installed.id);
   if (filesUnder(root, setupDir).length > 0) additions.add(`${setupDir}/`);
   for (const path of nextOwned) {
-    if (!tracked.has(path)) additions.add(toExcludePattern(path));
+    if (!tracked.has(path)) additions.add(path);
   }
   if (answers.mode === "rulesync") {
-    if (!tracked.has(RULESYNC_CONFIG_FILE)) additions.add(toExcludePattern(RULESYNC_CONFIG_FILE));
-    if (!tracked.has(RULESYNC_LOCAL_CONFIG)) additions.add(toExcludePattern(RULESYNC_LOCAL_CONFIG));
+    if (!tracked.has(RULESYNC_CONFIG_FILE)) additions.add(RULESYNC_CONFIG_FILE);
+    if (!tracked.has(RULESYNC_LOCAL_CONFIG)) additions.add(RULESYNC_LOCAL_CONFIG);
   }
 
-  const edit = await planGitExcludeUpsert(root, [...kept, ...additions]);
-  return edit === null ? [] : [edit];
+  return planGitExcludeUpdate(root, { remove: droppedPaths, add: additions });
 }
 
 interface PlannedOptions {

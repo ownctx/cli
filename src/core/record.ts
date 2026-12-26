@@ -7,7 +7,9 @@ import { isDeepStrictEqual } from "node:util";
 import { gt, valid } from "semver";
 import { stagingDir } from "./conflicts.ts";
 import { filesUnder } from "./files.ts";
+import type { Channel, Generated } from "./modes.ts";
 import { baseHash, baseOf, baseSchema } from "./schemas/base-schema.ts";
+import type { TargetScope } from "./schemas/manifest-schema.ts";
 import {
   type AllRecords,
   type Answers,
@@ -15,7 +17,6 @@ import {
   BASES_DIR,
   type DirectoryRecord,
   directoryRecordSchema,
-  GENERATED_FILE,
   type InstalledTemplate,
   type InstalledTemplateRecord,
   OWNCTX_DIR,
@@ -299,6 +300,51 @@ export function readVerifiedBase(
   return { status: "ok", files: new Map(Object.entries(parsed.files)) };
 }
 
+/** Options for constructing a normalized `DirectoryRecord`. */
+export interface BuildDirectoryRecordOptions {
+  readonly ownctx: string;
+  readonly templates: Readonly<Record<string, InstalledTemplateRecord>>;
+  readonly scope?: TargetScope | undefined;
+  readonly rulesync?: string | undefined;
+  readonly channel?: Channel | undefined;
+  readonly generated?: Generated | undefined;
+}
+
+/**
+ * Constructs a normalized `DirectoryRecord`, omitting directory-level `channel` and `generated`
+ * whenever no template in `templates` uses `mode: "rulesync"`, and omitting `"project"` scope.
+ */
+export function buildDirectoryRecord(options: BuildDirectoryRecordOptions): DirectoryRecord {
+  const { ownctx, templates, scope, rulesync, channel, generated } = options;
+  const hasRulesync = Object.values(templates).some((entry) => entry.mode === "rulesync");
+  return {
+    ownctx,
+    ...(scope === "user" ? { scope: "user" as const } : {}),
+    ...(rulesync === undefined ? {} : { rulesync }),
+    ...(hasRulesync && channel !== undefined ? { channel } : {}),
+    ...(hasRulesync && generated !== undefined ? { generated } : {}),
+    templates: { ...templates },
+  };
+}
+
+/** Reads verified non-empty bases for installed templates other than `exclude`. */
+export function otherTemplateBases(
+  root: string,
+  records: Pick<AllRecords, "templates"> | undefined,
+  exclude?: string | ReadonlySet<string>,
+): readonly ReadonlyMap<string, string>[] {
+  if (records === undefined) return [];
+  const bases: ReadonlyMap<string, string>[] = [];
+  for (const entry of records.templates) {
+    const skipped =
+      typeof exclude === "string" ? entry.id === exclude : exclude?.has(entry.id) === true;
+    if (skipped) continue;
+    const verified = readVerifiedBase(root, entry.id, entry.record.base);
+    if (verified.files.size > 0) bases.push(verified.files);
+  }
+  return bases;
+}
+
 /**
  * Removes `templateId`'s metadata from `tree`: deletes its entry from `recordFileFor(persistence)`
  * (removing the file if no templates remain, or stripping directory-level `channel`/`generated` if
@@ -324,16 +370,11 @@ export function removeTemplateMetadata(
         tree.delete(recFile);
         deleted.push(recFile);
       } else {
-        const hasRulesync = Object.values(remaining).some((entry) => entry.mode === "rulesync");
-        const next: DirectoryRecord = {
-          ownctx: record.ownctx,
-          ...(record.scope === undefined ? {} : { scope: record.scope }),
-          ...(record.rulesync === undefined ? {} : { rulesync: record.rulesync }),
-          ...(hasRulesync && record.channel !== undefined ? { channel: record.channel } : {}),
-          ...(hasRulesync && record.generated !== undefined ? { generated: record.generated } : {}),
-          templates: remaining,
-        };
-        writeDirectoryRecord(tree, next, persistence);
+        writeDirectoryRecord(
+          tree,
+          buildDirectoryRecord({ ...record, templates: remaining }),
+          persistence,
+        );
       }
     }
   }
@@ -351,32 +392,6 @@ export function removeTemplateMetadata(
   return deleted;
 }
 
-/**
- * Removes all `.ownctx/` tracking metadata from `tree` (records, bases, setup prompts, and
- * `generated.json`), preserving `.ownctx/templates/` and `.ownctx/conflicts/`. Returns the deleted
- * relative paths.
- */
-export function removeOwnctxTraces(
-  tree: Readonly<Pick<Tree, "read" | "delete">>,
-  root: string,
-): string[] {
-  const candidates = new Set<string>([
-    RECORD_FILE,
-    RECORD_LOCAL_FILE,
-    GENERATED_FILE,
-    ...filesUnder(root, BASES_DIR).map((rel) => `${BASES_DIR}/${rel}`),
-    ...filesUnder(root, SETUP_DIR).map((rel) => `${SETUP_DIR}/${rel}`),
-  ]);
-  const deleted: string[] = [];
-  for (const file of [...candidates].toSorted(byCodePoint)) {
-    if (tree.read(file) !== null) {
-      tree.delete(file);
-      deleted.push(file);
-    }
-  }
-  return deleted;
-}
-
 function removeEmptySubdir(dir: string): void {
   if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
 }
@@ -390,14 +405,11 @@ export function cleanupEmptyOwnctx(
   removedIds: readonly string[],
   options: { readonly removeConflicts?: boolean | undefined } = {},
 ): void {
-  for (const id of removedIds) {
-    removeEmptySubdir(join(root, ...templateSetupDir(id).split("/")));
-  }
+  for (const id of removedIds) removeEmptySubdir(join(root, ...templateSetupDir(id).split("/")));
   removeEmptySubdir(join(root, ...SETUP_DIR.split("/")));
   removeEmptySubdir(join(root, ...BASES_DIR.split("/")));
-  if (options.removeConflicts === true) {
-    const stage = stagingDir(root);
-    if (existsSync(stage)) rmSync(stage, { recursive: true, force: true });
+  if (options.removeConflicts === true && existsSync(stagingDir(root))) {
+    rmSync(stagingDir(root), { recursive: true, force: true });
   }
   removeEmptySubdir(join(root, OWNCTX_DIR));
 }

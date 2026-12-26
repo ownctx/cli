@@ -2,11 +2,11 @@
 // stored base on re-runs, updates directory records and template bases, and applies the plan.
 import pkg from "../../../package.json" with { type: "json" };
 import { stagingDir } from "../../core/conflicts.ts";
-import type { Channel, Generated } from "../../core/modes.ts";
 import type { Output } from "../../core/output.ts";
 import {
+  buildDirectoryRecord,
   installedToAnswers,
-  readVerifiedBase,
+  otherTemplateBases,
   writeDirectoryRecord,
   writeTemplateBase,
 } from "../../core/record.ts";
@@ -51,39 +51,6 @@ export function toProjectRecordView(
   };
 }
 
-/** Reads verified bases for every installed template other than `excludeId`. */
-export function otherTemplateBases(
-  root: string,
-  records: AllRecords | undefined,
-  excludeId: string | undefined,
-): readonly ReadonlyMap<string, string>[] {
-  if (records === undefined) return [];
-  const bases: ReadonlyMap<string, string>[] = [];
-  for (const entry of records.templates) {
-    if (entry.id === excludeId) continue;
-    const verified = readVerifiedBase(root, entry.id, entry.record.base);
-    if (verified.files.size > 0) bases.push(verified.files);
-  }
-  return bases;
-}
-
-function resolveDirectorySettings(
-  answers: Answers,
-  templates: Readonly<Record<string, InstalledTemplateRecord>>,
-  existingRecord: DirectoryRecord | null,
-  records: AllRecords | undefined,
-): { readonly channel: Channel | undefined; readonly generated: Generated | undefined } {
-  if (answers.mode === "rulesync") {
-    return { channel: answers.channel, generated: answers.generated };
-  }
-  const hasRulesync = Object.values(templates).some((t) => t.mode === "rulesync");
-  if (!hasRulesync) return { channel: undefined, generated: undefined };
-  return {
-    channel: existingRecord?.channel ?? records?.channel,
-    generated: existingRecord?.generated ?? records?.generated,
-  };
-}
-
 function buildInstalledEntry(options: {
   readonly scope: TargetScope;
   readonly pin: TemplatePin;
@@ -104,6 +71,20 @@ function buildInstalledEntry(options: {
     modules: answers.modules,
     variables: answers.variables,
     ...(existingBase === undefined ? {} : { base: existingBase }),
+  };
+}
+
+function directoryModeSettings(
+  answers: Answers,
+  existingRecord: DirectoryRecord | null,
+  records: AllRecords | undefined,
+) {
+  if (answers.mode === "rulesync") {
+    return { channel: answers.channel, generated: answers.generated };
+  }
+  return {
+    channel: existingRecord?.channel ?? records?.channel,
+    generated: existingRecord?.generated ?? records?.generated,
   };
 }
 
@@ -135,21 +116,15 @@ export function upsertDirectoryRecord(
     ...existingRecord?.templates,
     [templateId]: buildInstalledEntry(options),
   };
-  const { channel, generated } = resolveDirectorySettings(
-    answers,
-    templates,
-    existingRecord,
-    records,
-  );
-  const rulesync = rulesyncVersion ?? existingRecord?.rulesync;
-  const nextRecord: DirectoryRecord = {
+  const { channel, generated } = directoryModeSettings(answers, existingRecord, records);
+  const nextRecord = buildDirectoryRecord({
     ownctx: version,
-    ...(scope === "user" || existingRecord?.scope === "user" ? { scope: "user" as const } : {}),
-    ...(rulesync === undefined ? {} : { rulesync }),
-    ...(channel === undefined ? {} : { channel }),
-    ...(generated === undefined ? {} : { generated }),
+    scope: scope === "user" || existingRecord?.scope === "user" ? "user" : undefined,
+    rulesync: rulesyncVersion ?? existingRecord?.rulesync,
+    channel,
+    generated,
     templates,
-  };
+  });
   writeDirectoryRecord(tree, nextRecord, persistence);
 }
 

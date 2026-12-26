@@ -4,7 +4,6 @@
 import pkg from "../../../package.json" with { type: "json" };
 import { checkNoConflicts } from "../../core/conflicts.ts";
 import { checkNotSplitMode } from "../../core/ignored.ts";
-import type { Channel, Generated } from "../../core/modes.ts";
 import {
   canAsk,
   checkCanConfirm,
@@ -15,12 +14,10 @@ import {
   type WriteFlags,
 } from "../../core/output.ts";
 import { multiselect } from "../../core/prompts.ts";
-import { listInstalled, readAllRecords, writeDirectoryRecord } from "../../core/record.ts";
-import { effectiveScope } from "../../core/scope.ts";
+import { buildDirectoryRecord, listInstalled, writeDirectoryRecord } from "../../core/record.ts";
 import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import {
   type AllRecords,
-  type DirectoryRecord,
   type InstalledTemplate,
   type InstalledTemplateRecord,
   type Persistence,
@@ -29,13 +26,13 @@ import {
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import { requireGitRepoRoot } from "../init/init-gitignored.ts";
+import { loadInstalledRecords } from "../init/init-targets.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { resolveExplicitTemplates } from "../reconcile/reconcile-select.ts";
 import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
 import { type UserSettings, userSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyPersistence,
-  checkPolicyScope,
   checkSourceAllowed,
   pinToSource,
 } from "../templates/templates-policy.ts";
@@ -120,41 +117,6 @@ async function resolvePersistTargets(
   );
 }
 
-function resolveDirectoryModeSettings(
-  baseRecord: DirectoryRecord | null,
-  fallbackRecord: DirectoryRecord | null,
-  persistence: Persistence,
-): { readonly channel?: Channel | undefined; readonly generated?: Generated | undefined } {
-  if (persistence === "gitignored") return { channel: "global", generated: "ignore" };
-  return {
-    channel: baseRecord?.channel ?? fallbackRecord?.channel,
-    generated: baseRecord?.generated ?? fallbackRecord?.generated,
-  };
-}
-
-function buildDirectoryRecord(options: {
-  readonly baseRecord: DirectoryRecord | null;
-  readonly fallbackRecord: DirectoryRecord | null;
-  readonly templates: Record<string, InstalledTemplateRecord>;
-  readonly persistence: Persistence;
-}): DirectoryRecord {
-  const { baseRecord, fallbackRecord, templates, persistence } = options;
-  const hasRulesync = Object.values(templates).some((entry) => entry.mode === "rulesync");
-  const { channel, generated } = hasRulesync
-    ? resolveDirectoryModeSettings(baseRecord, fallbackRecord, persistence)
-    : {};
-  const rulesync = baseRecord?.rulesync ?? fallbackRecord?.rulesync;
-  const isUser = baseRecord?.scope === "user" || fallbackRecord?.scope === "user";
-  return {
-    ownctx: pkg.version,
-    ...(isUser ? { scope: "user" as const } : {}),
-    ...(rulesync === undefined ? {} : { rulesync }),
-    ...(channel === undefined ? {} : { channel }),
-    ...(generated === undefined ? {} : { generated }),
-    templates,
-  };
-}
-
 function validateDemoteRulesync(records: AllRecords, selected: readonly InstalledTemplate[]): void {
   const demotingRulesync = selected.filter((entry) => entry.record.mode === "rulesync");
   if (demotingRulesync.length === 0) return;
@@ -234,28 +196,24 @@ async function validatePersistContext(options: {
   readonly policy: NonNullable<UserSettings["policy"]>;
 }> {
   const { root, target, flags, out, settings } = options;
-  const records = readAllRecords(root, pkg.version, {
-    onWarn: (message) => {
-      out.warn([message]);
-    },
-  });
   const policy = (settings ?? userSettings()).policy ?? {};
-  const scope = effectiveScope({ scope: flags.scope, user: flags.user }, records);
-  if (flags.scope === "user" || flags.user === true || scope === "user") {
-    throw new CliError(
-      "USER_SCOPE_PERSIST",
-      "ownctx persist applies only to project-scope repositories (user-scope templates have no Git persistence mode); nothing was written",
-      "usage",
-    );
-  }
-  checkPolicyScope(scope, policy);
-  checkPolicyPersistence(target, policy);
-  if (records.templates.length === 0) {
-    throw new CliError(
-      "NO_RECORD",
-      `no ${RECORD_FILE} or ${RECORD_LOCAL_FILE} here: run ownctx install first; nothing was written`,
-    );
-  }
+  const { records } = loadInstalledRecords({
+    root,
+    out,
+    scopeFlags: { scope: flags.scope, user: flags.user },
+    policy,
+    beforeCheck: (scope) => {
+      if (flags.scope === "user" || flags.user === true || scope === "user") {
+        throw new CliError(
+          "USER_SCOPE_PERSIST",
+          "ownctx persist applies only to project-scope repositories (user-scope templates have no Git persistence mode); nothing was written",
+          "usage",
+        );
+      }
+      checkPolicyPersistence(target, policy);
+    },
+    emptyMessage: `no ${RECORD_FILE} or ${RECORD_LOCAL_FILE} here: run ownctx install first; nothing was written`,
+  });
   checkNoConflicts(root, {
     force: flags.force === true,
     onWarn: (message) => {
@@ -287,6 +245,38 @@ function reportNothingToPersist(
     }),
   );
   return { target, applied: false, moved: [], skipped, nextSteps: [] };
+}
+
+function writePersistedRecords(
+  tree: Pick<Tree, "read" | "write" | "delete">,
+  records: AllRecords,
+  committedTemplates: Readonly<Record<string, InstalledTemplateRecord>>,
+  localTemplates: Readonly<Record<string, InstalledTemplateRecord>>,
+): void {
+  writeDirectoryRecord(
+    tree,
+    buildDirectoryRecord({
+      ownctx: pkg.version,
+      scope: records.scope,
+      rulesync: records.rulesync,
+      channel: records.channel,
+      generated: records.generated,
+      templates: committedTemplates,
+    }),
+    "committed",
+  );
+  writeDirectoryRecord(
+    tree,
+    buildDirectoryRecord({
+      ownctx: pkg.version,
+      scope: records.scope,
+      rulesync: records.local?.rulesync ?? records.committed?.rulesync,
+      channel: "global",
+      generated: "ignore",
+      templates: localTemplates,
+    }),
+    "gitignored",
+  );
 }
 
 /**
@@ -321,16 +311,7 @@ export async function persistTemplates(options: {
     target,
     tree,
   });
-  for (const [persistence, templatesMap, baseRecord, fallbackRecord] of [
-    ["committed", committedTemplates, records.committed, records.local],
-    ["gitignored", localTemplates, records.local, records.committed],
-  ] as const) {
-    writeDirectoryRecord(
-      tree,
-      buildDirectoryRecord({ baseRecord, fallbackRecord, templates: templatesMap, persistence }),
-      persistence,
-    );
-  }
+  writePersistedRecords(tree, records, committedTemplates, localTemplates);
 
   const { selectedOwned, externalEdits } = await planPersistExclude({
     root,
