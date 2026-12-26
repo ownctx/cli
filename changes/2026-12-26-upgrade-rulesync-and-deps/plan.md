@@ -7,16 +7,16 @@ Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, upstream release research, code map, spec, plan, Pass-1 `oc-plan-reviewer` review (clean), Stage 2 confirmation (`commit, push, PR`), and Task #1 (`rulesync` `56.0.0`, `vite-plus` `1.12.0`, `diff` `10.0.1`, `knip` `6.58.0`, regenerated `RULESYNC_TARGETS` + `schemas/manifest.json` + `docs/templates/manifest.md`).
-- Next: Task #2 (`DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` tool-home support) and Task #3 (`setup-vp@v1.23.2` + `actions.lock`).
+- Done: framing, upstream release research, code map, spec, plan, Pass-1 `oc-plan-reviewer` review (clean), Stage 2 confirmation (`commit, push, PR`), Task #1 (`rulesync` `56.0.0`, `vite-plus` `1.12.0`, `diff` `10.0.1`, `knip` `6.58.0`, regenerated `RULESYNC_TARGETS` + `schemas/manifest.json` + `docs/templates/manifest.md`), Task #2 (`DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` with derived guard), and Task #3 (`setup-vp@v1.23.2` with `version-file: package.json` + refreshed `actions.lock`).
+- Next: Task #4 (`Re-verify Rulesync 56.0.0 & Vite+ 1.12 library rules, update project rule, and regenerate local context`).
 - Step: build
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Upgrade npm devDependencies (`rulesync`, `vite-plus`, `diff`, `knip`) and regenerate Rulesync tables & schemas | done | `package.json`, `package-lock.json`, `src/core/harnesses.generated.ts`, `schemas/manifest.json`, `docs/templates/manifest.md`, `docs/reference.md` (if changed), `cspell.json` (if needed), `vite.config.ts` (if needed) | — | `vp run docs:check && vp check && vp run knip && vp run spellcheck && vp run pack && npx vp test run --project core src/core/schemas/json-schema.test.ts src/core/diff.test.ts src/engines/rulesync/ test/docs-schemas.test.ts && npx vp test run --project e2e test/e2e/package.test.ts` | stronger · medium |
-| 2 | Add `DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` (with `KIMCHI_CODING_AGENT_DIR_DERIVED` guard) to user-scope tool-home resolution & isolation | pending | `src/core/generated.ts`, `src/features/rulesync/rulesync-reconcile-copies.ts`, `src/core/generated.test.ts`, `src/features/rulesync/rulesync-reconcile-global.test.ts` | #1 | `npx vp test run --project core src/core/generated.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts` | faster · high |
-| 3 | Upgrade `voidzero-dev/setup-vp` to `v1.23.2` with `version-file: package.json` and refresh `actions.lock` | pending | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/actions.lock` | #1 | `zizmor .github/workflows/` + read of workflows and `actions.lock` | faster · medium |
+| 2 | Add `DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` (with `KIMCHI_CODING_AGENT_DIR_DERIVED` guard) to user-scope tool-home resolution & isolation | done | `src/core/generated.ts`, `src/features/rulesync/rulesync-reconcile-copies.ts`, `src/core/generated.test.ts`, `src/features/rulesync/rulesync-reconcile-global.test.ts` | #1 | `npx vp test run --project core src/core/generated.test.ts src/features/rulesync/rulesync-reconcile-global.test.ts` | faster · high |
+| 3 | Upgrade `voidzero-dev/setup-vp` to `v1.23.2` with `version-file: package.json` and refresh `actions.lock` | done | `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/actions.lock` | #1 | `zizmor .github/workflows/` + read of workflows and `actions.lock` | faster · medium |
 | 4 | Re-verify Rulesync 56.0.0 & Vite+ 1.12 library rules, update project rule, and regenerate local context | pending | `.rulesync/rules/lib-rulesync.md`, `.rulesync/rules/lib-vite-plus.md`, `.rulesync/rules/project.md`, `AGENTS.md` | #1, #2, #3 | `npm run context && vp run context:budget && vp run markdownlint && vp run spellcheck` | faster · high |
 
 ### #1 Upgrade npm devDependencies (`rulesync`, `vite-plus`, `diff`, `knip`) and regenerate Rulesync tables & schemas

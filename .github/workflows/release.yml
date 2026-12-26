@@ -53,9 +53,9 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
       # No cache in the job whose tarball ships: a poisoned entry would reach the package.
-      - uses: voidzero-dev/setup-vp@v1.23.1
+      - uses: voidzero-dev/setup-vp@v1.23.2
         with:
-          version: "1.11.1"
+          version-file: package.json
           node-version: "24"
           cache: false
           run-install: false
