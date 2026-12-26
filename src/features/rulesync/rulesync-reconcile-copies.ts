@@ -7,8 +7,8 @@ import { withTemp } from "../../core/temp.ts";
 import { lf } from "../../core/text.ts";
 import { isolatedGlobalEnv } from "../../core/tool-homes.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
-import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
-import { shippedFeatures, SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
+import { generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
+import { SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
 import { checkSourcePaths, generation } from "../../engines/rulesync/rulesync-native.ts";
 import {
   planWrites,
@@ -44,9 +44,7 @@ export async function dryRunGeneratedPaths(
   if (entries.length === 0 || uniqueTargets.length === 0) return [];
   checkSourcePaths(entries.map(([path]) => path));
   const global = options.global === true;
-  const features = [
-    ...new Set([...FEATURES, "hooks", ...shippedFeatures(entries.map(([path]) => path))]),
-  ];
+  const features = generationFeatures(entries.map(([path]) => path));
   return withTemp("rulesync-dry-paths", async (folder) => {
     await writeFiles(
       join(folder, "input"),

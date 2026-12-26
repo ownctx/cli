@@ -1,6 +1,6 @@
 // Mode native generation: renders template sources into a temporary folder using runtime layout
 // paths (`nativeLayout`) and runs rulesync there so it never rewrites project files directly.
-import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
+import { generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { type Generation, generation } from "../../engines/rulesync/rulesync-native.ts";
 import { hooksFile, hooksOf, nativeLayout } from "../../engines/rulesync/rulesync-layout.ts";
@@ -27,11 +27,6 @@ export interface HarnessOptions {
   readonly importTarget?: string | undefined;
   readonly scope?: TargetScope | undefined;
 }
-
-/** The rulesync features to generate in mode native from the source files at `paths`. */
-export const harnessFeatures = (paths: readonly string[]): string[] => [
-  ...new Set([...FEATURES, "hooks", ...shippedFeatures(paths)]),
-];
 
 // Kinds shipped by the template that rulesync writes nothing for `tool` in project scope.
 async function unsupportedWarnings(
@@ -73,7 +68,7 @@ export async function harnessGeneration(
   const targets = answers.harnesses;
   const [tool = ""] = targets;
   const paths = rendered.map((file) => file.path);
-  const generated = await generation(sources, targets, rulesync, harnessFeatures(paths));
+  const generated = await generation(sources, targets, rulesync, generationFeatures(paths));
   return { ...generated, warnings: await unsupportedWarnings(paths, tool, rulesync) };
 }
 

@@ -16,8 +16,7 @@ import {
 } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
 import { isolatedGlobalEnv, resolveGlobalOutputPaths } from "../../core/tool-homes.ts";
-import { FEATURES, globalConfig } from "../../engines/rulesync/rulesync-config.ts";
-import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
+import { generationFeatures, globalConfig } from "../../engines/rulesync/rulesync-config.ts";
 import { planWrites, type PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
@@ -74,7 +73,7 @@ export async function generateGlobalBase(
   return withTemp("rulesync-global-base", async (tmp) => {
     const srcDir = join(tmp, "src");
     const { fakeHome, realHome, env, toolDirMap } = isolatedGlobalEnv(tmp, sourceEnv);
-    const features = [...new Set([...FEATURES, ...shippedFeatures(entries.map(([path]) => path))])];
+    const features = generationFeatures(entries.map(([path]) => path));
     await writeFiles(srcDir, [
       ...entries,
       [

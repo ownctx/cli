@@ -312,10 +312,11 @@ export async function planSetupFiles(options: {
   readonly tree: Tree;
   readonly answers: Answers;
   readonly active: readonly string[];
-  readonly isArch2B: boolean;
+  readonly usesLocalTargets: boolean;
   readonly rulesync: Rulesync | null;
 }): Promise<{ readonly setupFiles: readonly string[]; readonly prunedSetup: readonly string[] }> {
-  const { flags, installed, template, scope, tree, answers, active, isArch2B, rulesync } = options;
+  const { flags, installed, template, scope, tree, answers, active, usesLocalTargets, rulesync } =
+    options;
   const { manifest } = template;
   const previousModules = new Set(installed?.record.modules ?? []);
   const addedModules = answers.modules.filter((module) => !previousModules.has(module));
@@ -333,7 +334,7 @@ export async function planSetupFiles(options: {
           template,
           scope,
           tree,
-          setupAnswers: isArch2B ? { ...answers, harnesses: active } : answers,
+          setupAnswers: usesLocalTargets ? { ...answers, harnesses: active } : answers,
           rulesync,
           needRootSetup,
           addedModules,

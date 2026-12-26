@@ -20,7 +20,7 @@ import {
   probeKnownTargets,
   projectTargets,
   type readProjectConfig,
-  resolveArch2BTargets,
+  resolveLocalTargets,
 } from "../rulesync/rulesync-init-targets.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import type { Chosen, InstallTemplateChoice } from "../templates/templates-choice.ts";
@@ -80,7 +80,7 @@ export interface Run {
 interface ResolvedAnswers {
   readonly answers: Answers;
   readonly sourceAnswers: Answers;
-  readonly isArch2B: boolean;
+  readonly usesLocalTargets: boolean;
   readonly active: readonly string[];
   readonly importTarget: string | undefined;
 }
@@ -108,13 +108,13 @@ function resolveActiveTargets(
   run: Run,
   answers: Answers,
   projectConfig: ReturnType<typeof readProjectConfig>,
-): { readonly isArch2B: boolean; readonly active: readonly string[] } {
-  const isArch2B = run.scope !== "user" && ignoresGenerated(answers);
-  if (!isArch2B) return { isArch2B: false, active: answers.harnesses };
+): { readonly usesLocalTargets: boolean; readonly active: readonly string[] } {
+  const usesLocalTargets = run.scope !== "user" && ignoresGenerated(answers);
+  if (!usesLocalTargets) return { usesLocalTargets: false, active: answers.harnesses };
   const preferAnswers =
     (run.installed === null && !projectConfig.hasLocal && projectConfig.own.length === 0) ||
     run.change?.switching?.from === "native";
-  const { active } = resolveArch2BTargets({
+  const { active } = resolveLocalTargets({
     existing: projectConfig.existing,
     local: projectConfig.local,
     recordedHarnesses: run.state?.answers.harnesses,
@@ -122,7 +122,7 @@ function resolveActiveTargets(
     answerHarnesses: answers.harnesses,
     preferAnswers,
   });
-  return { isArch2B: true, active };
+  return { usesLocalTargets: true, active };
 }
 
 async function resolveRunAnswers(run: Run, runState: PreparedRunState): Promise<ResolvedAnswers> {
@@ -151,19 +151,20 @@ async function resolveRunAnswers(run: Run, runState: PreparedRunState): Promise<
     flags,
   });
   answers = applyUnlistedImportTarget(answers, manifest.format, importTarget);
-  const { isArch2B, active } = resolveActiveTargets(run, answers, projectConfig);
-  // In Arch 2B `ignore` mode, `.rulesync/` sources and `.ownctx/record.json` stay harness-invariant;
-  // active developer targets go only to `rulesync.local.jsonc`, Rulesync commands, and setup prompts.
-  const sourceAnswers: Answers = isArch2B ? { ...answers, harnesses: [] } : answers;
-  return { answers, sourceAnswers, isArch2B, active, importTarget };
+  const { usesLocalTargets, active } = resolveActiveTargets(run, answers, projectConfig);
+  // In harness-neutral `ignore` mode, `.rulesync/` sources and `.ownctx/record.json` stay
+  // harness-invariant; active developer targets go only to `rulesync.local.jsonc`, Rulesync
+  // commands, and setup prompts.
+  const sourceAnswers: Answers = usesLocalTargets ? { ...answers, harnesses: [] } : answers;
+  return { answers, sourceAnswers, usesLocalTargets, active, importTarget };
 }
 
 function shouldSyncLocal(
-  isArch2B: boolean,
+  usesLocalTargets: boolean,
   run: Run,
   projectConfig: ReturnType<typeof readProjectConfig>,
 ): boolean {
-  if (!isArch2B) return false;
+  if (!usesLocalTargets) return false;
   if (run.installed === null || run.change?.switching?.from === "native") return true;
   if (run.flags.harness !== undefined && run.flags.harness.length > 0) return true;
   return (
@@ -187,7 +188,7 @@ async function dispatchInit(options: {
   const { run, tree, runState, resolved, rulesync, known, setupFiles, prunedSetup, out } = options;
   const { root, flags, records, installed, state, persistence, template, change, scope } = run;
   const { projectConfig, report } = runState;
-  const { answers, sourceAnswers, isArch2B, active, importTarget } = resolved;
+  const { answers, sourceAnswers, usesLocalTargets, active, importTarget } = resolved;
   const templateId = template.manifest.id;
   const init = {
     root,
@@ -228,7 +229,7 @@ async function dispatchInit(options: {
   if (rulesync === null) throw new Error("mode rulesync with no rulesync found");
 
   const found = { known, report, rulesync };
-  const { targets, excluded } = projectTargets({
+  const { targets } = projectTargets({
     answers: sourceAnswers,
     recorded: state?.answers ?? null,
     own: projectConfig.own,
@@ -241,8 +242,7 @@ async function dispatchInit(options: {
     found,
     existing: projectConfig.existing,
     targets,
-    excluded,
-    syncLocal: shouldSyncLocal(isArch2B, run, projectConfig),
+    syncLocal: shouldSyncLocal(usesLocalTargets, run, projectConfig),
     template: template.pin,
     detected,
   };
@@ -294,7 +294,7 @@ export async function initWith(run: Run, out: Output): Promise<Initialized | nul
     tree,
     answers: resolved.answers,
     active: resolved.active,
-    isArch2B: resolved.isArch2B,
+    usesLocalTargets: resolved.usesLocalTargets,
     rulesync,
   });
   return dispatchInit({

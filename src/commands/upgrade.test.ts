@@ -1079,7 +1079,7 @@ describe("upgrading in user scope", () => {
   });
 });
 
-describe("Arch 2B cross-harness upgrade", () => {
+describe("harness-neutral cross-harness upgrade", () => {
   it("renders identical .rulesync/ and base.json across harnesses, syncs features, preserves .gitignore, and cleans dropped copies for the local harness only", async () => {
     const kitV1: Files = {
       ".gitignore": "dist/\n",

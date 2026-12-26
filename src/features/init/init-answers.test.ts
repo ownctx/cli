@@ -126,8 +126,8 @@ describe("initAnswers with recorded or given answers", () => {
     expect(initAnswers({ mode: "native" }, NOTHING).harnesses).toEqual(["agentsmd"]);
   });
 
-  it("treats empty recorded harnesses (Arch 2B ignore mode) as unset for commit, native, and user scope, falling back to localTargets", () => {
-    const arch2bRecorded = {
+  it("treats empty recorded harnesses (harness-neutral ignore mode) as unset for commit, native, and user scope, falling back to localTargets", () => {
+    const ignoreModeRecorded = {
       mode: "rulesync" as const,
       channel: "repo" as const,
       generated: "ignore" as const,
@@ -135,27 +135,27 @@ describe("initAnswers with recorded or given answers", () => {
       modules: [] as readonly string[],
       variables: { prefix: "project", changesFolder: "changes" },
     };
-    expect(initAnswers({}, { ...NOTHING, recorded: arch2bRecorded }).harnesses).toEqual([]);
+    expect(initAnswers({}, { ...NOTHING, recorded: ignoreModeRecorded }).harnesses).toEqual([]);
     expect(
       initAnswers(
         { generated: "commit" },
-        { ...NOTHING, recorded: arch2bRecorded, localTargets: ["cursor"] },
+        { ...NOTHING, recorded: ignoreModeRecorded, localTargets: ["cursor"] },
       ).harnesses,
     ).toEqual(["cursor"]);
     expect(
       initAnswers(
         { mode: "native" },
-        { ...NOTHING, recorded: arch2bRecorded, localTargets: ["cursor"] },
+        { ...NOTHING, recorded: ignoreModeRecorded, localTargets: ["cursor"] },
       ).harnesses,
     ).toEqual(["cursor"]);
     expect(
       initAnswers(
         {},
-        { ...NOTHING, recorded: arch2bRecorded, localTargets: ["cursor"], scope: "user" },
+        { ...NOTHING, recorded: ignoreModeRecorded, localTargets: ["cursor"], scope: "user" },
       ).harnesses,
     ).toEqual(["cursor"]);
     expect(
-      initAnswers({ generated: "commit" }, { ...NOTHING, recorded: arch2bRecorded }).harnesses,
+      initAnswers({ generated: "commit" }, { ...NOTHING, recorded: ignoreModeRecorded }).harnesses,
     ).toEqual(["agentsmd"]);
   });
 

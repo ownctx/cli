@@ -1,13 +1,10 @@
 // The targets init writes for through rulesync: each one rulesync knows, in the order rulesync.jsonc
 // needs, pre-install survey from short-list markers, and resolving the installed rulesync binary.
-import * as v from "valibot";
 import { detect, type Report } from "../detect/detect.ts";
 import { CliError, type WriteFlags } from "../../core/output.ts";
-import { DataError } from "../../core/schemas/validate.ts";
 import {
   activeTargets,
   type Config,
-  GITEXCLUDE_TARGETS,
   LOCAL_CONFIG,
   readConfig,
   readLocalConfig,
@@ -20,13 +17,11 @@ import { probeTargetPaths, type TargetPaths } from "../../engines/rulesync/rules
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { rulesyncFor } from "./rulesync-install.ts";
 import { shortTargetFacts } from "./rulesync-detect.ts";
+import { installedToAnswers } from "../../core/record.ts";
 import {
   type AllRecords,
   type Answers,
-  ignoresGenerated,
-  lowerName,
   type ProjectRecord,
-  RECORD_FILE,
 } from "../../core/schemas/record-schema.ts";
 import { checkKnownTools } from "../../engines/rulesync/rulesync-targets.ts";
 import type { Tree } from "../../core/tree.ts";
@@ -54,8 +49,8 @@ export function readProjectConfig(tree: Pick<Tree, "read">): {
   };
 }
 
-/** Resolves stored and active targets for `rulesync` + `ignore` project scope. */
-export function resolveArch2BTargets(sources: {
+/** Resolves stored and active targets for harness-neutral local targets (`rulesync` + `ignore`). */
+export function resolveLocalTargets(sources: {
   readonly existing: Config;
   readonly local: Config;
   readonly recordedHarnesses?: readonly string[] | undefined;
@@ -102,14 +97,12 @@ const folds = (paths: TargetPaths | null): boolean =>
 
 /**
  * The targets in rulesync.jsonc's order, each folding target after every other one, since the last
- * writer of a shared root file wins it, and those whose ignore entries go to .git/info/exclude;
- * refuses two folding targets of the same root file.
+ * writer of a shared root file wins it; refuses two folding targets of the same root file.
  */
 export function orderTargets(
   tools: readonly string[],
-  answers: Answers,
   { known }: Pick<Survey, "known">,
-): { targets: string[]; excluded: string[] } {
+): { targets: string[] } {
   const last = tools.filter((t) => folds(known.get(t) ?? null));
   const byRoot = new Map<string, string[]>();
   for (const tool of last)
@@ -122,15 +115,12 @@ export function orderTargets(
         `${both.join(" and ")} both fold every rule into ${file}, and only the target written last keeps them; choose one of them; nothing was written`,
       );
   const targets = [...tools.filter((t) => !last.includes(t)), ...last];
-  const excluded = ignoresGenerated(answers)
-    ? targets.filter((t) => GITEXCLUDE_TARGETS.has(t))
-    : [];
-  return { targets, excluded };
+  return { targets };
 }
 
 /**
  * The targets init writes, in `orderTargets`' order: the chosen harnesses', then those rulesync.jsonc
- * names (`own`) but a target only the `recorded` answers chose, which goes; and the excluded ones.
+ * names (`own`) except any target only the `recorded` answers chose, which goes.
  */
 export function projectTargets(options: {
   readonly answers: Answers;
@@ -138,12 +128,12 @@ export function projectTargets(options: {
   readonly own: readonly string[];
   readonly found: Pick<Survey, "known">;
   readonly chosenOverride?: readonly string[] | undefined;
-}): { targets: string[]; excluded: string[] } {
+}): { targets: string[] } {
   const { answers, recorded, own, found, chosenOverride } = options;
   const chosen = chosenOverride ?? answers.harnesses;
   const before = recorded?.harnesses ?? [];
   const kept = own.filter((t) => !chosen.includes(t) && !before.includes(t));
-  return orderTargets([...chosen, ...kept], answers, found);
+  return orderTargets([...chosen, ...kept], found);
 }
 
 export interface SurveyOptions {
@@ -170,11 +160,12 @@ export async function survey(
   if (state !== null && state !== undefined) checkRecordedTools(state);
   if (records !== undefined) {
     for (const entry of records.templates) {
-      const invalid = (entry.record.harnesses ?? []).filter((harness) => !v.is(lowerName, harness));
-      if (invalid.length > 0)
-        throw new DataError(
-          `${RECORD_FILE} records invalid harnesses (${invalid.join(", ")}): expected lowercase target identifiers with no rulesync: prefix; fix it or restore it from git; nothing was written`,
-        );
+      checkKnownTools({
+        ownctx: "",
+        template: entry.record.template,
+        format: entry.record.format,
+        answers: installedToAnswers(entry.record, records),
+      });
     }
   }
   const report = await detect(root, {

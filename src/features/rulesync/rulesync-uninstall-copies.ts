@@ -18,7 +18,11 @@ import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
 import { DataError } from "../../core/schemas/validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
-import { FEATURES, readConfig, targetsOf } from "../../engines/rulesync/rulesync-config.ts";
+import {
+  generationFeatures,
+  readConfig,
+  targetsOf,
+} from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { generation } from "../../engines/rulesync/rulesync-native.ts";
 import { findRulesync } from "../../engines/rulesync/rulesync-run.ts";
@@ -194,7 +198,7 @@ export async function planProjectRulesyncCopies(
     };
   }
 
-  const features = [...new Set([...FEATURES, "hooks", ...shippedFeatures(sourcePaths)])];
+  const features = generationFeatures(sourcePaths);
   const generated = await generation(sources, targets, found, features);
   const pathFeatures = featureByPath(generated.written);
 
@@ -202,9 +206,12 @@ export async function planProjectRulesyncCopies(
   const remainingSourcePaths = Object.keys(remainingSourcesObj);
   const hasRemainingRulesync = remainingSourcePaths.length > 0;
   const remainingGenerated = hasRemainingRulesync
-    ? await generation(remainingSourcesObj, targets, found, [
-        ...new Set([...FEATURES, "hooks", ...shippedFeatures(remainingSourcePaths)]),
-      ])
+    ? await generation(
+        remainingSourcesObj,
+        targets,
+        found,
+        generationFeatures(remainingSourcePaths),
+      )
     : null;
   const remainingHasHooks =
     hasRemainingRulesync && shippedFeatures(remainingSourcePaths).includes("hooks");

@@ -45,7 +45,6 @@ describe("init's writes for a template shipping root files", () => {
       answers: ANSWERS,
       existing: {},
       targets: ["claudecode"],
-      excluded: [],
       state: null,
       templateId: "fixture",
       template: {

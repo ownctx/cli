@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { writeFiles } from "../../core/files.ts";
 import { withTemp } from "../../core/temp.ts";
-import { FEATURES } from "./rulesync-config.ts";
+import { generationFeatures } from "./rulesync-config.ts";
 import { SOURCES } from "./rulesync-kinds.ts";
 import { planWrites } from "./rulesync-paths.ts";
 import { type Rulesync, runRulesync } from "./rulesync-run.ts";
@@ -45,7 +45,7 @@ export function generation(
   sources: Readonly<Record<string, string>>,
   targets: readonly string[],
   rulesync: Rulesync,
-  features: readonly string[] = [...FEATURES, "hooks"],
+  features: readonly string[] = generationFeatures([]),
 ): Promise<Generation> {
   const entries = Object.entries(sources);
   checkSourcePaths(entries.map(([path]) => path));

@@ -32,12 +32,14 @@ export const OWNCTX_CONFIG_KEYS: ReadonlySet<string> = new Set([
 ]);
 /** The rulesync features ownctx generates and imports; `commands` carries a project's own commands. */
 export const FEATURES: readonly string[] = ["rules", "skills", "subagents", "commands"];
+
 /**
- * Targets whose ignore entries go to `.git/info/exclude` (`gitignoreDestination: "gitexclude"` in
- * `rulesync.jsonc`), because their files live under shared folders like `.agents/` that should not
- * pollute `.gitignore`.
+ * The complete Rulesync feature list to pass when generating outputs from `sourcePaths`: core
+ * features, `"hooks"`, and every additional feature shipped by `sourcePaths`.
  */
-export const GITEXCLUDE_TARGETS: ReadonlySet<string> = new Set(["antigravity-cli"]);
+export const generationFeatures = (sourcePaths: readonly string[]): string[] => [
+  ...new Set([...FEATURES, "hooks", ...shippedFeatures(sourcePaths)]),
+];
 
 interface TemplateFeatures {
   readonly shipped: readonly string[];
@@ -47,7 +49,6 @@ interface TemplateFeatures {
 export interface WriteConfigInput {
   readonly existing: Config;
   readonly targets: readonly string[];
-  readonly excluded: readonly string[];
   readonly template: TemplateFeatures;
   /** Write user-scope global config (`global: true` + non-destructive preservation flags). */
   readonly global?: boolean | undefined;
@@ -142,7 +143,7 @@ export function globalConfig(
 }
 
 function configFor(input: WriteConfigInput): Config {
-  const { existing, targets, excluded, template } = input;
+  const { existing, targets, template } = input;
   const features = [...new Set([...FEATURES, ...templateFeatures(existing, template)])];
   if (input.global === true) return globalConfig(targets, features, existing);
   const {
@@ -168,18 +169,10 @@ function configFor(input: WriteConfigInput): Config {
       ...baseProject,
     };
   }
-  const switches = {
-    ...Object.fromEntries(features.map((f) => [f, true])),
-    gitignoreDestination: "gitexclude",
-  };
-  const perTarget = {
-    targets: Object.fromEntries(
-      targets.map((t) => [t, excluded.includes(t) ? switches : features]),
-    ),
-  };
   return {
     $schema: $schema ?? CONFIG_SCHEMA,
-    ...(excluded.length > 0 ? perTarget : { targets, features }),
+    targets,
+    features,
     ...baseProject,
   };
 }
@@ -221,7 +214,7 @@ export const readLocalConfig = (tree: Readonly<Pick<Tree, "read">>): Config =>
 
 /**
  * Previously configured local targets in precedence order:
- * `rulesync.local.jsonc` > legacy `state.answers.harnesses` > `targetsOf(existing)`.
+ * `rulesync.local.jsonc` > recorded `state.answers.harnesses` > `targetsOf(existing)`.
  */
 export function storedLocalTargets(sources: {
   readonly local: Config;

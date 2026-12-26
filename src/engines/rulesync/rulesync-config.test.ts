@@ -7,6 +7,7 @@ import {
   activeTargets,
   CONFIG_FILE,
   droppedFeatures,
+  generationFeatures,
   globalConfig,
   LOCAL_CONFIG,
   OWNCTX_CONFIG_KEYS,
@@ -27,7 +28,6 @@ async function written(
   config: unknown,
   targets: readonly string[],
   template: WriteConfigInput["template"],
-  excluded: readonly string[] = [],
   options?: Pick<WriteConfigInput, "global" | "omitTargets">,
 ) {
   await using project = await createFixture(config === null ? {} : { [CONFIG_FILE]: json(config) });
@@ -35,7 +35,6 @@ async function written(
   writeConfig(tree, {
     existing: readConfig(tree),
     targets,
-    excluded,
     template,
     ...options,
   });
@@ -57,27 +56,11 @@ describe("the features a template ships in rulesync.jsonc", () => {
     });
   });
 
-  it("uses object-form targets with gitexclude only when an excluded target is requested", async () => {
-    const { config } = await written(
-      null,
-      ["antigravity-cli", "cursor"],
-      { shipped: ["rules", "checks"], dropped: [] },
-      ["antigravity-cli"],
-    );
-    expect(config).toMatchObject({
-      targets: {
-        "antigravity-cli": {
-          rules: true,
-          skills: true,
-          subagents: true,
-          commands: true,
-          checks: true,
-          gitignoreDestination: "gitexclude",
-        },
-        cursor: [...BASE, "checks"],
-      },
-    });
-    expect(config).not.toHaveProperty("features");
+  it("assembles generationFeatures with core features, hooks, and shipped features deduplicated", () => {
+    expect(generationFeatures([".rulesync/rules/a.md"])).toEqual([...BASE, "hooks"]);
+    expect(
+      generationFeatures([".rulesync/rules/a.md", ".rulesync/hooks.jsonc", ".rulesync/mcp.jsonc"]),
+    ).toEqual([...BASE, "hooks", "mcp"]);
   });
 });
 
@@ -109,13 +92,12 @@ describe("the features across renders", () => {
     const template = { shipped: ["rules", "checks", "mcp"], dropped: [] };
     await using project = await createFixture();
     const tree = await openTree(project.path);
-    writeConfig(tree, { existing: readConfig(tree), targets: ["cursor"], excluded: [], template });
+    writeConfig(tree, { existing: readConfig(tree), targets: ["cursor"], template });
     await tree.flush();
     const again = await openTree(project.path);
     writeConfig(again, {
       existing: readConfig(again),
       targets: ["cursor"],
-      excluded: [],
       template,
     });
     expect(again.listChanges()).toEqual([]);
@@ -130,7 +112,6 @@ describe("user-scope global rulesync.jsonc", () => {
     writeConfig(tree, {
       existing: readConfig(tree),
       targets: ["claudecode", "codexcli"],
-      excluded: ["antigravity-cli"],
       template,
       global: true,
     });
@@ -152,7 +133,6 @@ describe("user-scope global rulesync.jsonc", () => {
     writeConfig(again, {
       existing: readConfig(again),
       targets: ["claudecode", "codexcli"],
-      excluded: [],
       template,
       global: true,
     });
@@ -203,8 +183,8 @@ describe("user-scope global rulesync.jsonc", () => {
   });
 });
 
-describe("Arch 2B omitTargets and rulesync.local.jsonc", () => {
-  it("omits targets from rulesync.jsonc when omitTargets is true, migrating legacy targets idempotently", async () => {
+describe("harness-neutral local targets (omitTargets and rulesync.local.jsonc)", () => {
+  it("omits targets from rulesync.jsonc when omitTargets is true, migrating existing targets idempotently", async () => {
     const template = { shipped: ["rules", "hooks"], dropped: [] };
     await using project = await createFixture({
       [CONFIG_FILE]: '{\n  // keep comment\n  "targets": ["claudecode"],\n  "global": false\n}\n',
@@ -213,7 +193,6 @@ describe("Arch 2B omitTargets and rulesync.local.jsonc", () => {
     writeConfig(tree, {
       existing: readConfig(tree),
       targets: [],
-      excluded: [],
       template,
       omitTargets: true,
     });
@@ -233,7 +212,6 @@ describe("Arch 2B omitTargets and rulesync.local.jsonc", () => {
     writeConfig(again, {
       existing: readConfig(again),
       targets: [],
-      excluded: [],
       template,
       omitTargets: true,
     });

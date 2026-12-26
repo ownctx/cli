@@ -29,9 +29,8 @@ export interface SourceInit extends InitRun {
   /** The harnesses detection found, by id: the JSON report's `detected`. */
   readonly detected: readonly string[];
   readonly existing: Config;
-  /** rulesync.jsonc's targets, in its order, and those whose ignore entries go to .git/info/exclude. */
+  /** rulesync.jsonc's targets, in its order. */
   readonly targets: readonly string[];
-  readonly excluded: readonly string[];
   /** The pin the state records of the template. */
   readonly template: TemplatePin;
   /** Resolved Rulesync import target when converting a native template with a non-Rulesync format. */
@@ -113,17 +112,16 @@ function writeRulesyncConfig(
   isUser: boolean,
 ): void {
   const { root, tree, answers, records, templateId } = init;
-  const isArch2B = !isUser && ignoresGenerated(answers);
+  const usesLocalTargets = !isUser && ignoresGenerated(answers);
   const otherRulesync =
     records === undefined ? [] : otherRulesyncBasePaths(root, records, templateId);
   const shipped = unionShippedFeatures(render.features, otherRulesync);
   writeConfig(tree, {
     existing: init.existing,
-    targets: isArch2B ? [] : [...init.targets],
-    excluded: isUser || isArch2B ? [] : [...init.excluded],
+    targets: usesLocalTargets ? [] : [...init.targets],
     template: { shipped, dropped: planned.dropped ?? [] },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
 }
 

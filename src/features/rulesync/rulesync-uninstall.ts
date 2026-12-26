@@ -133,18 +133,19 @@ export async function planRulesyncConfigRecompute(options: {
   const shipped = shippedFeatures(left);
   const dropped = droppedFeatures([...uninstalledBase.keys()], left, left);
   const isUser = scope === "user";
-  const isArch2B = !isUser && generatedMode === "ignore";
+  const usesLocalTargets = !isUser && generatedMode === "ignore";
   const existing = readConfig(tree);
-  const targets = isArch2B ? [] : [...new Set([...remainingTargets, ...targetsOf(existing)])];
+  const targets = usesLocalTargets
+    ? []
+    : [...new Set([...remainingTargets, ...targetsOf(existing)])];
   writeConfig(tree, {
     existing,
     targets,
-    excluded: [],
     template: { shipped, dropped },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
-  if (isArch2B && tree.read(LOCAL_CONFIG) !== null) {
+  if (usesLocalTargets && tree.read(LOCAL_CONFIG) !== null) {
     const localTargets = targetsOf(readLocalConfig(tree));
     if (localTargets.length > 0) {
       const gitexclude = await isGitRepoRoot(root);

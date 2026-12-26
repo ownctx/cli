@@ -173,7 +173,7 @@ export async function configureLocal(
   });
   if (rulesync === null) throw new Error("mode rulesync with no rulesync found");
   const known = await probeKnownTargets(chosen, rulesync);
-  const { targets } = orderTargets(chosen, answers, { known });
+  const { targets } = orderTargets(chosen, { known });
   const dropped = localTargets.filter((target) => !targets.includes(target));
   const copies =
     dropped.length > 0

@@ -800,12 +800,12 @@ describe("shared guard wiring", () => {
   });
 });
 
-describe("Arch 2B rulesync.local.jsonc and multi-template mode switching", () => {
+describe("harness-neutral local targets (rulesync.local.jsonc) and multi-template mode switching", () => {
   it("resolves target harness from rulesync.local.jsonc on mode native, prunes rulesync.local.jsonc on --prune, refuses multi-target without --harness, and prompts on TTY", async () => {
     await using single = await initialized(["--generated", "ignore", "--harness", "claudecode"]);
     const root = single.project;
     expect(has(root, "rulesync.local.jsonc")).toBe(true);
-    await single.commit("install arch 2b");
+    await single.commit("install ignore mode");
 
     await cli(root, TO_HARNESS);
     expect(has(root, "rulesync.local.jsonc")).toBe(false);

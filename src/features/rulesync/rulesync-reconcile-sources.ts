@@ -111,8 +111,8 @@ export function carryConfig(options: {
 }): void {
   const { tree, answers, render, dropped, global } = options;
   const isUser = global === true;
-  const isArch2B = !isUser && ignoresGenerated(answers);
-  const targets = isArch2B
+  const usesLocalTargets = !isUser && ignoresGenerated(answers);
+  const targets = usesLocalTargets
     ? []
     : projectTargetsFor(tree, answers, {
         scope: isUser ? "user" : "project",
@@ -121,21 +121,20 @@ export function carryConfig(options: {
   writeConfig(tree, {
     existing: readConfig(tree),
     targets,
-    excluded: [],
     template: {
       shipped: render.features,
       dropped,
     },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
 }
 
 /**
  * Synchronizes gitignored `rulesync.local.jsonc` after `checkReviewable` on an upgrade in
- * `rulesync` + `ignore` project scope when `rulesync.local.jsonc` already existed or legacy
- * `record.json`/`rulesync.jsonc` targets existed (migrating pre-Arch-2B repos and syncing features
- * without creating `rulesync.local.jsonc` on a fresh clone with none).
+ * `rulesync` + `ignore` project scope when `rulesync.local.jsonc` already existed or existing
+ * `record.json`/`rulesync.jsonc` targets existed (migrating repositories with committed targets
+ * and syncing features without creating `rulesync.local.jsonc` on a fresh clone with none).
  */
 export async function syncUpgradeLocalConfig(options: {
   readonly root: string;

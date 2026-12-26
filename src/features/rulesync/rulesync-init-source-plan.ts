@@ -145,14 +145,13 @@ async function renderAndMergeNoMetadata(
     }
   }
   const isUser = init.scope === "user";
-  const isArch2B = !isUser && ignoresGenerated(answers);
+  const usesLocalTargets = !isUser && ignoresGenerated(answers);
   writeConfig(tree, {
     existing: init.existing,
-    targets: isArch2B ? [] : [...init.targets],
-    excluded: isUser || isArch2B ? [] : [...init.excluded],
+    targets: usesLocalTargets ? [] : [...init.targets],
     template: { shipped: render.features, dropped: [] },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
   if (init.syncLocal === true) {
     const gitexclude = await isGitRepoRoot(root);
