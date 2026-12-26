@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import type { Scratch } from "../../../test/helpers/scratch.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
-import { treeOf } from "./templates-local.ts";
+import { gitTreeHash } from "./templates-local.ts";
 import { fetchPinned, pinName } from "./templates-pin.ts";
 
 describe("pinName formatting", () => {
@@ -52,7 +52,7 @@ const under = (files: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(files).map(([path, text]) => [`${FOLDER}/${path}`, text]));
 
 async function pinOf(project: Scratch): Promise<Extract<TemplatePin, { source: "local" }>> {
-  const tree = await treeOf(`./${FOLDER}`, join(project.project, FOLDER));
+  const tree = await gitTreeHash(`./${FOLDER}`, join(project.project, FOLDER));
   return { source: "local", path: FOLDER, tree, id: "house", version: "2.1.0" };
 }
 

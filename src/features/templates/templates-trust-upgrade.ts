@@ -2,7 +2,7 @@
 // the recorded pin's base (`trustBase`).
 import type { Output, WriteFlags } from "../../core/output.ts";
 import type { Answers, TemplatePin, TemplateRecordView } from "../../core/schemas/record-schema.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { changedItems, isOfficial, type Trust } from "./templates-trust.ts";
 import { trustBase } from "./templates-trust-base.ts";

@@ -6,26 +6,26 @@ import type { Output } from "../../core/output.ts";
 import { type Choice, select } from "../../core/prompts.ts";
 import { type Manifest, matchesScope } from "../../core/schemas/manifest-schema.ts";
 import { type TargetScope } from "../../core/schemas/record-schema.ts";
-import { readManifest } from "../render/render-manifest.ts";
-import type { UserSettings } from "../templates/templates-config.ts";
+import { readManifest } from "../template-render/template-render-manifest.ts";
+import type { EffectiveSettings } from "../templates/templates-config.ts";
 import {
   canPromoteConfiguredDefault,
   matchesConfiguredDefault,
   skippedLines,
 } from "../templates/templates-list.ts";
-import { detectTemplates } from "../templates/templates-local.ts";
+import { scanLocalTemplates } from "../templates/templates-local.ts";
 import { isSourceAllowed } from "../templates/templates-policy-source.ts";
 import type { CatalogPick } from "../templates/templates-resolve.ts";
-import { type CatalogsRead, readCatalogs } from "./catalogs.ts";
+import { type CatalogsResult, readCatalogs } from "./catalogs.ts";
 import { fitOf } from "./catalogs-fit.ts";
 
 /** The answer returned by `askTemplate`, or null when no allowed candidate exists. */
-export type Asked = { readonly source: string; readonly pick?: CatalogPick } | null;
+export type TemplateSelection = { readonly source: string; readonly pick?: CatalogPick } | null;
 
 /** Input to `askTemplate` and `collectTemplateCandidates`. */
 export interface AskTemplateInput {
   readonly root: string;
-  readonly settings: UserSettings;
+  readonly settings: EffectiveSettings;
   readonly harnesses: readonly string[];
   readonly out: Pick<Output, "say" | "note" | "spin">;
   readonly scope?: TargetScope | undefined;
@@ -35,7 +35,7 @@ interface CatalogCandidate extends CatalogPick {
   readonly id: string;
   readonly label: string;
   readonly official: boolean;
-  readonly installTarget: string;
+  readonly installArg: string;
 }
 
 interface LocalCandidate {
@@ -53,7 +53,7 @@ export interface TemplateCandidates {
 const CATALOG = "catalog:";
 
 function catalogCandidates(
-  read: CatalogsRead,
+  read: CatalogsResult,
   scope: TargetScope | undefined,
 ): readonly CatalogCandidate[] {
   const official: CatalogCandidate[] = [];
@@ -68,7 +68,7 @@ function catalogCandidates(
         catalog: catalog.location,
         official: entry.official,
         label: entry.official ? `${entry.id} [official]` : `${entry.name} (${catalog.name})`,
-        installTarget: entry.official ? entry.id : entry.source,
+        installArg: entry.official ? entry.id : entry.source,
       };
       if (entry.official) official.push(candidate);
       else other.push(candidate);
@@ -82,11 +82,7 @@ function choiceOf(pick: CatalogCandidate, index: number, harnesses: readonly str
   return {
     value: `${CATALOG}${String(index)}`,
     label: pick.label,
-    hint: [
-      pick.format,
-      fit === undefined ? "" : `fits ${fit}`,
-      `ownctx install ${pick.installTarget}`,
-    ]
+    hint: [pick.format, fit === undefined ? "" : `fits ${fit}`, `ownctx install ${pick.installArg}`]
       .filter((part) => part !== "")
       .join(" · "),
   };
@@ -100,7 +96,7 @@ export async function collectTemplateCandidates(
   const read = await out.spin("Fetching catalogs", () => readCatalogs(settings));
   for (const { location, reason } of read.unreachable)
     out.note(`the catalog ${location} ${reason}`);
-  const detected = detectTemplates(root);
+  const detected = scanLocalTemplates(root);
   const skipped = skippedLines(detected.skipped);
   if (skipped.length > 0) out.say(skipped.join("\n"));
 
@@ -118,7 +114,7 @@ export async function collectTemplateCandidates(
 
 function buildTemplateChoices(input: {
   readonly root: string;
-  readonly settings: UserSettings;
+  readonly settings: EffectiveSettings;
   readonly harnesses: readonly string[];
   readonly candidates: TemplateCandidates;
 }): readonly Choice[] {
@@ -163,7 +159,7 @@ function buildTemplateChoices(input: {
  * community/org catalogs, and `.ownctx/templates/`. Auto-selects without prompting when exactly
  * one allowed choice exists, or returns null when none exist.
  */
-export async function askTemplate(input: AskTemplateInput): Promise<Asked> {
+export async function askTemplate(input: AskTemplateInput): Promise<TemplateSelection> {
   const candidates = await collectTemplateCandidates(input);
   const choices = buildTemplateChoices({
     root: input.root,

@@ -30,7 +30,7 @@ import { loadInstalledRecords } from "../init/init-targets.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { resolveExplicitTemplates } from "../reconcile/reconcile-select.ts";
 import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
-import { type UserSettings, userSettings } from "../templates/templates-config.ts";
+import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyPersistence,
   checkSourceAllowed,
@@ -190,13 +190,13 @@ async function validatePersistContext(options: {
   readonly target: Persistence;
   readonly flags: PersistFlags;
   readonly out: Output;
-  readonly settings: UserSettings | undefined;
+  readonly settings: EffectiveSettings | undefined;
 }): Promise<{
   readonly records: AllRecords;
-  readonly policy: NonNullable<UserSettings["policy"]>;
+  readonly policy: NonNullable<EffectiveSettings["policy"]>;
 }> {
   const { root, target, flags, out, settings } = options;
-  const policy = (settings ?? userSettings()).policy ?? {};
+  const policy = (settings ?? loadSettings()).policy ?? {};
   const { records } = loadInstalledRecords({
     root,
     out,
@@ -290,7 +290,7 @@ export async function persistTemplates(options: {
   readonly templates?: readonly string[] | undefined;
   readonly flags: PersistFlags;
   readonly out: Output;
-  readonly settings?: UserSettings | undefined;
+  readonly settings?: EffectiveSettings | undefined;
 }): Promise<PersistResult> {
   const { root, target, templates, flags, out, settings } = options;
   const { records, policy } = await validatePersistContext({ root, target, flags, out, settings });

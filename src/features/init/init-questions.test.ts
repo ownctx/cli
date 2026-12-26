@@ -28,7 +28,7 @@ function manifestOf(input: Record<string, unknown>): Manifest {
 
 const CONTEXT_BASE: Omit<AnswerContext, "manifest"> = {
   recorded: undefined,
-  report: { tools: [], manifests: ["package.json"] },
+  report: { harnesses: [], manifests: ["package.json"] },
   detected: {},
   project: "demo",
   inGit: true,
@@ -221,7 +221,7 @@ describe("streamlined interactive prompts in user scope and non-Git / non-Node d
       {},
       {
         ...CONTEXT_BASE,
-        report: { tools: [], manifests: [] },
+        report: { harnesses: [], manifests: [] },
         inGit: true,
         manifest: RULESYNC_MANIFEST,
       },
@@ -236,7 +236,7 @@ describe("streamlined interactive prompts in user scope and non-Git / non-Node d
       {},
       {
         ...CONTEXT_BASE,
-        report: { tools: [], manifests: ["package.json"] },
+        report: { harnesses: [], manifests: ["package.json"] },
         inGit: false,
         manifest: RULESYNC_MANIFEST,
       },
@@ -251,7 +251,7 @@ describe("streamlined interactive prompts in user scope and non-Git / non-Node d
       {},
       {
         ...CONTEXT_BASE,
-        report: { tools: [], manifests: [] },
+        report: { harnesses: [], manifests: [] },
         inGit: false,
         manifest: RULESYNC_MANIFEST,
       },
@@ -266,7 +266,7 @@ describe("streamlined interactive prompts in user scope and non-Git / non-Node d
       {},
       {
         ...CONTEXT_BASE,
-        report: { tools: [], manifests: ["package.json"] },
+        report: { harnesses: [], manifests: ["package.json"] },
         inGit: true,
         scope: "user",
         manifest: RULESYNC_MANIFEST,

@@ -3,14 +3,14 @@
 import type { Output } from "../../core/output.ts";
 import type { Manifest } from "../../core/schemas/manifest-schema.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
-import { CLI_RANGE, readManifest } from "../render/render-manifest.ts";
+import { CLI_RANGE, readManifest } from "../template-render/template-render-manifest.ts";
 import { fetchGit } from "./templates-git.ts";
 import { localTemplate } from "./templates-local.ts";
-import { fetchPackage, NpmFailure } from "./templates-npm.ts";
+import { fetchPackage, NpmError } from "./templates-npm.ts";
 import { parseSource, unusable } from "./templates-source.ts";
 
-/** A template found: its folder, its manifest, and its pin. */
-export interface Found {
+/** A fetched template: its folder, its manifest, and its pin. */
+export interface FetchedTemplate {
   readonly dir: string;
   readonly manifest: Manifest;
   readonly pin: TemplatePin;
@@ -65,13 +65,12 @@ async function fetchSource(
       pin: ({ id }) => ({ id, version, source: "npm", package: source.package }),
     };
   } catch (error) {
-    if (error instanceof NpmFailure)
-      throw unusable(given, `could not be fetched: ${error.message}`);
+    if (error instanceof NpmError) throw unusable(given, `could not be fetched: ${error.message}`);
     throw error;
   }
 }
 
-function checked(given: string, fetched: Fetched): Found {
+function checked(given: string, fetched: Fetched): FetchedTemplate {
   try {
     const manifest = readManifest(fetched.dir);
     return { dir: fetched.dir, manifest, pin: fetched.pin(manifest) };
@@ -88,6 +87,6 @@ export async function fetchExplicit(
   given: string,
   temp: string,
   out?: Pick<Output, "spin">,
-): Promise<Found> {
+): Promise<FetchedTemplate> {
   return checked(given, await fetchSource(root, given, temp, out));
 }

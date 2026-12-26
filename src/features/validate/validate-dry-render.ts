@@ -6,11 +6,18 @@ import { type TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import type { Engine } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";
-import { groupCollisions, hasCompatibleMerge } from "../render/render-check-collisions.ts";
-import type { TemplateIssue } from "../render/render-check.ts";
-import { render, renderModuleSetups, renderSetup } from "../render/render-template.ts";
-import type { TemplateFile } from "../render/render-template-files.ts";
-import { ownVariables, resolveVariables, valueSchema } from "../render/render-variables.ts";
+import { render, renderModuleSetups, renderSetup } from "../template-render/template-render.ts";
+import {
+  groupCollisions,
+  hasCompatibleMerge,
+} from "../template-render/template-render-check-collisions.ts";
+import type { TemplateDiagnostic } from "../template-render/template-render-check.ts";
+import type { TemplateFile } from "../template-render/template-render-files.ts";
+import {
+  ownVariables,
+  resolveVariables,
+  valueSchema,
+} from "../template-render/template-render-variables.ts";
 
 const SAMPLE_PROJECT = "sample-project";
 const SAMPLE_STRINGS = [
@@ -31,7 +38,7 @@ type VariableValue = Answers["variables"][string];
 type VariableDef = Manifest["variables"][string];
 
 interface DryRenderContext {
-  readonly targetPath: string;
+  readonly templateDir: string;
   readonly manifest: Manifest;
   readonly engine: Engine;
   readonly entriesById: ReadonlyMap<string, readonly FileEntry[]>;
@@ -131,7 +138,7 @@ function checkDynamicCollisions(
   rendered: readonly { readonly id: string; readonly path: string }[],
   entriesById: ReadonlyMap<string, readonly FileEntry[]>,
   seenCollisions: Set<string>,
-): TemplateIssue[] {
+): TemplateDiagnostic[] {
   return groupCollisions({
     items: rendered,
     seen: seenCollisions,
@@ -149,7 +156,7 @@ function runDryRenderCombo(
   ctx: DryRenderContext,
   scope: TargetScope,
   modules: readonly string[],
-): TemplateIssue[] {
+): TemplateDiagnostic[] {
   const sample = sampleVariablesFor(ctx.manifest, modules);
   if (sample.unmatched !== undefined) {
     if (ctx.warnedVars.has(sample.unmatched)) return [];
@@ -169,7 +176,7 @@ function runDryRenderCombo(
     answers,
     scope,
     ...(ctx.engine.layout === null ? {} : { layout: ctx.engine.layout }),
-    templateDir: ctx.targetPath,
+    templateDir: ctx.templateDir,
   };
   try {
     const rendered = render(renderOptions);
@@ -195,10 +202,10 @@ function runDryRenderCombo(
 
 /** Dry-renders `manifest` in memory across its declared scopes and module combinations. */
 export function dryRenderChecks(
-  targetPath: string,
+  templateDir: string,
   manifest: Manifest,
   files: readonly TemplateFile[],
-): TemplateIssue[] {
+): TemplateDiagnostic[] {
   const entriesById = new Map<string, FileEntry[]>();
   for (const file of files) {
     const list = entriesById.get(file.id) ?? [];
@@ -206,7 +213,7 @@ export function dryRenderChecks(
     entriesById.set(file.id, list);
   }
   const ctx: DryRenderContext = {
-    targetPath,
+    templateDir,
     manifest,
     engine: engineFor(manifest.format),
     entriesById,
@@ -217,7 +224,7 @@ export function dryRenderChecks(
   const allModules = Object.keys(manifest.modules);
   const moduleSets: readonly (readonly string[])[] =
     allModules.length === 0 ? [[]] : [[], allModules];
-  const diagnostics: TemplateIssue[] = [];
+  const diagnostics: TemplateDiagnostic[] = [];
   for (const scope of scopesFor(manifest)) {
     for (const modules of moduleSets) {
       diagnostics.push(...runDryRenderCombo(ctx, scope, modules));

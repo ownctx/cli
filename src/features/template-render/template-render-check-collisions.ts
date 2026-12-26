@@ -3,10 +3,10 @@
 import { mergeShape } from "../../core/schemas/file-entry-schema.ts";
 import { type FileEntry, MANIFEST } from "../../core/schemas/manifest-schema.ts";
 import { byCodePoint } from "../../core/text.ts";
-import { areConditionsMutuallyExclusive } from "./render-check-when.ts";
-import { fileLabel, type TemplateFile } from "./render-template-files.ts";
+import { areConditionsMutuallyExclusive } from "./template-render-check-when.ts";
+import { fileLabel, type TemplateFile } from "./template-render-files.ts";
 
-/** Structured path collision issue matching `TemplateIssue` and `ValidateDiagnostic`. */
+/** Structured path collision issue matching `TemplateDiagnostic` and `TemplateDiagnostic`. */
 export interface PathCollisionIssue {
   readonly severity: "error";
   readonly code: "PATH_COLLISION";

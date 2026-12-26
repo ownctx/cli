@@ -5,11 +5,11 @@ import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
 import { DataError } from "../../core/schemas/schema-validate.ts";
 import { isLiquid } from "../../core/schemas/variable-schema.ts";
 import { engineFor } from "../../engines/engines.ts";
-import { detectPathCollisions } from "./render-check-collisions.ts";
-import { liquid, parseLiquid } from "./render-liquid.ts";
-import { ownctxKeys } from "./render-provided.ts";
-import { fileLabel, type TemplateFile, whenTemplate } from "./render-template-files.ts";
-import { computed } from "./render-variables.ts";
+import { detectPathCollisions } from "./template-render-check-collisions.ts";
+import { fileLabel, type TemplateFile, whenTemplate } from "./template-render-files.ts";
+import { liquid, parseLiquid } from "./template-render-liquid.ts";
+import { ownctxKeys } from "./template-render-provided.ts";
+import { computed } from "./template-render-variables.ts";
 
 interface CheckedFile extends TemplateFile {
   readonly text: string;
@@ -29,8 +29,8 @@ export interface CheckInput {
 /** Severity level for structured template diagnostics. */
 export type CheckSeverity = "error" | "warning";
 
-/** A structured diagnostic produced by static template analysis. */
-export interface TemplateIssue {
+/** A structured diagnostic produced by static template analysis or dry-render validation. */
+export interface TemplateDiagnostic {
   readonly severity: CheckSeverity;
   readonly code: string;
   readonly file?: string | undefined;
@@ -38,7 +38,7 @@ export interface TemplateIssue {
   readonly remediation?: string | undefined;
 }
 
-interface Source {
+interface CheckSource {
   readonly label: string;
   readonly file: string;
   readonly text: string;
@@ -68,7 +68,7 @@ const WHEN_SHIFT = whenTemplate("\0").indexOf("\0");
 const EXPRESSION = (expression: string): string => `{{ ${expression} }}`;
 const EXPRESSION_SHIFT = EXPRESSION("\0").indexOf("\0");
 
-const placeOf = (source: Source, row: number, col: number): string =>
+const placeOf = (source: CheckSource, row: number, col: number): string =>
   `line:${String(row)}, col:${String(row === 1 ? col - source.shift : col)}`;
 
 function keysOf(segments: readonly unknown[]): string[] {
@@ -95,7 +95,7 @@ function sourcesOf(
   files: readonly CheckedFile[],
   setup: string | undefined,
   moduleSetups: Readonly<Record<string, string | undefined>> | undefined,
-): Source[] {
+): CheckSource[] {
   return [
     ...files.flatMap((file) => {
       const label = fileLabel(file.id);
@@ -151,7 +151,7 @@ function sourcesOf(
 }
 
 function checkVariableRef(
-  source: Source,
+  source: CheckSource,
   ref: Readonly<{ name: string; keys: readonly string[]; place: string }>,
   declared: ReadonlySet<string>,
   allowedOwnctx: Readonly<Record<string, unknown>>,
@@ -184,7 +184,7 @@ function checkVariableRef(
 }
 
 function analyzeSource(
-  source: Source,
+  source: CheckSource,
   declared: ReadonlySet<string>,
   allowedOwnctx: Readonly<Record<string, unknown>>,
 ): SourceAnalysis {
@@ -220,7 +220,7 @@ function analyzeSource(
   return { undefinedVars, referenced, usesRootRule };
 }
 
-const missingSetupIssue = (field: string, path: string): TemplateIssue => ({
+const missingSetupIssue = (field: string, path: string): TemplateDiagnostic => ({
   severity: "error",
   code: "MISSING_SETUP_FILE",
   file: MANIFEST,
@@ -232,8 +232,8 @@ function missingSetupIssues(
   manifest: Manifest,
   setup: string | undefined,
   moduleSetups: Readonly<Record<string, string | undefined>> | undefined,
-): TemplateIssue[] {
-  const issues: TemplateIssue[] = [];
+): TemplateDiagnostic[] {
+  const issues: TemplateDiagnostic[] = [];
   if (manifest.setup !== undefined && setup === undefined)
     issues.push(missingSetupIssue("setup", manifest.setup));
   for (const [name, entry] of Object.entries(manifest.modules)) {
@@ -253,7 +253,7 @@ function analyzePart(
   label: string,
   text: string,
   referenced: Set<string>,
-): { readonly issue?: TemplateIssue; readonly usesRootRule: boolean } {
+): { readonly issue?: TemplateDiagnostic; readonly usesRootRule: boolean } {
   let parsed: ReturnType<typeof parseLiquid>;
   try {
     parsed = parseLiquid(text, label);
@@ -280,11 +280,11 @@ function analyzePart(
 }
 
 function analyzeParts(parts: Readonly<Record<string, string>>): {
-  readonly issues: TemplateIssue[];
+  readonly issues: TemplateDiagnostic[];
   readonly referenced: Set<string>;
   readonly usesRootRule: boolean;
 } {
-  const issues: TemplateIssue[] = [];
+  const issues: TemplateDiagnostic[] = [];
   const referenced = new Set<string>();
   let usesRootRule = false;
   for (const [label, text] of Object.entries(parts)) {
@@ -299,8 +299,8 @@ function unusedVariableIssues(
   manifest: Manifest,
   referenced: ReadonlySet<string>,
   usesRootRule: boolean,
-): TemplateIssue[] {
-  const issues: TemplateIssue[] = [];
+): TemplateDiagnostic[] {
+  const issues: TemplateDiagnostic[] = [];
   for (const name of Object.keys(manifest.variables)) {
     // `ownctx.layout.rootRule` implicitly reads `prefix` via layoutValues when present.
     if (referenced.has(name) || (name === "prefix" && usesRootRule)) continue;
@@ -327,8 +327,8 @@ export function collectTemplateIssues({
   parts,
   setup,
   moduleSetups,
-}: CheckInput): TemplateIssue[] {
-  const issues: TemplateIssue[] = [...missingSetupIssues(manifest, setup, moduleSetups)];
+}: CheckInput): TemplateDiagnostic[] {
+  const issues: TemplateDiagnostic[] = [...missingSetupIssues(manifest, setup, moduleSetups)];
   const allowedOwnctx = ownctxKeys(engineFor(manifest.format).runsRulesync);
   const declared = new Set([...Object.keys(manifest.variables), OWNCTX]);
   const partResult = analyzeParts(parts);

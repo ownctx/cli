@@ -27,7 +27,7 @@ export interface PolicyDriftIssue {
 export interface PolicyComplianceInput {
   readonly root: string;
   readonly records: AllRecords;
-  readonly localTargets: readonly string[];
+  readonly localHarnesses: readonly string[];
   readonly scope: TargetScope;
   readonly policy: ManagedPolicy;
 }
@@ -123,7 +123,7 @@ export const checkPolicyRulesyncInstall = (channel: Channel, policy: ManagedPoli
   );
 };
 
-/** Refuses a persistence mode outside `policy.allowedPersistence` with `POLICY_VIOLATION` (exit 1). */
+/** Refuses a persistence value outside `policy.allowedPersistence` with `POLICY_VIOLATION` (exit 1). */
 export const checkPolicyPersistence = (persistence: Persistence, policy: ManagedPolicy): void => {
   checkAllowedValue(persistence, policy.allowedPersistence, "persistence", "allowedPersistence");
 };
@@ -166,7 +166,7 @@ export const filterAllowedGenerated = (
 ): readonly Generated[] => filterAllowed(generated, policy.allowedGenerated);
 
 /** Narrows candidate rulesync install channels to those permitted by `policy.allowedRulesyncInstall`. */
-export const filterAllowedChannels = (
+export const filterAllowedRulesyncInstall = (
   channels: readonly Channel[],
   policy: ManagedPolicy,
 ): readonly Channel[] => filterAllowed(channels, policy.allowedRulesyncInstall);
@@ -250,7 +250,7 @@ function checkRecordCompliance(
 export function evaluateInstalledPolicyCompliance(
   input: PolicyComplianceInput,
 ): readonly PolicyDriftIssue[] {
-  const { root, records, localTargets, scope, policy } = input;
+  const { root, records, localHarnesses, scope, policy } = input;
   const issues: PolicyDriftIssue[] = [];
   const entries = [
     ...(records.committed === null
@@ -273,8 +273,8 @@ export function evaluateInstalledPolicyCompliance(
     issues.push(...checkRecordCompliance(persistence, record, root, policy));
 
   const allowedHarnesses = policy.allowedHarnesses;
-  if (allowedHarnesses !== undefined && localTargets.length > 0) {
-    const disallowed = localTargets.filter((harness) => !allowedHarnesses.includes(harness));
+  if (allowedHarnesses !== undefined && localHarnesses.length > 0) {
+    const disallowed = localHarnesses.filter((harness) => !allowedHarnesses.includes(harness));
     if (disallowed.length > 0)
       issues.push(
         drift(

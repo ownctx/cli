@@ -4,7 +4,7 @@
 import { isAbsolute, resolve } from "node:path";
 import { isOfficialSource } from "../../core/official.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import { parseSource, type Source } from "./templates-source.ts";
+import { parseSource, type TemplateSource } from "./templates-source.ts";
 
 const GITHUB_URL =
   /^(?:(?:https?|ssh|git):\/\/(?:[^@/\s]+@)?github\.com\/|git@github\.com:)(?<rest>.+)$/iu;
@@ -53,13 +53,13 @@ function normalizeLocalPath(raw: string, root: string, keepTrailingSlash: boolea
 }
 
 interface CanonicalSource {
-  readonly kind: Source["kind"];
+  readonly kind: TemplateSource["kind"];
   readonly identity: string;
   readonly isOfficial: boolean;
 }
 
 function canonicalizeSource(source: string, root: string): CanonicalSource | null {
-  let parsed: Source;
+  let parsed: TemplateSource;
   try {
     parsed = parseSource(source);
   } catch {

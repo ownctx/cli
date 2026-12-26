@@ -1,4 +1,4 @@
-// `previewTemplate` (`ownctx render`): verifies dynamic official catalog route (`<id>` and
+// `renderTemplate` (`ownctx render`): verifies dynamic official catalog route (`<id>` and
 // `ownctx/<id>`), policy-after-resolution (`policy.allowedSources: ["official"]`),
 // `policy.officialCatalog: false` refusal, and fail-closed on unreachable official catalog.
 import { readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { bareRepo } from "../../../test/helpers/git-repos.ts";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
-import { previewTemplate } from "./preview.ts";
+import { renderTemplate } from "./render-command.ts";
 
 async function officialCatalogFixture() {
   const catalogRepo = await bareRepo();
@@ -41,7 +41,7 @@ async function officialCatalogFixture() {
   };
 }
 
-describe("previewTemplate dynamic official route and managed policy", () => {
+describe("renderTemplate dynamic official route and managed policy", () => {
   it("renders bare <id> and ownctx/<id> through verified official catalog entries under policy.allowedSources: ['official']", async () => {
     await using project = await sandbox();
     await using officialRepos = await officialCatalogFixture();
@@ -61,7 +61,7 @@ describe("previewTemplate dynamic official route and managed policy", () => {
       policy: { allowedSources: ["official"] },
     };
 
-    const bareWritten = await previewTemplate({
+    const bareWritten = await renderTemplate({
       root: project.project,
       source: "spec-driven",
       flags: { out: "out-bare" },
@@ -73,7 +73,7 @@ describe("previewTemplate dynamic official route and managed policy", () => {
       "# Rendered Official\n",
     );
 
-    const shorthandWritten = await previewTemplate({
+    const shorthandWritten = await renderTemplate({
       root: project.project,
       source: "ownctx/spec-driven",
       flags: { out: "out-shorthand" },
@@ -87,7 +87,7 @@ describe("previewTemplate dynamic official route and managed policy", () => {
     await using project = await sandbox();
 
     await expect(
-      previewTemplate({
+      renderTemplate({
         root: project.project,
         source: "ownctx/spec-driven",
         flags: { out: "out-policy" },
@@ -104,7 +104,7 @@ describe("previewTemplate dynamic official route and managed policy", () => {
     ).rejects.toMatchObject({ code: "POLICY_VIOLATION", exitCode: 1 });
 
     await expect(
-      previewTemplate({
+      renderTemplate({
         root: project.project,
         source: "spec-driven",
         flags: { out: "out-unreachable" },

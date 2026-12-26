@@ -3,7 +3,7 @@
 import pkg from "../../package.json" with { type: "json" };
 import type { Output } from "../core/output.ts";
 import { resolveScope } from "../core/scope.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import {
   catalogSkippedLines,
   installCommand,
@@ -32,7 +32,7 @@ export async function templates(
   const harnesses = installedHarnesses(target, pkg.version, (message) => {
     out.warn([message]);
   });
-  const settings = userSettings();
+  const settings = loadSettings();
   if (settings.warnings.length > 0) out.warn(settings.warnings);
   const { refresh = false, user: _user, ...filters } = flags;
   const listed = await out.spin("Fetching templates", () =>

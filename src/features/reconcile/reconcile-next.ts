@@ -2,7 +2,7 @@
 // rulesync ownctx runs for itself, its tools checked against it, and the render of the answers,
 // generated in mode native with the rulesync it is given.
 import { generateNativeNext } from "../rulesync/rulesync-init-native.ts";
-import { render, templateManifest } from "../render/render-template.ts";
+import { render, templateManifest } from "../template-render/template-render.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
 import { templateSources } from "../rulesync/rulesync-render-sources.ts";
 import { type Rulesync, rulesyncFor } from "../rulesync/rulesync-install.ts";

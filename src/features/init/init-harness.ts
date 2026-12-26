@@ -8,7 +8,7 @@ import type { Output } from "../../core/output.ts";
 import { applyPlan } from "../plan/plan.ts";
 import { entryMergeOf } from "../reconcile/reconcile-entries.ts";
 import { sayPlan } from "../reconcile/reconcile-review.ts";
-import { render, templateManifest } from "../render/render-template.ts";
+import { render, templateManifest } from "../template-render/template-render.ts";
 import {
   checkOwnRulesync,
   type HarnessInit,
@@ -20,7 +20,7 @@ import {
   applyTransferredConflicts,
   checkFileOwnershipCollisions,
 } from "../rulesync/rulesync-reconcile-sources.ts";
-import { initTrust } from "../templates/templates-trust-init.ts";
+import { installTrust } from "../templates/templates-trust-install.ts";
 import {
   checkTrackedCollisions,
   GITIGNORED_WARNINGS,
@@ -138,7 +138,7 @@ async function initHarnessNoMetadata(init: NativeInit, out: Output): Promise<boo
     out,
   });
   writeNoMetadataFiles(init, next);
-  const trust = await initTrust(
+  const trust = await installTrust(
     { pin: init.template, answers, templateDir, root, state: null, rulesync },
     flags,
     out,
@@ -180,7 +180,7 @@ async function planNativeRun(init: NativeInit, out: Output) {
 function buildNativeReport(
   init: NativeInit,
   switched: Awaited<ReturnType<typeof switchPlan>> | null,
-  trust: Awaited<ReturnType<typeof initTrust>>,
+  trust: Awaited<ReturnType<typeof installTrust>>,
 ): Record<string, unknown> {
   const { answers, detected, rulesync, switching } = init;
   const moved =
@@ -232,7 +232,7 @@ export async function initHarness(init: NativeInit, out: Output): Promise<boolea
       persistence: init.persistence,
     });
   }
-  const trust = await initTrust(
+  const trust = await installTrust(
     { pin: init.template, answers, templateDir: init.templateDir, root, state, rulesync },
     flags,
     out,

@@ -5,10 +5,10 @@ import { checkPathInside } from "../../core/files.ts";
 import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
 import { lf } from "../../core/text.ts";
 import { engineFor } from "../../engines/engines.ts";
-import type { RenderLiquid } from "./render-liquid.ts";
-import { fileLabel, type TemplateFile, templateText } from "./render-template-files.ts";
+import type { RenderLiquid } from "./template-render-liquid.ts";
+import { fileLabel, type TemplateFile, templateText } from "./template-render-files.ts";
 
-type Scope = Readonly<Record<string, unknown>>;
+type RenderContext = Readonly<Record<string, unknown>>;
 
 /**
  * The template being rendered: its folder, its manifest, and the render that reads its partials and
@@ -35,7 +35,7 @@ function checkPath(rendered: string, where: string): void {
 export function renderFile(
   source: FileSource,
   file: TemplateFile,
-  scope: Scope,
+  scope: RenderContext,
 ): { readonly path: string; readonly content: string } {
   const { id, path, entry } = file;
   const engine = engineFor(source.manifest.format);

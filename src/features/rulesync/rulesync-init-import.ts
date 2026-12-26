@@ -1,7 +1,7 @@
 // The import's part of init in mode rulesync: the project's own agent files planned into
 // `.rulesync/` before the preview, and the originals a selected tool writes back untracked only
 // after the yes.
-import { type ImportPlan, importLines } from "../import/import-reasons.ts";
+import { type ImportPlan, importLines } from "../import/import-plan.ts";
 import { untrack } from "../import/import-run.ts";
 import { planImport } from "../import/import.ts";
 import type { ImportInput } from "../import/import-collect.ts";
@@ -61,7 +61,7 @@ export function importFor(
     root: init.root,
     known: found.known,
     report: found.report,
-    tools: init.targets,
+    targets: init.targets,
     rulesync: init.rulesync,
     ignoreGenerated: ignoresGenerated(init.answers),
     gitignored: init.persistence === "gitignored",

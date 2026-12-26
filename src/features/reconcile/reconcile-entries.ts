@@ -5,8 +5,8 @@ import { mergeEntries, type Shape } from "../../core/entries.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
-import { isRootSource } from "../render/render-entries.ts";
-import { mergeShapes, templateManifest } from "../render/render-template.ts";
+import { isRootSource } from "../template-render/template-render-entries.ts";
+import { mergeShapes, templateManifest } from "../template-render/template-render.ts";
 import { rulesyncSharedMerge } from "../rulesync/rulesync-reconcile-copies.ts";
 import type { EntryMerge } from "./reconcile-plan.ts";
 

@@ -7,8 +7,8 @@ import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { checkGenerate } from "../../engines/rulesync/rulesync-validate.ts";
-import type { RenderedFile } from "../render/render-template.ts";
-import { fileLabel } from "../render/render-template-files.ts";
+import type { RenderedFile } from "../template-render/template-render.ts";
+import { fileLabel } from "../template-render/template-render-files.ts";
 import { templateSources } from "./rulesync-render-sources.ts";
 
 /**

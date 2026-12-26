@@ -3,7 +3,7 @@
 import type { Mode } from "../core/modes.ts";
 import type { Output } from "../core/output.ts";
 import { type ModeFlags, switchMode } from "../features/init/init-mode.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import { openWriteCommand, outroFor, printNoOp } from "./scoped-command.ts";
 
 /** Runs `ownctx mode <mode> [template]` in `cwd` (or user scope when `--scope user` / `-u` is passed). */
@@ -15,7 +15,7 @@ export async function mode(cwd: string, to: Mode, flags: ModeFlags, out: Output)
       to,
       flags,
       out,
-      settings: userSettings(),
+      settings: loadSettings(),
     })
   ) {
     out.outro("Done.");

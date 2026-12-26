@@ -15,7 +15,7 @@ import { toTemplateView } from "../init/init-reconcile.ts";
 import { declaredMergeShapes } from "../reconcile/reconcile-entries.ts";
 import { localTemplateDir } from "../reconcile/reconcile-select.ts";
 import type { AllRecords, InstalledTemplate } from "../../core/schemas/record-schema.ts";
-import { isRootSource, mergeRootFile } from "../render/render-entries.ts";
+import { isRootSource, mergeRootFile } from "../template-render/template-render-entries.ts";
 import {
   isEmptyOrSchemaOnly,
   isRulesyncSharedFile,

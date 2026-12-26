@@ -8,8 +8,8 @@ import { EXIT } from "../../core/exit.ts";
 import { CliError } from "../../core/output.ts";
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
 import { unitFixture } from "../../../test/helpers/unit-fixture.ts";
+import type { TemplateDiagnostic } from "../template-render/template-render-check.ts";
 import {
-  type ValidateDiagnostic,
   type ValidateOptions,
   type ValidateResult,
   validateTemplate,
@@ -177,7 +177,7 @@ describe("validateTemplate", () => {
     });
 
     const result = validateTemplate(fx.project);
-    const diagnostics: readonly ValidateDiagnostic[] = result.diagnostics;
+    const diagnostics: readonly TemplateDiagnostic[] = result.diagnostics;
     expect(result.valid).toBe(false);
 
     const syntax = diagnostics.find((d) => d.code === "LIQUID_SYNTAX");

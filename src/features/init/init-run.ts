@@ -25,7 +25,7 @@ import {
   resolveLocalTargets,
 } from "../rulesync/rulesync-init-targets.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
-import type { Chosen, InstallTemplateChoice } from "../templates/templates-choice.ts";
+import type { ChosenTemplate, InstallTemplateChoice } from "../templates/templates-choice.ts";
 import { initHarness } from "./init-harness.ts";
 import { answersFor, type InitFlags } from "./init-questions.ts";
 import {
@@ -72,7 +72,7 @@ export interface Run {
   readonly installed: InstalledTemplate | null;
   readonly state: TemplateRecordView | null;
   readonly persistence: Persistence;
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly change: InitChange | undefined;
   readonly scope: TargetScope;
   readonly settings: InstallTemplateChoice["settings"];
@@ -222,7 +222,7 @@ async function dispatchInit(options: {
     setupFiles,
     template: template.pin,
   };
-  const detected = [...new Set(report.tools)];
+  const detected = [...new Set(report.harnesses)];
   if (answers.mode === "native") {
     return (await initHarness({ ...init, detected, template: template.pin }, out)) ? done : null;
   }
@@ -282,7 +282,7 @@ export async function initWith(run: Run, out: Output): Promise<Initialized | nul
     ...new Set([
       ...resolved.active,
       ...runState.projectConfig.own,
-      ...runState.report.tools,
+      ...runState.report.harnesses,
       ...runState.report.shared.flatMap((folder) => folder.targets),
     ]),
   ];

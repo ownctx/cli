@@ -3,7 +3,7 @@
 // the host keeps in `.ownctx/templates/`, which init lists among its choices.
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
-import { readManifest } from "../render/render-manifest.ts";
+import { readManifest } from "../template-render/template-render-manifest.ts";
 import { gitTopLevel } from "../../core/git.ts";
 import { run } from "../../core/process.ts";
 import { withTemp } from "../../core/temp.ts";
@@ -23,7 +23,7 @@ export interface Detected {
 }
 
 /** Lists the templates in `root`'s `.ownctx/templates/`; reads their manifests, runs nothing. */
-export function detectTemplates(root: string): Detected {
+export function scanLocalTemplates(root: string): Detected {
   const folder = join(root, TEMPLATES_FOLDER);
   if (!existsSync(folder)) return { found: [], skipped: [] };
   const found: Detected["found"][number][] = [];
@@ -57,7 +57,7 @@ async function git(
  * The tree hash of `dir`'s files as they are, through an index of its own: in the repository holding
  * `dir`, whose objects then keep it for an upgrade's merge base, else in a throwaway one.
  */
-export function treeOf(source: string, dir: string): Promise<string> {
+export function gitTreeHash(source: string, dir: string): Promise<string> {
   return withTemp("tree", async (temp) => {
     const index = { GIT_INDEX_FILE: join(temp, "index") };
     const top = await gitTopLevel(dir);
@@ -88,7 +88,7 @@ export async function localTemplate(
   const dir = resolve(root, path);
   if (!existsSync(dir)) throw unusable(path, `names no folder: ${dir}`);
   const recorded = relative(root, dir).split(sep).join("/") || ".";
-  return { dir, path: recorded, tree: await treeOf(path, dir) };
+  return { dir, path: recorded, tree: await gitTreeHash(path, dir) };
 }
 
 /** Whether the folder `dir` sits outside any git repository, so no object keeps it for an upgrade's merge base. */

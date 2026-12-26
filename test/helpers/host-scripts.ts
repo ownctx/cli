@@ -1,7 +1,7 @@
 // What the tests of the scripts ownctx ships to hosts share: the template rendered for a host named
 // `acme` by `render()`, since no rulesync run is needed to read a file.
 import type { Answers } from "../../src/core/schemas/record-schema.ts";
-import { render } from "../../src/features/render/render-template.ts";
+import { render } from "../../src/features/template-render/template-render.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 
 const ACME_VARIABLES = {

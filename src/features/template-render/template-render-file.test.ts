@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { templateFixture } from "../../../test/helpers/template.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
-import { render } from "./render-template.ts";
+import { render } from "./template-render.ts";
 
 const answers: Answers = {
   mode: "rulesync",

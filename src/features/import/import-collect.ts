@@ -6,13 +6,13 @@ import { join } from "node:path";
 import { isRootRule } from "../../engines/rulesync/rulesync-rules.ts";
 import { CliError } from "../../core/output.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
-import * as reasons from "./import-reasons.ts";
-import { bodyOf, type Imported, importIn, rootRuleFile } from "./import-run.ts";
-import type { SourceInput, Sources } from "./import-sources.ts";
+import * as reasons from "./import-plan.ts";
+import { bodyOf, importIn, type ImportResult, rootRuleFile } from "./import-run.ts";
+import type { ImportSourceInput, ImportSources } from "./import-sources.ts";
 
-export const AGAIN = "then run init again; nothing was written";
+export const AGAIN = "then run ownctx install again; nothing was written";
 
-export interface ImportInput extends SourceInput {
+export interface ImportInput extends ImportSourceInput {
   readonly rulesync: Rulesync;
   /**
    * Which content the project rule keeps when root files differ: `both`, or one of `files` (root
@@ -32,7 +32,7 @@ export interface ImportInput extends SourceInput {
   readonly onWarn?: ((message: string) => void) | undefined;
 }
 
-export interface Collected {
+export interface CollectedImport {
   readonly files: Map<string, string>;
   /** Each root file's own text, by the root file. */
   readonly roots: Map<string, string>;
@@ -46,7 +46,7 @@ export interface Collected {
   readonly notes: string[];
 }
 
-function addFile(c: Collected, file: readonly [string, string], from: string): void {
+function addFile(c: CollectedImport, file: readonly [string, string], from: string): void {
   const [path, content] = file;
   if (c.files.has(path) && c.files.get(path) !== content)
     throw new CliError(
@@ -58,9 +58,9 @@ function addFile(c: Collected, file: readonly [string, string], from: string): v
 
 // Records what the import made of one source, and keeps an imported rule for the round trip.
 function recordOne(
-  c: Collected,
-  job: Readonly<{ sources: Sources; result: Imported; taken: ReadonlySet<string> }>,
-  source: reasons.Source,
+  c: CollectedImport,
+  job: Readonly<{ sources: ImportSources; result: ImportResult; taken: ReadonlySet<string> }>,
+  source: reasons.ProjectSourceFile,
 ): void {
   const { sources, result, taken } = job;
   c.copied.add(source.path);
@@ -87,17 +87,17 @@ function recordOne(
 const group = (path: string): string =>
   path.startsWith(".rulesync/skills/") ? path.split("/").slice(0, 3).join("/") : path;
 
-/** Options for importing one target's or shared folder's sources into a `Collected` accumulator. */
+/** Options for importing one target's or shared folder's sources into a `CollectedImport` accumulator. */
 export interface ImportOneOptions {
   readonly dir: string;
-  readonly sources: Sources;
+  readonly sources: ImportSources;
   /** True when importing a folder shared across multiple targets. */
   readonly shared: boolean;
 }
 
 /** Imports `options.sources` in `options.dir` and collects what it gives into `c`. */
 export async function importOne(
-  c: Collected,
+  c: CollectedImport,
   input: ImportInput,
   options: ImportOneOptions,
 ): Promise<void> {
@@ -129,7 +129,7 @@ export async function importOne(
  * The project rule: every imported root file's own text, AGENTS.md first, or the one chosen when
  * they differ; returns the root files it keeps.
  */
-export async function projectRule(c: Collected, input: ImportInput): Promise<string[]> {
+export async function projectRule(c: CollectedImport, input: ImportInput): Promise<string[]> {
   const entries = [...c.roots]
     .map(([file, text]) => ({ file, text }))
     .toSorted((a, b) => Number(b.file === "AGENTS.md") - Number(a.file === "AGENTS.md"))

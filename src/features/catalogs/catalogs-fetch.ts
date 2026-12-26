@@ -3,7 +3,7 @@
 import { CliError } from "../../core/output.ts";
 import { withTemp } from "../../core/temp.ts";
 import { fetchGit, type GitSource } from "../templates/templates-git.ts";
-import { type CatalogRead, readCatalogFolder } from "./catalogs-read.ts";
+import { type CatalogData, readCatalogFolder } from "./catalogs-read.ts";
 
 // Short timeout because interactive listings wait on each git fetch.
 const TIMEOUT = 10_000;
@@ -24,7 +24,7 @@ const reasonOf = (message: string, given: string): string =>
 export function fetchCatalog(
   given: string,
   source: GitSource,
-): Promise<CatalogRead & { readonly commit: string }> {
+): Promise<CatalogData & { readonly commit: string }> {
   return withTemp("catalog", async (dir) => {
     try {
       const { dir: root, commit } = await fetchGit(given, source, dir, TIMEOUT);

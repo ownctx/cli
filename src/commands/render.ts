@@ -1,12 +1,12 @@
 // `ownctx render <template> --out <dir>`: renders a template's files in its own format into an
 // empty folder without creating `.ownctx/` metadata or running Rulesync.
 import { okDocument, type Output } from "../core/output.ts";
-import { type PreviewFlags, previewTemplate } from "../features/preview/preview.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { type RenderFlags, renderTemplate } from "../features/render/render-command.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import { type ScopeFlags, scopeFlagOf } from "./scoped-command.ts";
 
 /** Flags accepted by `ownctx render <template> --out <dir>`. */
-export interface RenderCommandFlags extends PreviewFlags, ScopeFlags {}
+export interface RenderCommandFlags extends RenderFlags, ScopeFlags {}
 
 /** Runs `ownctx render <template> --out <dir>` in `cwd`. */
 export async function renderCommand(
@@ -16,9 +16,9 @@ export async function renderCommand(
   out: Output,
 ): Promise<void> {
   const scope = scopeFlagOf(flags);
-  const settings = userSettings();
+  const settings = loadSettings();
   if (settings.warnings.length > 0) out.warn(settings.warnings);
-  const written = await previewTemplate({
+  const written = await renderTemplate({
     root: cwd,
     source: template,
     flags: { ...flags, scope },

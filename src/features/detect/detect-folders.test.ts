@@ -2,7 +2,7 @@
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import { foldersOf } from "./detect-folders.ts";
 
 const variables = Object.entries(templateManifest(FIXTURE_TEMPLATE).variables);

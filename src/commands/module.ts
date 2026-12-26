@@ -3,7 +3,7 @@
 import type { Output } from "../core/output.ts";
 import { resolveScope } from "../core/scope.ts";
 import { changeModule, listModules, type ModuleFlags } from "../features/init/init-module.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import {
   openWriteCommand,
   outroFor,
@@ -25,7 +25,7 @@ export async function moduleAdd(
     change: { module, on: true },
     flags,
     out,
-    settings: userSettings(),
+    settings: loadSettings(),
   });
   if (changed?.applied === true) {
     out.say(`${module} is on.`);
@@ -50,7 +50,7 @@ export async function moduleRemove(
     change: { module, on: false },
     flags,
     out,
-    settings: userSettings(),
+    settings: loadSettings(),
   });
   if (changed === null) {
     printNoOp(out, `${module} is not on: nothing to remove.`, { diff: flags.diff });

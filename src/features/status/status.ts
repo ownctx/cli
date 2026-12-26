@@ -20,7 +20,7 @@ import { DataError } from "../../core/schemas/schema-validate.ts";
 import { openTree } from "../../core/tree.ts";
 import { readProjectConfig } from "../rulesync/rulesync-init-targets.ts";
 import { RULESYNC_LOCAL_CONFIG } from "../rulesync/rulesync-plan.ts";
-import { userSettings } from "../templates/templates-config.ts";
+import { loadSettings } from "../templates/templates-config.ts";
 import { evaluateInstalledPolicyCompliance } from "../templates/templates-policy.ts";
 import {
   checkGitExcludeStatus,
@@ -124,7 +124,7 @@ export async function inspectStatus(
   options: { readonly scope?: TargetScope | undefined; readonly user?: boolean | undefined } = {},
 ): Promise<StatusReport> {
   const issues: StatusIssue[] = [];
-  const settings = userSettings();
+  const settings = loadSettings();
   const warnings: string[] = [...settings.warnings];
   const records = readRecordsSafe(root, warnings, issues);
   const scope = effectiveScope({ scope: options.scope, user: options.user }, records);
@@ -160,7 +160,7 @@ export async function inspectStatus(
     ...evaluateInstalledPolicyCompliance({
       root,
       records,
-      localTargets: localHarnesses,
+      localHarnesses,
       scope,
       policy: settings.policy,
     }),

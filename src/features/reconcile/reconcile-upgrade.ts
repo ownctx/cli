@@ -15,7 +15,7 @@ import {
   RECORD_LOCAL_FILE,
 } from "../../core/schemas/record-schema.ts";
 import { toTemplateView } from "../init/init-reconcile.ts";
-import { type UserSettings, userSettings } from "../templates/templates-config.ts";
+import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyScope,
   checkSourceAllowed,
@@ -152,14 +152,14 @@ export async function runUpgrade(
   root: string,
   flags: UpgradeFlags,
   out: Output,
-  settings?: UserSettings,
+  settings?: EffectiveSettings,
 ): Promise<string | null> {
   const records = readAllRecords(root, pkg.version, {
     onWarn: (message) => {
       out.warn([message]);
     },
   });
-  const policy = (settings ?? userSettings()).policy ?? {};
+  const policy = (settings ?? loadSettings()).policy ?? {};
   const scope = effectiveScope({ scope: flags.scope, user: flags.user }, records);
   checkPolicyScope(scope, policy);
   const targets = selectUpgradeTargets(records, flags.templates);

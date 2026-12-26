@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { mergeRootFile } from "./render-entries.ts";
+import { mergeRootFile } from "./template-render-entries.ts";
 import { readJsonc } from "../../core/jsonc.ts";
 
 const MCP = ".rulesync/mcp.jsonc";

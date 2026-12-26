@@ -7,7 +7,7 @@ import type { Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";
 import { importedSources } from "../../engines/rulesync/rulesync-convert.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
-import { render, type RenderedFile, templateManifest } from "../render/render-template.ts";
+import { render, type RenderedFile, templateManifest } from "../template-render/template-render.ts";
 
 /**
  * The `.rulesync/` sources of the template in `templateDir` for `answers`,

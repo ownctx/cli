@@ -2,9 +2,9 @@
 // variable's value, from a flag, a question, the detection, or the record), a default rendered where it
 // reads the project folder's name, and the computed ones rendered into the render's scope.
 import * as v from "valibot";
-import { evalLiquid, renderLiquid } from "./render-liquid.ts";
+import { evalLiquid, renderLiquid } from "./template-render-liquid.ts";
 import { MANIFEST } from "../../core/schemas/manifest-schema.ts";
-import type { OwnctxValues } from "./render-provided.ts";
+import type { OwnctxValues } from "./template-render-provided.ts";
 import type { Manifest, Variable } from "../../core/schemas/manifest-schema.ts";
 import { FOLDER, isLiquid, VALUE_FLOOR } from "../../core/schemas/variable-schema.ts";
 import { DataError, parseData } from "../../core/schemas/schema-validate.ts";
@@ -230,27 +230,27 @@ export function checkVariables(
   return { ...parseData(schema, { variables: given }, ANSWERS).variables };
 }
 
-/** A render's scope: the values ownctx provides, and the template's own and computed variables. */
-export type Scope = Readonly<Record<string, unknown>> & { readonly ownctx: OwnctxValues };
+/** A render's context: the values ownctx provides, and the template's own and computed variables. */
+export type RenderContext = Readonly<Record<string, unknown>> & { readonly ownctx: OwnctxValues };
 
 /**
- * The scope the template's files render with: the values ownctx `provided`, under `ownctx`, its
- * modules each one the manifest declares; the template's own `variables` (`checkVariables`); then each
- * computed variable in its order, of its type.
+ * The render context the template's files render with: the values ownctx `provided`, under
+ * `ownctx`, its modules each one the manifest declares; the template's own `variables`
+ * (`checkVariables`); then each computed variable in its order, of its type.
  */
-export function scopeOf(
+export function renderContextOf(
   manifest: Manifest,
   provided: OwnctxValues,
   variables: Readonly<Record<string, unknown>>,
-): Scope {
+): RenderContext {
   const installed = installedOf(manifest, provided.modules);
-  const scope: Record<string, unknown> & Scope = {
+  const context: Record<string, unknown> & RenderContext = {
     ...checkVariables(manifest, installed, variables),
     ownctx: { ...provided, modules: installed },
   };
   for (const [name, variable] of inScope(manifest, installed)) {
     const value = computed(variable);
-    if (value !== undefined) scope[name] = computedValue(name, variable, value, scope);
+    if (value !== undefined) context[name] = computedValue(name, variable, value, context);
   }
-  return scope;
+  return context;
 }

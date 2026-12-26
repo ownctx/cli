@@ -38,7 +38,7 @@ export interface SkippedFile {
 }
 
 /** What a catalog's checkout holds. */
-export interface CatalogRead {
+export interface CatalogData {
   readonly name: string;
   readonly description: string;
   readonly entries: readonly CatalogEntry[];
@@ -160,7 +160,7 @@ function walk(dir: string): Walked {
  * The catalog checked out at `dir`: its name, description, valid entries, and the files skipped with
  * why; a DataError naming `catalog.json` when it is missing or invalid.
  */
-export function readCatalogFolder(dir: string): CatalogRead {
+export function readCatalogFolder(dir: string): CatalogData {
   const head = join(dir, CATALOG_FILE);
   if (!existsSync(head))
     throw new DataError(`${CATALOG_FILE}: missing, so this is no catalog repository`);

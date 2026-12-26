@@ -3,7 +3,7 @@
 import type { Output } from "../core/output.ts";
 import type { InitFlags } from "../features/init/init-questions.ts";
 import { reconfigureProject } from "../features/init/init-reconfigure.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import { openScopedCommand, outroFor } from "./scoped-command.ts";
 
 /** Runs `ownctx reconfigure [template]` in `cwd` (or user scope when `--scope user` / `-u` is passed). */
@@ -15,6 +15,6 @@ export async function reconfigure(
 ): Promise<void> {
   const { root: target } = openScopedCommand(cwd, "ownctx reconfigure", flags, out);
   const effectiveFlags = template === undefined ? flags : { ...flags, template };
-  const done = await reconfigureProject(target, effectiveFlags, out, userSettings());
+  const done = await reconfigureProject(target, effectiveFlags, out, loadSettings());
   out.outro(outroFor(done !== null, flags, { applied: "Done.", noop: "Already up to date." }));
 }

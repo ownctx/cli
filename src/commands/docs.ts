@@ -3,10 +3,10 @@
 import type { Output } from "../core/output.ts";
 import {
   listDocTopics,
-  listSchemaTopics,
+  listSchemas,
   readDocTopic,
-  readSchemaTopic,
-} from "../features/docs/docs.ts";
+  readSchema,
+} from "../features/docs/docs-topics.ts";
 import { printReport } from "./scoped-command.ts";
 
 const stripTrailingNewline = (text: string): string => text.replace(/\n$/u, "");
@@ -15,7 +15,7 @@ const stripTrailingNewline = (text: string): string => text.replace(/\n$/u, "");
 export function docsCommand(topic: string | undefined, out: Output): void {
   if (topic === undefined) {
     const topics = listDocTopics();
-    const schemas = listSchemaTopics();
+    const schemas = listSchemas();
     if (out.json) {
       printReport(out, { topics, schemas });
       return;
@@ -40,7 +40,7 @@ export function docsCommand(topic: string | undefined, out: Output): void {
 
 /** Runs `ownctx docs schema [name]` (default `"manifest"`), printing raw JSON Schema or JSON envelope. */
 export function docsSchemaCommand(name: string | undefined, out: Output): void {
-  const schema = readSchemaTopic(name);
+  const schema = readSchema(name);
   if (out.json) {
     printReport(out, schema);
     return;

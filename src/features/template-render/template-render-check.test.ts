@@ -5,8 +5,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { manifestSchema } from "../../core/schemas/manifest-schema.ts";
 import { parseData } from "../../core/schemas/schema-validate.ts";
 import { check } from "../../../test/helpers/template-check.ts";
-import { hasCompatibleMerge } from "./render-check-collisions.ts";
-import { type CheckSeverity, collectTemplateIssues, type TemplateIssue } from "./render-check.ts";
+import { hasCompatibleMerge } from "./template-render-check-collisions.ts";
+import {
+  type CheckSeverity,
+  collectTemplateIssues,
+  type TemplateDiagnostic,
+} from "./template-render-check.ts";
 
 describe("an undeclared variable", () => {
   it("is refused in a branch no answer takes, naming the file, the line, and the name", () => {
@@ -123,7 +127,7 @@ describe("native-format ownctx.layout refusal", () => {
             },
             files: [{ source: "", when: 'ownctx.scope == "project" or ownctx.scope == "user"' }],
           },
-          setup: "Scope: {{ ownctx.scope }}\n",
+          setup: "RenderContext: {{ ownctx.scope }}\n",
           moduleSetups: { hooks: "Module scope: {{ ownctx.scope }}\n" },
         },
       ),
@@ -322,7 +326,7 @@ describe("structured template issue collection", () => {
     });
     const entry = manifest.files[0];
     if (entry === undefined) throw new Error("expected default file entry");
-    const issues: readonly TemplateIssue[] = collectTemplateIssues({
+    const issues: readonly TemplateDiagnostic[] = collectTemplateIssues({
       manifest,
       files: [
         { id: "rules/a.md", path: "rules/a.md", entry, text: "{{ prefix }} {{ ghost }}\n" },

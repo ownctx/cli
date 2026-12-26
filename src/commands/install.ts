@@ -14,7 +14,7 @@ import { initProject } from "../features/init/init-project.ts";
 import type { Initialized } from "../features/init/init-run.ts";
 import { checkFlags, type InitFlags } from "../features/init/init-questions.ts";
 import { rulesyncTrackedFiles } from "../features/rulesync/rulesync-plan.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import { outsideGit } from "../features/templates/templates-local.ts";
 import { checkMultiTemplateFlags } from "./program-flags.ts";
 import { openWriteCommand, outroFor } from "./scoped-command.ts";
@@ -101,7 +101,7 @@ export async function install(
       templates: resolvedTemplates,
       flags,
       out,
-      settings: userSettings(),
+      settings: loadSettings(),
     });
     out.outro("Done.");
     return;
@@ -109,7 +109,7 @@ export async function install(
 
   const effectiveFlags =
     resolvedTemplates[0] === undefined ? flags : { ...flags, template: resolvedTemplates[0] };
-  const done = await initProject(target, effectiveFlags, out, userSettings());
+  const done = await initProject(target, effectiveFlags, out, loadSettings());
   if (done === null) {
     out.outro(outroFor(false, flags, { applied: "Done.", noop: "Already up to date." }));
     return;

@@ -152,7 +152,7 @@ export async function resolveGitignoredCoexistence(options: {
   };
   readonly manifest: Manifest;
   readonly records: AllRecords;
-  readonly report: { readonly tools: readonly string[] };
+  readonly report: { readonly harnesses: readonly string[] };
   readonly localTargets: readonly string[];
   readonly askHarness: (initial: string, only: readonly string[]) => Promise<string>;
 }): Promise<CoexistenceResolution> {
@@ -195,7 +195,7 @@ export async function resolveGitignoredCoexistence(options: {
     return forcedNative(harness);
   }
 
-  const detected = SHORT_TARGETS.filter((target) => report.tools.includes(target));
+  const detected = SHORT_TARGETS.filter((target) => report.harnesses.includes(target));
   if (detected.length > 0) {
     const harness = await pickSingleHarness({
       candidates: detected,

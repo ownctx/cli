@@ -14,9 +14,9 @@ import type {
 } from "../../core/schemas/record-schema.ts";
 import { checkTemplateScope, effectiveScope } from "../../core/scope.ts";
 import { foldersOf } from "../detect/detect-folders.ts";
-import { projectName } from "../render/render-provided.ts";
+import { projectName } from "../template-render/template-render-provided.ts";
 import {
-  type Chosen,
+  type ChosenTemplate,
   chooseTemplateForInstall,
   type InstallTemplateChoice,
 } from "../templates/templates-choice.ts";
@@ -59,7 +59,7 @@ async function resolveTargetTemplate(
   root: string,
   target: InstalledTemplate,
   out: Pick<Output, "say" | "note" | "warn" | "spin">,
-): Promise<Chosen> {
+): Promise<ChosenTemplate> {
   const template = await resolveTemplate(root, { pinned: target.record.template }, out);
   try {
     const variables = Object.entries(template.manifest.variables);
@@ -165,7 +165,7 @@ async function resolveTemplateForRun(options: {
   readonly installed: InstalledTemplate | null;
   readonly settings: InstallTemplateChoice["settings"];
   readonly out: Output;
-}): Promise<Chosen> {
+}): Promise<ChosenTemplate> {
   const { root, flags, preflight, installed, settings, out } = options;
   if (installed !== null) {
     checkSourceAllowed(pinToSource(installed.record.template, root), preflight.policy, root);
@@ -201,7 +201,7 @@ function validateTemplateForRun(options: {
   readonly scope: TargetScope;
   readonly installed: InstalledTemplate | null;
   readonly state: TemplateRecordView | null;
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly change: InitChange | undefined;
   readonly out: Output;
 }): InitChange | undefined {

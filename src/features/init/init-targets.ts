@@ -12,14 +12,18 @@ import {
   RECORD_FILE,
 } from "../../core/schemas/record-schema.ts";
 import { effectiveScope } from "../../core/scope.ts";
-import type { Report } from "../detect/detect.ts";
+import type { DetectReport } from "../detect/detect.ts";
 import { checkPolicyScope } from "../templates/templates-policy.ts";
 
 /**
  * Refuses `--root-rule` in mode native (invalid usage, exit 2) or when it names no root file the
  * project has. When root files do not differ, import keeps both and the flag changes nothing.
  */
-export function checkRootRule(choice: string | undefined, report: Report, mode?: string): void {
+export function checkRootRule(
+  choice: string | undefined,
+  report: DetectReport,
+  mode?: string,
+): void {
   if (choice !== undefined && mode === "native")
     throw new CliError(
       "ROOT_RULE_IN_NATIVE",

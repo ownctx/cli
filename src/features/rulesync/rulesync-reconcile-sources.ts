@@ -30,7 +30,7 @@ import type { PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { findRulesync, type Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared } from "../../engines/rulesync/rulesync-shared.ts";
 import type { InitPlan } from "../init/init-types.ts";
-import { isRootSource } from "../render/render-entries.ts";
+import { isRootSource } from "../template-render/template-render-entries.ts";
 import { dryRunGeneratedPaths } from "./rulesync-reconcile-copies.ts";
 import { type CheckedRender, checkedRender } from "./rulesync-render-validate.ts";
 

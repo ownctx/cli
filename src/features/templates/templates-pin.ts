@@ -6,9 +6,9 @@ import { gitTopLevel } from "../../core/git.ts";
 import type { Output } from "../../core/output.ts";
 import { run } from "../../core/process.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
-import { readManifest } from "../render/render-manifest.ts";
-import { fetchExplicit, type Found, reasonOf } from "./templates-fetch.ts";
-import { treeOf } from "./templates-local.ts";
+import { readManifest } from "../template-render/template-render-manifest.ts";
+import { type FetchedTemplate, fetchExplicit, reasonOf } from "./templates-fetch.ts";
+import { gitTreeHash } from "./templates-local.ts";
 import { unpackTar } from "./templates-npm.ts";
 import { unusable } from "./templates-source.ts";
 
@@ -32,7 +32,7 @@ function exactSource(pin: Exclude<Pin, LocalPin>): string {
 
 async function asRecorded(given: string, pin: LocalPin, folder: string, why: string) {
   if (!existsSync(folder)) throw unusable(given, `names no folder any more, and ${why}`);
-  if ((await treeOf(given, folder)) !== pin.tree)
+  if ((await gitTreeHash(given, folder)) !== pin.tree)
     throw unusable(given, `has changed since its render, and ${why}`);
   return folder;
 }
@@ -76,7 +76,7 @@ export async function fetchPinned(
   pin: Pin,
   temp: () => Promise<string>,
   out?: Pick<Output, "spin">,
-): Promise<Found> {
+): Promise<FetchedTemplate> {
   if (pin.source !== "local")
     return { ...(await fetchExplicit(root, exactSource(pin), await temp(), out)), pin };
   const dir = await archived(root, pin, await temp());

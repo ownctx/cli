@@ -4,14 +4,14 @@
 import { CliError, type Output } from "../../core/output.ts";
 import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { readOfficialCatalog } from "../catalogs/catalogs.ts";
-import type { UserSettings } from "./templates-config.ts";
-import { fetchExplicit, type Found } from "./templates-fetch.ts";
+import type { EffectiveSettings } from "./templates-config.ts";
+import { type FetchedTemplate, fetchExplicit } from "./templates-fetch.ts";
 import { fetchPinned } from "./templates-pin.ts";
 import { isBareTemplateId, parseOfficialShorthand, unusable } from "./templates-source.ts";
-import { type Resolved, withFetched } from "./templates-temp.ts";
+import { type ResolvedTemplate, withFetched } from "./templates-temp.ts";
 
-/** The concrete template target to fetch: a source specifier or a recorded pin. */
-export type Wanted = { readonly source: string } | { readonly pinned: TemplatePin };
+/** The concrete template request to fetch: a source specifier or a recorded pin. */
+export type TemplateRequest = { readonly source: string } | { readonly pinned: TemplatePin };
 
 /** A template chosen from a catalog: its source, catalog format, and catalog location. */
 export interface CatalogPick {
@@ -40,7 +40,7 @@ export interface ResolvedTemplateInput {
  */
 export async function resolveTemplateInput(
   given: string,
-  settings: UserSettings,
+  settings: EffectiveSettings,
   out: Pick<Output, "note" | "spin">,
 ): Promise<ResolvedTemplateInput> {
   const officialId = parseOfficialShorthand(given);
@@ -92,19 +92,19 @@ export async function resolveTemplateInput(
   return { source: given };
 }
 
-async function fetchWanted(
+async function fetchRequested(
   root: string,
-  wanted: Wanted,
+  request: TemplateRequest,
   temp: () => Promise<string>,
   out: Pick<Output, "note" | "spin">,
-): Promise<Found> {
-  if ("pinned" in wanted) return fetchPinned(root, wanted.pinned, temp, out);
-  return fetchExplicit(root, wanted.source, await temp(), out);
+): Promise<FetchedTemplate> {
+  if ("pinned" in request) return fetchPinned(root, request.pinned, temp, out);
+  return fetchExplicit(root, request.source, await temp(), out);
 }
 
-/** Fetches the concrete template `wanted` names for `root`; refuses unusable sources. */
+/** Fetches the concrete template `request` names for `root`; refuses unusable sources. */
 export const resolveTemplate = (
   root: string,
-  wanted: Wanted,
+  request: TemplateRequest,
   out: Pick<Output, "note" | "spin">,
-): Promise<Resolved> => withFetched((temp) => fetchWanted(root, wanted, temp, out));
+): Promise<ResolvedTemplate> => withFetched((temp) => fetchRequested(root, request, temp, out));

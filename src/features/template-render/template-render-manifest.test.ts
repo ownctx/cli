@@ -4,10 +4,10 @@ import { describe, expect, it } from "vite-plus/test";
 import pkg from "../../../package.json" with { type: "json" };
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
 import { templateFixture } from "../../../test/helpers/template.ts";
-import { renderLiquid } from "./render-liquid.ts";
-import { readManifest } from "./render-manifest.ts";
-import { checkVariables, defaultOf, scopeOf } from "./render-variables.ts";
-import { layoutValues, type OwnctxValues, projectName } from "./render-provided.ts";
+import { renderLiquid } from "./template-render-liquid.ts";
+import { readManifest } from "./template-render-manifest.ts";
+import { checkVariables, defaultOf, renderContextOf } from "./template-render-variables.ts";
+import { layoutValues, type OwnctxValues, projectName } from "./template-render-provided.ts";
 
 const files = { "rules/a.md": "a\n" };
 const ownctx = (
@@ -138,11 +138,11 @@ describe("the scope a template renders with, its modules", () => {
 
   it("holds a module's variable only while that module is installed, and the values ownctx provides always", async () => {
     const declared = await manifest();
-    expect(scopeOf(declared, ownctx([]), variables)).toEqual({
+    expect(renderContextOf(declared, ownctx([]), variables)).toEqual({
       prefix: "ol",
       ownctx: ownctx([]),
     });
-    expect(scopeOf(declared, ownctx(["notes"]), variables)).toEqual({
+    expect(renderContextOf(declared, ownctx(["notes"]), variables)).toEqual({
       ...variables,
       ownctx: ownctx(["notes"]),
     });
@@ -150,7 +150,7 @@ describe("the scope a template renders with, its modules", () => {
 
   it("refuses a module the manifest does not declare", async () => {
     const declared = await manifest();
-    expect(() => scopeOf(declared, ownctx(["ci"]), variables)).toThrow(
+    expect(() => renderContextOf(declared, ownctx(["ci"]), variables)).toThrow(
       "manifest.json (the answers): modules.0: expected one of notes",
     );
   });
@@ -169,7 +169,7 @@ const valuesManifest = read({
 });
 const scope = async (variables: Readonly<Record<string, unknown>>) => {
   const declared = await valuesManifest();
-  return () => scopeOf(declared, ownctx(), { prefix: "ol", ...variables });
+  return () => renderContextOf(declared, ownctx(), { prefix: "ol", ...variables });
 };
 const valid = { notesFolder: "docs/notes", title: "Notes", tags: ["a"] };
 
@@ -212,7 +212,7 @@ describe("the scope a template renders with, its computed values", () => {
     },
   });
   const scopeWith = async (modules: readonly string[]) =>
-    scopeOf(await typed(), ownctx(modules), { prefix: "ol" });
+    renderContextOf(await typed(), ownctx(modules), { prefix: "ol" });
 
   it("evaluates a boolean and a list as their type, so a file's if holds only where the expression is true", async () => {
     const off = await scopeWith([]);
@@ -231,7 +231,7 @@ describe("the scope a template renders with, its computed values", () => {
     const manifest = await read({
       variables: { prefix: { type: "string" }, flag: { type: "boolean", value: "prefix" } },
     })();
-    expect(() => scopeOf(manifest, ownctx(), { prefix: "ol" })).toThrow(
+    expect(() => renderContextOf(manifest, ownctx(), { prefix: "ol" })).toThrow(
       "manifest.json (the computed values): flag: expected an expression that evaluates to a boolean",
     );
   });
@@ -327,11 +327,11 @@ describe("the fixture template's prefix", () => {
 });
 
 describe("a template with no declared modules", () => {
-  it("prints none in the refusal when an undeclared module is passed to scopeOf", () => {
+  it("prints none in the refusal when an undeclared module is passed to renderContextOf", () => {
     const manifest = readManifest(FIXTURE_TEMPLATE);
     const empty = { ...manifest, modules: {} };
     expect(() =>
-      scopeOf(empty, ownctx(["ci"]), { prefix: "ol", changesFolder: "changes" }),
+      renderContextOf(empty, ownctx(["ci"]), { prefix: "ol", changesFolder: "changes" }),
     ).toThrow("manifest.json (the answers): modules.0: expected one of none");
   });
 });

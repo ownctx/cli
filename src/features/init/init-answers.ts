@@ -17,13 +17,17 @@ import type { Manifest } from "../../core/schemas/manifest-schema.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { type Answers, answersSchema } from "../../core/schemas/record-schema.ts";
 import { parseData } from "../../core/schemas/schema-validate.ts";
-import { checkModules, checkVariables, resolveVariables } from "../render/render-variables.ts";
+import {
+  checkModules,
+  checkVariables,
+  resolveVariables,
+} from "../template-render/template-render-variables.ts";
 import {
   checkPolicyGenerated,
   checkPolicyHarnesses,
   checkPolicyMode,
   checkPolicyRulesyncInstall,
-  filterAllowedChannels,
+  filterAllowedRulesyncInstall,
   filterAllowedGenerated,
   filterAllowedHarnesses,
   filterAllowedModes,
@@ -66,7 +70,10 @@ export interface AnswerContext {
   /** The answers `.ownctx/record.json` records, on a re-run. */
   readonly recorded: Answers | undefined;
   /** The detection's rulesync targets and manifests (detect.ts `Report`). */
-  readonly report: { readonly tools: readonly string[]; readonly manifests?: readonly string[] };
+  readonly report: {
+    readonly harnesses: readonly string[];
+    readonly manifests?: readonly string[];
+  };
   /** The template's manifest: its modules, and its own variables. */
   readonly manifest: Manifest;
   /** What the detection found for the template's variables, by name (detect-folders.ts). */
@@ -156,7 +163,7 @@ function defaultHarnessesFor(
     const allowedDefaults = filterAllowedHarnesses(defaults.harnesses, policy);
     if (allowedDefaults.length > 0) return allowedDefaults;
   }
-  const found = SHORT_TARGETS.filter((target) => report.tools.includes(target));
+  const found = SHORT_TARGETS.filter((target) => report.harnesses.includes(target));
   const allowedDetected = filterAllowedHarnesses(found, policy);
   if (allowedDetected.length > 0) return allowedDetected;
   const [firstAllowed] = policy.allowedHarnesses ?? [];
@@ -198,7 +205,7 @@ function resolveChannel(options: {
   const builtInChannel = rulesyncChannel({}, hasPackageJson);
   const rawDefault: Channel =
     context.scope === "user" ? "global" : (defaults.rulesyncInstall ?? builtInChannel);
-  const defaultChannel = pickAllowed(filterAllowedChannels(CHANNELS, policy), rawDefault);
+  const defaultChannel = pickAllowed(filterAllowedRulesyncInstall(CHANNELS, policy), rawDefault);
   if (mode !== "rulesync") return { channel: undefined, defaultChannel };
   const recordedChannel =
     context.recorded?.mode === "rulesync" ? context.recorded.channel : undefined;

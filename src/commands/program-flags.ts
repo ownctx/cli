@@ -41,7 +41,7 @@ export function rulesyncVersion(value: string): string {
 }
 
 // `--modules none` is the empty list, as the recap's command prints it. The names are checked against
-// the template's manifest once it is read (src/features/render/render-variables.ts `checkModules`).
+// the template's manifest once it is read (src/features/template-render/template-render-variables.ts `checkModules`).
 export function moduleList(value: string): string[] {
   if (value.trim() === "none") return [];
   const modules = list(value);
@@ -53,7 +53,7 @@ export function moduleList(value: string): string[] {
 }
 
 // `--var <name>=<value>`, repeated: its value is checked against the template's manifest at render
-// (src/features/render/render-variables.ts `checkVariables`).
+// (src/features/template-render/template-render-variables.ts `checkVariables`).
 export function variable(
   value: string,
   previous: Readonly<Record<string, string>> = {},

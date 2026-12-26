@@ -106,7 +106,7 @@ describe("multi-template install and clean-slate metadata", () => {
     await expect(
       initProject(project.path, { yes: true }, recording(), SETTINGS),
     ).rejects.toMatchObject({
-      code: "ALREADY_INITIALIZED",
+      code: "TEMPLATES_ALREADY_INSTALLED",
       message: expect.stringMatching(
         /ownctx local.*ownctx install <template>.*ownctx reconfigure/u,
       ),

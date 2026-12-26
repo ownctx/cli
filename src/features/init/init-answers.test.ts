@@ -3,13 +3,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
 import { manifestSchema } from "../../core/schemas/manifest-schema.ts";
 import { parseData } from "../../core/schemas/schema-validate.ts";
-import { readManifest } from "../render/render-manifest.ts";
+import { readManifest } from "../template-render/template-render-manifest.ts";
 import { type AnswerContext, initAnswers, shortList } from "./init-answers.ts";
 
 const MANIFEST = readManifest(FIXTURE_TEMPLATE);
 const NOTHING: AnswerContext = {
   recorded: undefined,
-  report: { tools: [] },
+  report: { harnesses: [] },
   manifest: MANIFEST,
   detected: {},
   project: "",
@@ -77,9 +77,9 @@ describe("initAnswers with no answer given", () => {
   it("proposes the channel repo when the project has a package.json, global otherwise", () => {
     const withPackage = {
       ...NOTHING,
-      report: { tools: [], manifests: ["go.mod", "package.json"] },
+      report: { harnesses: [], manifests: ["go.mod", "package.json"] },
     };
-    const without = { ...NOTHING, report: { tools: [], manifests: ["go.mod"] } };
+    const without = { ...NOTHING, report: { harnesses: [], manifests: ["go.mod"] } };
     expect(initAnswers({}, withPackage)).toMatchObject({ channel: "repo" });
     expect(initAnswers({}, without)).toMatchObject({ channel: "global" });
     expect(initAnswers({ channel: "global" }, withPackage)).toMatchObject({ channel: "global" });
@@ -88,7 +88,7 @@ describe("initAnswers with no answer given", () => {
   it("proposes strictly the detected targets in the short list's order (never injecting claudecode), and the detected folders", () => {
     const context = {
       ...NOTHING,
-      report: { tools: ["cursor", "codexcli"] },
+      report: { harnesses: ["cursor", "codexcli"] },
       detected: { decisionsFolder: "docs/adr", specsFolder: "docs/specs" },
     };
     expect(initAnswers({ modules: ["specs", "decisions"] }, context)).toMatchObject({
@@ -115,7 +115,7 @@ describe("initAnswers with recorded or given answers", () => {
   });
 
   it("takes one detected harness (or neutral agentsmd), no channel, and commits generated files in mode native", () => {
-    const context = { ...NOTHING, report: { tools: ["codexcli"] } };
+    const context = { ...NOTHING, report: { harnesses: ["codexcli"] } };
     const answers = initAnswers({ mode: "native" }, context);
     expect(answers).toEqual({
       mode: "native",
@@ -337,7 +337,7 @@ describe("initAnswers with managed defaults and policy", () => {
   it("applies managed defaults as fallbacks and lets recorded answers and CLI input override them", () => {
     const withPackage = {
       ...NOTHING,
-      report: { tools: ["claudecode"], manifests: ["package.json"] },
+      report: { harnesses: ["claudecode"], manifests: ["package.json"] },
       defaults: {
         harnesses: ["copilot"],
         mode: "rulesync" as const,
@@ -381,7 +381,7 @@ describe("initAnswers with managed defaults and policy", () => {
       {},
       {
         ...NOTHING,
-        report: { tools: ["claudecode"], manifests: ["package.json"] },
+        report: { harnesses: ["claudecode"], manifests: ["package.json"] },
         defaults: {
           harnesses: ["cursor", "copilot"],
           mode: "rulesync",

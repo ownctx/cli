@@ -22,7 +22,7 @@ export interface Trust {
   readonly items: readonly TrustItem[];
 }
 
-interface Found extends TrustItem {
+interface FoundTrustItem extends TrustItem {
   readonly key: string;
   readonly value: unknown;
 }
@@ -43,7 +43,7 @@ function commandLines(entry: JsonRecord): { readonly line: string; readonly wind
     : main;
 }
 
-const hookLines = (at: string, entry: unknown): Found[] => {
+const hookLines = (at: string, entry: unknown): FoundTrustItem[] => {
   const lines = isJsonRecord(entry) ? commandLines(entry) : [];
   const shown = lines.length === 0 ? [{ line: JSON.stringify(entry), windows: false }] : lines;
   return shown.map(({ line, windows }) => {
@@ -52,14 +52,14 @@ const hookLines = (at: string, entry: unknown): Found[] => {
   });
 };
 
-function entryItems(kind: Kind, entry: Entry): Found[] {
+function entryItems(kind: Kind, entry: Entry): FoundTrustItem[] {
   if (kind === "hook") return entry.item ? hookLines(entry.at.join("."), entry.value) : [];
   if (isDeny(entry)) return [];
   const key = entry.at.join(".");
   return [{ kind, item: `${key}: ${JSON.stringify(entry.value)}`, key, value: entry.value }];
 }
 
-function rootItems(engine: Engine, name: string, shape: Shape, text: string): Found[] {
+function rootItems(engine: Engine, name: string, shape: Shape, text: string): FoundTrustItem[] {
   const entries = entriesOf(shape, readJsonc(text, `${engine.sources}${name}`));
   return entries.flatMap((entry) => {
     const kind = engine.trustOf(name, entry.at);
@@ -70,7 +70,7 @@ function rootItems(engine: Engine, name: string, shape: Shape, text: string): Fo
 function fileItems(
   engine: Engine,
   { path, content }: { readonly path: string; readonly content: string },
-): Found[] {
+): FoundTrustItem[] {
   const { sources } = engine;
   const name = path.startsWith(sources) ? path.slice(sources.length) : path;
   const shape = engine.shapeOf(name);
@@ -79,24 +79,30 @@ function fileItems(
   return kind === undefined ? [] : [{ kind, item: path, key: path, value: content }];
 }
 
-const byKind = (items: readonly Found[]): Found[] =>
+const byKind = (items: readonly FoundTrustItem[]): FoundTrustItem[] =>
   KINDS.flatMap((kind) => items.filter((item) => item.kind === kind));
 
 /** What the trust step lists of the render `files`, of `engine`'s format, by kind. */
 export const trustItems = (
   files: readonly { readonly path: string; readonly content: string }[],
   engine: Engine,
-): Found[] => byKind(files.flatMap((file) => fileItems(engine, file)));
+): FoundTrustItem[] => byKind(files.flatMap((file) => fileItems(engine, file)));
 
-const plain = ({ kind, item }: Found, change: NonNullable<TrustItem["change"]>): TrustItem => ({
+const plain = (
+  { kind, item }: FoundTrustItem,
+  change: NonNullable<TrustItem["change"]>,
+): TrustItem => ({
   kind,
   item,
   change,
 });
 
 /** The items an upgrade from `base` to `next` adds, changes, or removes, by kind. */
-export function changedItems(base: readonly Found[], next: readonly Found[]): TrustItem[] {
-  const same = (a: Found) => (b: Found) => a.kind === b.kind && a.key === b.key;
+export function changedItems(
+  base: readonly FoundTrustItem[],
+  next: readonly FoundTrustItem[],
+): TrustItem[] {
+  const same = (a: FoundTrustItem) => (b: FoundTrustItem) => a.kind === b.kind && a.key === b.key;
   const moved = next.flatMap((item): TrustItem[] => {
     const before = base.find(same(item));
     if (before === undefined) return [plain(item, "added")];
@@ -109,7 +115,7 @@ export function changedItems(base: readonly Found[], next: readonly Found[]): Tr
 }
 
 /** The items as the trust step lists them, without what an upgrade compares. */
-export const shownItems = (items: readonly Found[]): TrustItem[] =>
+export const shownItems = (items: readonly FoundTrustItem[]): TrustItem[] =>
   items.map(({ kind, item }) => ({ kind, item }));
 
 const KIND_WIDTH = Math.max(...KINDS.map((kind) => kind.length));

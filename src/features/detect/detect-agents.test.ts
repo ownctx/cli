@@ -29,9 +29,9 @@ async function detectIn(files: UnitFiles) {
 
 describe("detection from the short-list markers", () => {
   it("detects agentsmd from AGENTS.md alone, root or nested", async () => {
-    expect((await detectIn({ "AGENTS.md": "# a\n" })).tools).toEqual(["agentsmd"]);
+    expect((await detectIn({ "AGENTS.md": "# a\n" })).harnesses).toEqual(["agentsmd"]);
     const nested = await detectIn({ "packages/api/AGENTS.md": "# a\n" });
-    expect(nested.tools).toEqual(["agentsmd"]);
+    expect(nested.harnesses).toEqual(["agentsmd"]);
     expect(nested.nested).toEqual(["packages/api/AGENTS.md"]);
   });
 
@@ -41,22 +41,26 @@ describe("detection from the short-list markers", () => {
       ".claude/settings.json": "{}",
       ".claude/skills/x/SKILL.md": "x",
     });
-    expect(report.tools).toEqual(["claudecode"]);
+    expect(report.harnesses).toEqual(["claudecode"]);
     expect(report.agentFiles).toEqual(["CLAUDE.md", ".claude/settings.json", ".claude/skills/"]);
     expect(report.folderFiles).toEqual([".claude/settings.json", ".claude/skills/x/SKILL.md"]);
   });
 
   it("detects Copilot, Antigravity, and OpenCode by their own files", async () => {
-    expect((await detectIn({ ".github/copilot-instructions.md": "x" })).tools).toEqual(["copilot"]);
-    expect((await detectIn({ ".agents/rules/plain.md": "x" })).tools).toEqual(["antigravity-cli"]);
-    expect((await detectIn({ "opencode.jsonc": "{}" })).tools).toEqual(["opencode"]);
+    expect((await detectIn({ ".github/copilot-instructions.md": "x" })).harnesses).toEqual([
+      "copilot",
+    ]);
+    expect((await detectIn({ ".agents/rules/plain.md": "x" })).harnesses).toEqual([
+      "antigravity-cli",
+    ]);
+    expect((await detectIn({ "opencode.jsonc": "{}" })).harnesses).toEqual(["opencode"]);
   });
 });
 
 describe("shared folders, personal files, and a name that is no target", () => {
   it("shows a folder several targets write as shared and detects none of them", async () => {
     const report = await detectIn({ ".agents/skills/own/SKILL.md": "x" });
-    expect(report.tools).toEqual([]);
+    expect(report.harnesses).toEqual([]);
     expect(report.shared).toEqual([
       { path: ".agents/skills/", dir: true, targets: ["codexcli", "antigravity-cli"] },
     ]);
@@ -80,18 +84,18 @@ describe("shared folders, personal files, and a name that is no target", () => {
       facts: factsFromTargets(new Map([["fake", fake]])),
       stop: fixture.project,
     });
-    expect(report.tools).toEqual([]);
+    expect(report.harnesses).toEqual([]);
     expect(report.agentFiles).toEqual(["pkg/api/CLAUDE.md"]);
   });
 
   it("detects no target when none was asked, and treats a name outside the short list as none", async () => {
     await using fixture = await unitFixture({ files: { "CLAUDE.md": "x" } });
-    expect((await detect(fixture.project, { stop: fixture.project })).tools).toEqual([]);
+    expect((await detect(fixture.project, { stop: fixture.project })).harnesses).toEqual([]);
     expect(shortTargetFacts(["not-a-target"])).toEqual([]);
     const only = new Map([["not-a-target", null]]);
     expect(
       (await detect(fixture.project, { facts: factsFromTargets(only), stop: fixture.project }))
-        .tools,
+        .harnesses,
     ).toEqual([]);
   });
 });

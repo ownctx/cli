@@ -1,6 +1,6 @@
 // The targets init writes for through rulesync: each one rulesync knows, in the order rulesync.jsonc
 // needs, pre-install survey from short-list markers, and resolving the installed rulesync binary.
-import { detect, type Report } from "../detect/detect.ts";
+import { detect, type DetectReport } from "../detect/detect.ts";
 import { CliError, type WriteFlags } from "../../core/output.ts";
 import {
   activeTargets,
@@ -145,7 +145,7 @@ export interface Survey {
   readonly rulesync: Rulesync;
   /** What rulesync writes for each probed target, null for one rulesync writes nothing for. */
   readonly known: Known;
-  readonly report: Report;
+  readonly report: DetectReport;
 }
 
 /**
@@ -155,7 +155,7 @@ export interface Survey {
 export async function survey(
   root: string,
   options: SurveyOptions,
-): Promise<{ readonly report: Report }> {
+): Promise<{ readonly report: DetectReport }> {
   const { state, records } = options;
   if (state !== null && state !== undefined) checkRecordedTools(state);
   if (records !== undefined) {

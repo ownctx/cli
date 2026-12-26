@@ -3,15 +3,15 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Output, WriteFlags } from "../../core/output.ts";
 import type { Answers, TemplatePin, TemplateRecordView } from "../../core/schemas/record-schema.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { changedItems, isOfficial, shownItems, type Trust } from "./templates-trust.ts";
 import { trustBase } from "./templates-trust-base.ts";
 import { trustLayout, trustRender } from "./templates-trust-render.ts";
 import { trustStep } from "./templates-trust-step.ts";
 
-/** Input for `initTrust`. */
-export interface InitTrust {
+/** Input for `installTrust`. */
+export interface InstallTrustInput {
   readonly pin: TemplatePin | undefined;
   readonly answers: Answers;
   readonly templateDir: string;
@@ -21,8 +21,8 @@ export interface InitTrust {
 }
 
 /** Runs the trust review step for install/re-run; official templates skip it. */
-export async function initTrust(
-  init: InitTrust,
+export async function installTrust(
+  init: InstallTrustInput,
   flags: WriteFlags,
   out: Pick<Output, "say">,
 ): Promise<{ readonly trust?: Trust }> {

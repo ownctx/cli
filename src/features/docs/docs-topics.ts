@@ -60,7 +60,7 @@ const DOC_TOPICS: readonly DocEntry[] = [
   },
 ];
 
-const SCHEMA_TOPICS: readonly DocEntry[] = [
+const SCHEMAS: readonly DocEntry[] = [
   {
     id: "manifest",
     title: "Manifest JSON Schema",
@@ -123,12 +123,12 @@ export function readDocTopic(topic: string): DocContent {
 }
 
 /** Lists all bundled JSON Schemas shipped in the package. */
-export const listSchemaTopics = (): readonly DocEntry[] => SCHEMA_TOPICS;
+export const listSchemas = (): readonly DocEntry[] => SCHEMAS;
 
 /**
  * Reads the bundled JSON Schema for `name` (defaulting to `"manifest"`) from `PACKAGE_ROOT`.
  * Throws `CliError` (exit 2) naming available schemas when `name` is unknown.
  */
-export function readSchemaTopic(name = "manifest"): DocContent {
-  return readEntry(SCHEMA_TOPICS, name, "UNKNOWN_SCHEMA", "schema");
+export function readSchema(name = "manifest"): DocContent {
+  return readEntry(SCHEMAS, name, "UNKNOWN_SCHEMA", "schema");
 }

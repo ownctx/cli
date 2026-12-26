@@ -6,7 +6,7 @@ import { canAsk, CliError, type WriteFlags } from "../../core/output.ts";
 import { select } from "../../core/prompts.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { type Answers, RECORD_FILE } from "../../core/schemas/record-schema.ts";
-import { checkModules } from "../render/render-variables.ts";
+import { checkModules } from "../template-render/template-render-variables.ts";
 import { filterAllowedModes } from "../templates/templates-policy.ts";
 import { type AnswerContext, type AnswerInput, initAnswers } from "./init-answers.ts";
 import { checkGitignoredFlags } from "./init-gitignored.ts";

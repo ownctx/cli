@@ -3,14 +3,11 @@
 import { resolve } from "node:path";
 import { EXIT } from "../core/exit.ts";
 import type { Output } from "../core/output.ts";
-import {
-  type ValidateDiagnostic,
-  type ValidateOptions,
-  validateTemplate,
-} from "../features/validate/validate-template.ts";
+import type { TemplateDiagnostic } from "../features/template-render/template-render-check.ts";
+import { type ValidateOptions, validateTemplate } from "../features/validate/validate-template.ts";
 import { printReport } from "./scoped-command.ts";
 
-function formatDiagnostic(item: ValidateDiagnostic): string {
+function formatDiagnostic(item: TemplateDiagnostic): string {
   const location = item.file === undefined ? "" : ` (${item.file})`;
   const head = `  - [${item.severity}] ${item.code}${location}: ${item.message}`;
   return item.remediation === undefined ? head : `${head}\n    Remediation: ${item.remediation}`;

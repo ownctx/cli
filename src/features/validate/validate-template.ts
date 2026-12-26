@@ -7,8 +7,10 @@ import { CliError } from "../../core/output.ts";
 import { MANIFEST, type Manifest } from "../../core/schemas/manifest-schema.ts";
 import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
-import { type CheckSeverity, collectTemplateIssues } from "../render/render-check.ts";
-import { CLI_RANGE, readManifest } from "../render/render-manifest.ts";
+import {
+  collectTemplateIssues,
+  type TemplateDiagnostic,
+} from "../template-render/template-render-check.ts";
 import {
   readModuleSetups,
   readSetup,
@@ -16,17 +18,9 @@ import {
   templateFiles,
   templateParts,
   templateText,
-} from "../render/render-template-files.ts";
+} from "../template-render/template-render-files.ts";
+import { CLI_RANGE, readManifest } from "../template-render/template-render-manifest.ts";
 import { dryRenderChecks } from "./validate-dry-render.ts";
-
-/** A structured diagnostic produced while validating a template directory. */
-export interface ValidateDiagnostic {
-  readonly severity: CheckSeverity;
-  readonly code: string;
-  readonly file?: string | undefined;
-  readonly message: string;
-  readonly remediation?: string | undefined;
-}
 
 /** Options controlling template validation strictness. */
 export interface ValidateOptions {
@@ -39,7 +33,7 @@ export interface ValidateResult {
   readonly valid: boolean;
   readonly path: string;
   readonly strict: boolean;
-  readonly diagnostics: readonly ValidateDiagnostic[];
+  readonly diagnostics: readonly TemplateDiagnostic[];
 }
 
 function hasCliRangeCode(error: DataError): boolean {
@@ -56,8 +50,8 @@ function mentionsModule(text: string, moduleName: string): boolean {
 function checkModuleConsistency(
   manifest: Manifest,
   texts: readonly string[],
-): ValidateDiagnostic[] {
-  const diagnostics: ValidateDiagnostic[] = [];
+): TemplateDiagnostic[] {
+  const diagnostics: TemplateDiagnostic[] = [];
   for (const [name, entry] of Object.entries(manifest.modules)) {
     const hasFiles = manifest.files.some((fileEntry) => fileEntry.module === name);
     const hasWhenMention = manifest.files.some(
@@ -109,22 +103,22 @@ function manifestErrorInfo(error: unknown): {
 }
 
 function loadManifest(
-  targetPath: string,
-): { readonly manifest: Manifest } | { readonly diagnostic: ValidateDiagnostic } {
-  const manifestStat = statSync(join(targetPath, MANIFEST), { throwIfNoEntry: false });
+  templateDir: string,
+): { readonly manifest: Manifest } | { readonly diagnostic: TemplateDiagnostic } {
+  const manifestStat = statSync(join(templateDir, MANIFEST), { throwIfNoEntry: false });
   if (manifestStat?.isFile() !== true) {
     return {
       diagnostic: {
         severity: "error",
         code: "MISSING_MANIFEST",
         file: MANIFEST,
-        message: `${MANIFEST}: file not found in ${targetPath}`,
+        message: `${MANIFEST}: file not found in ${templateDir}`,
         remediation: `Create ${MANIFEST} in the template directory (run ownctx docs manifest).`,
       },
     };
   }
   try {
-    return { manifest: readManifest(targetPath) };
+    return { manifest: readManifest(templateDir) };
   } catch (error) {
     const info = manifestErrorInfo(error);
     return {
@@ -140,12 +134,12 @@ function loadManifest(
 }
 
 function loadFiles(
-  targetPath: string,
+  templateDir: string,
   manifest: Manifest,
 ):
   | { readonly loaded: true; readonly files: TemplateFile[] }
-  | { readonly loaded: false; readonly diagnostic: ValidateDiagnostic } {
-  const filesDirStat = statSync(join(targetPath, "files"), { throwIfNoEntry: false });
+  | { readonly loaded: false; readonly diagnostic: TemplateDiagnostic } {
+  const filesDirStat = statSync(join(templateDir, "files"), { throwIfNoEntry: false });
   if (filesDirStat?.isDirectory() !== true) {
     return {
       loaded: false,
@@ -153,13 +147,13 @@ function loadFiles(
         severity: "error",
         code: "MISSING_FILES_DIR",
         file: "files",
-        message: `files: directory not found in ${targetPath}`,
+        message: `files: directory not found in ${templateDir}`,
         remediation: "Create a files/ directory containing the template's Liquid files.",
       },
     };
   }
   try {
-    return { loaded: true, files: templateFiles(targetPath, manifest) };
+    return { loaded: true, files: templateFiles(templateDir, manifest) };
   } catch (error) {
     return {
       loaded: false,
@@ -177,7 +171,7 @@ function loadFiles(
 function buildResult(
   path: string,
   strict: boolean,
-  diagnostics: readonly ValidateDiagnostic[],
+  diagnostics: readonly TemplateDiagnostic[],
 ): ValidateResult {
   const valid = strict
     ? diagnostics.length === 0
@@ -192,34 +186,34 @@ function buildResult(
  * Throws `CliError` (exit 2) when `dir` does not exist or is not a directory.
  */
 export function validateTemplate(dir: string, options?: ValidateOptions): ValidateResult {
-  const targetPath = resolve(dir);
+  const templateDir = resolve(dir);
   const strict = options?.strict === true;
-  const stat = statSync(targetPath, { throwIfNoEntry: false });
+  const stat = statSync(templateDir, { throwIfNoEntry: false });
   if (stat === undefined)
-    throw new CliError("INVALID_PATH", `template directory not found: ${targetPath}`, "usage");
+    throw new CliError("INVALID_PATH", `template directory not found: ${templateDir}`, "usage");
   if (!stat.isDirectory())
     throw new CliError(
       "INVALID_PATH",
-      `expected a template directory, not a file: ${targetPath}`,
+      `expected a template directory, not a file: ${templateDir}`,
       "usage",
     );
 
-  const loadedManifest = loadManifest(targetPath);
+  const loadedManifest = loadManifest(templateDir);
   if ("diagnostic" in loadedManifest) {
-    return buildResult(targetPath, strict, [loadedManifest.diagnostic]);
+    return buildResult(templateDir, strict, [loadedManifest.diagnostic]);
   }
   const { manifest } = loadedManifest;
 
-  const diagnostics: ValidateDiagnostic[] = [];
-  const loadedFiles = loadFiles(targetPath, manifest);
+  const diagnostics: TemplateDiagnostic[] = [];
+  const loadedFiles = loadFiles(templateDir, manifest);
   if (!loadedFiles.loaded) diagnostics.push(loadedFiles.diagnostic);
   const files = loadedFiles.loaded ? loadedFiles.files : [];
 
-  const parts = templateParts(targetPath);
-  const setup = readSetup(targetPath, manifest);
-  const moduleSetups = readModuleSetups(targetPath, manifest);
+  const parts = templateParts(templateDir);
+  const setup = readSetup(templateDir, manifest);
+  const moduleSetups = readModuleSetups(templateDir, manifest);
   const checkedFiles = loadedFiles.loaded
-    ? files.map((file) => ({ ...file, text: lf(templateText(targetPath, file.id)) }))
+    ? files.map((file) => ({ ...file, text: lf(templateText(templateDir, file.id)) }))
     : [];
 
   diagnostics.push(
@@ -235,8 +229,8 @@ export function validateTemplate(dir: string, options?: ValidateOptions): Valida
 
   const hasStaticError = diagnostics.some((diagnostic) => diagnostic.severity === "error");
   if (loadedFiles.loaded && !hasStaticError) {
-    diagnostics.push(...dryRenderChecks(targetPath, manifest, files));
+    diagnostics.push(...dryRenderChecks(templateDir, manifest, files));
   }
 
-  return buildResult(targetPath, strict, diagnostics);
+  return buildResult(templateDir, strict, diagnostics);
 }

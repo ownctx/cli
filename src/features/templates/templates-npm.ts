@@ -8,7 +8,7 @@ import * as v from "valibot";
 import { lastLine, run, type RunFailure } from "../../core/process.ts";
 
 /** An npm call that failed, its message npm's reason. */
-export class NpmFailure extends Error {}
+export class NpmError extends Error {}
 
 const Packed = v.tuple([v.object({ name: v.string(), version: v.string(), filename: v.string() })]);
 const Failed = v.object({ error: v.object({ code: v.string(), summary: v.string() }) });
@@ -46,7 +46,7 @@ function paxPath(data: Readonly<Buffer>): string | undefined {
 function sizeOf(header: Readonly<Buffer>): number {
   const field = text(header, 124, 12).trim();
   if (((header[124] ?? 0) & 0x80) !== 0 || !/^[0-7]*$/u.test(field))
-    throw new NpmFailure(`the archive holds a tar header ownctx does not read: size ${field}`);
+    throw new NpmError(`the archive holds a tar header ownctx does not read: size ${field}`);
   return Number.parseInt(field || "0", 8);
 }
 
@@ -58,7 +58,7 @@ function partsOf(name: string): string[] {
     parts.length === 0 ||
     parts.some((part) => part === ".." || part === "" || part.includes("\\"))
   )
-    throw new NpmFailure(`the archive holds a path ownctx does not unpack: ${name}`);
+    throw new NpmError(`the archive holds a path ownctx does not unpack: ${name}`);
   return parts;
 }
 
@@ -100,7 +100,7 @@ export function unpackTar(tar: Readonly<Buffer>, into: string): void {
 
 /**
  * The package `pkg` at `range` as npm resolves it from `root`, unpacked under `into`: its folder
- * and its exact version; refuses if npm returns a different package name, or throws an NpmFailure
+ * and its exact version; refuses if npm returns a different package name, or throws an `NpmError`
  * with npm's reason.
  */
 export async function fetchPackage(
@@ -119,9 +119,9 @@ export async function fetchPackage(
     into,
   ];
   const result = await run("npm", args, { cwd: root });
-  if (!result.ok) throw new NpmFailure(reasonOf(result));
+  if (!result.ok) throw new NpmError(reasonOf(result));
   const [{ name, version, filename }] = v.parse(Packed, JSON.parse(result.stdout));
-  if (name !== pkg) throw new NpmFailure(`npm returned package ${name} instead of ${pkg}`);
+  if (name !== pkg) throw new NpmError(`npm returned package ${name} instead of ${pkg}`);
   const dir = join(into, "package");
   unpack(readFileSync(join(into, filename)), dir);
   return { dir, version };
@@ -132,11 +132,14 @@ export async function fetchPackage(
  * (where npm's defaults retry for minutes) with a 30 s process timeout. Explicit third-party sources
  * keep npm's defaults.
  */
-export const OFFLINE = { args: ["--fetch-retries=0", "--fetch-timeout=10000"], timeout: 30_000 };
+export const OFFICIAL_NPM_LIMITS = {
+  args: ["--fetch-retries=0", "--fetch-timeout=10000"],
+  timeout: 30_000,
+};
 
 /**
  * The versions npm lists for the package `name` from `root`, through the project's `.npmrc`; throws an
- * NpmFailure with npm's reason. `limits` adds npm flags and bounds the run, npm's defaults otherwise.
+ * `NpmError` with npm's reason. `limits` adds npm flags and bounds the run, npm's defaults otherwise.
  */
 export async function versionsOf(
   root: string,
@@ -148,7 +151,7 @@ export async function versionsOf(
     cwd: root,
     ...(limits === undefined ? {} : { timeout: limits.timeout }),
   });
-  if (!result.ok) throw new NpmFailure(reasonOf(result));
+  if (!result.ok) throw new NpmError(reasonOf(result));
   // npm prints a lone version as a string.
   const listed = v.parse(v.union([v.string(), v.array(v.string())]), JSON.parse(result.stdout));
   return typeof listed === "string" ? [listed] : listed;

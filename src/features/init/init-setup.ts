@@ -17,20 +17,20 @@ import {
 import type { Tree } from "../../core/tree.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
-import type { Report } from "../detect/detect.ts";
-import { renderModuleSetups, renderSetup } from "../render/render-template.ts";
+import type { DetectReport } from "../detect/detect.ts";
+import { renderModuleSetups, renderSetup } from "../template-render/template-render.ts";
 import { harnessLayout } from "../rulesync/rulesync-init-native.ts";
 import type { initSources } from "../rulesync/rulesync-init-source-plan.ts";
 import { initRulesync, readProjectConfig, survey } from "../rulesync/rulesync-init-targets.ts";
 import { type Rulesync, rulesyncFor } from "../rulesync/rulesync-install.ts";
-import type { Chosen } from "../templates/templates-choice.ts";
+import type { ChosenTemplate } from "../templates/templates-choice.ts";
 import { type CoexistenceResolution, resolveGitignoredCoexistence } from "./init-gitignored.ts";
 import { askNativeHarnessChoice } from "./init-prompts.ts";
 import { type InitFlags, isDirectHarness } from "./init-questions.ts";
 import { checkRootRule } from "./init-targets.ts";
 
-const EMPTY_REPORT: Report = {
-  tools: [],
+const EMPTY_REPORT: DetectReport = {
+  harnesses: [],
   shared: [],
   agentFiles: [],
   personal: [],
@@ -60,7 +60,7 @@ const EMPTY_PROJECT_CONFIG: ReturnType<typeof readProjectConfig> = {
 /** Pre-prompt project state prepared before resolving answers. */
 export interface PreparedRunState {
   readonly projectConfig: ReturnType<typeof readProjectConfig>;
-  readonly report: Report;
+  readonly report: DetectReport;
   readonly inGit: boolean;
   readonly effectiveFlags: InitFlags;
 }
@@ -133,7 +133,7 @@ export async function prepareRunState(options: {
   readonly installed: InstalledTemplate | null;
   readonly state: TemplateRecordView | null;
   readonly persistence: Persistence;
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly switching: Parameters<typeof initSources>[0]["switching"];
   readonly scope: TargetScope;
   readonly policy: ManagedPolicy;
@@ -196,7 +196,7 @@ export async function resolveRunRulesync(options: {
   readonly root: string;
   readonly flags: InitFlags;
   readonly persistence: Persistence;
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly switching: Parameters<typeof initSources>[0]["switching"];
   readonly answers: Answers;
   readonly out: Output;
@@ -241,7 +241,7 @@ async function setupLayout(
 }
 
 async function writeSetupFiles(options: {
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly scope: TargetScope;
   readonly tree: Tree;
   readonly setupAnswers: Answers;
@@ -307,7 +307,7 @@ function pruneRemovedSetupFiles(
 export async function planSetupFiles(options: {
   readonly flags: InitFlags;
   readonly installed: InstalledTemplate | null;
-  readonly template: Chosen;
+  readonly template: ChosenTemplate;
   readonly scope: TargetScope;
   readonly tree: Tree;
   readonly answers: Answers;

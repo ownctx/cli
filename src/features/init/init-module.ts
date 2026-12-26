@@ -9,7 +9,7 @@ import {
   type InstalledTemplate,
   RECORD_FILE,
 } from "../../core/schemas/record-schema.ts";
-import { checkModules, ownVariables } from "../render/render-variables.ts";
+import { checkModules, ownVariables } from "../template-render/template-render-variables.ts";
 import type { InstallTemplateChoice } from "../templates/templates-choice.ts";
 import { checkSourceAllowed, pinToSource } from "../templates/templates-policy.ts";
 import { resolveTemplate } from "../templates/templates-resolve.ts";

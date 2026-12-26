@@ -21,8 +21,8 @@ import {
 import { applyInit, checkRerun } from "../init/init-reconcile.ts";
 import { applyPlan } from "../plan/plan.ts";
 import { entryMergeOf } from "../reconcile/reconcile-entries.ts";
-import { templateManifest } from "../render/render-template.ts";
-import { initTrust } from "../templates/templates-trust-init.ts";
+import { templateManifest } from "../template-render/template-render.ts";
+import { installTrust } from "../templates/templates-trust-install.ts";
 import { checkNoSources, retractHooks } from "./rulesync-init-from-native.ts";
 import { importFor } from "./rulesync-init-import.ts";
 import { harnessHooks } from "./rulesync-init-native.ts";
@@ -182,7 +182,7 @@ async function initSourcesNoMetadata(init: SourceInit, out: Output): Promise<boo
           noMetadata: true,
         })
       : [];
-  const trust = await initTrust(
+  const trust = await installTrust(
     { pin: init.template, answers, templateDir: init.templateDir, root, state: null, rulesync },
     flags,
     out,
@@ -249,7 +249,7 @@ export async function initSources(init: SourceInit, out: Output): Promise<boolea
           noMetadata: false,
         })
       : [];
-  const trust = await initTrust(
+  const trust = await installTrust(
     {
       pin: init.template,
       answers,
@@ -274,7 +274,7 @@ export async function initSources(init: SourceInit, out: Output): Promise<boolea
 function buildInitReport(
   init: SourceInit,
   imported: Awaited<ReturnType<typeof importFor>>["plan"],
-  trust: Awaited<ReturnType<typeof initTrust>>,
+  trust: Awaited<ReturnType<typeof installTrust>>,
 ) {
   return {
     answers: init.answers,

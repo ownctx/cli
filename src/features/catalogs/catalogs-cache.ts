@@ -10,7 +10,7 @@ import { catalogEntrySchema, catalogSchema } from "../../core/schemas/catalog-sc
 import type { CatalogEntry, SkippedFile } from "./catalogs-read.ts";
 
 /** A catalog's last fetch: where from, what it read, and when. */
-export interface Snapshot {
+export interface CatalogSnapshot {
   readonly location: string;
   /** The ref the declaration pins, null for the default branch. */
   readonly ref: string | null;
@@ -66,7 +66,7 @@ const fileOf = (location: string, ref: string | null): string =>
   );
 
 /** The snapshot of `location` at `ref`, null when none parses. */
-export function readSnapshot(location: string, ref: string | null): Snapshot | null {
+export function readSnapshot(location: string, ref: string | null): CatalogSnapshot | null {
   const file = fileOf(location, ref);
   if (!existsSync(file)) return null;
   try {
@@ -80,7 +80,7 @@ export function readSnapshot(location: string, ref: string | null): Snapshot | n
 }
 
 /** Writes `snapshot` whole: to a file of its own, then renamed over the last one. */
-export function writeSnapshot(snapshot: Snapshot): void {
+export function writeSnapshot(snapshot: CatalogSnapshot): void {
   const file = fileOf(snapshot.location, snapshot.ref);
   mkdirSync(catalogCacheFolder(), { recursive: true });
   const partial = `${file}.${String(process.pid)}.tmp`;

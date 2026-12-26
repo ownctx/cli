@@ -1,7 +1,7 @@
 // A template's check, render-check.ts, run on a scratch manifest and files (render-check.test.ts).
 import { manifestSchema } from "../../src/core/schemas/manifest-schema.ts";
 import { parseData } from "../../src/core/schemas/schema-validate.ts";
-import { checkTemplate } from "../../src/features/render/render-check.ts";
+import { checkTemplate } from "../../src/features/template-render/template-render-check.ts";
 
 const manifestOf = (over: Readonly<Record<string, unknown>> = {}) =>
   parseData(

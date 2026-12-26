@@ -1,15 +1,15 @@
 // Maps imported project files to `.rulesync/` outputs, formats skip reasons and previews,
 // and detects front-matter keys lost across the `rulesync import` / `generate` round trip.
 import { isDeepStrictEqual } from "node:util";
-import type { Marker } from "../detect/detect-markers.ts";
-import { bodyOf, dataOf, type Imported } from "./import-run.ts";
 import { splitFrontMatter } from "../../core/front-matter.ts";
-import { lf } from "../../core/text.ts";
+import { formatSection, lf } from "../../core/text.ts";
+import type { Marker } from "../detect/detect-markers.ts";
+import { bodyOf, dataOf, type ImportResult } from "./import-run.ts";
 
 export const ROOT_RULE = ".rulesync/rules/project.md";
 
 /** A project file with its text. */
-export interface Source {
+export interface ProjectSourceFile {
   readonly path: string;
   readonly text: string;
 }
@@ -24,8 +24,8 @@ const stem = (path: string): string => path.replace(/[^/]+$/u, (name) => name.sp
  * feature's folder (a skill's files by their path inside the skill); none for a skipped file.
  */
 export function outputOf(
-  source: Source,
-  imported: Imported,
+  source: ProjectSourceFile,
+  imported: ImportResult,
   marker: Marker | undefined,
 ): string | undefined {
   const text = bodyOf(source.text);
@@ -63,7 +63,7 @@ function copyHint(destination: string): string {
  * The action for a file rulesync's import wrote nothing from; why is rulesync's to say, in its warnings,
  * which the preview passes on as they are.
  */
-export function skipReason(source: Source, marker?: Marker): string {
+export function skipReason(source: ProjectSourceFile, marker?: Marker): string {
   const hint = copyHint(destinationOf(source.path, marker));
   if (marker?.features.includes("rules") === true && !source.path.endsWith(".md"))
     return `not a .md file, and rulesync imports .md rules only; give it a frontmatter and ${hint}`;
@@ -83,35 +83,31 @@ export interface ImportPlan {
   readonly leftAsIs: readonly string[];
   /** Nested files a target derives from a rule's scope (`src/AGENTS.md`). */
   readonly derived: readonly string[];
-  /** Imported originals git tracks and a selected tool writes back: untracked once written. */
+  /** Imported originals git tracks and a selected harness writes back: untracked once written. */
   readonly untrack: readonly string[];
-  /** Imported originals git tracks that no selected tool writes back: they stay tracked. */
+  /** Imported originals git tracks that no selected harness writes back: they stay tracked. */
   readonly keptTracked: readonly string[];
   readonly notes: readonly string[];
 }
-
-/** A part of the preview: its title, then its lines indented under it; nothing when it has no line. */
-export const section = (title: string, lines: readonly string[]): string[] =>
-  lines.length === 0 ? [] : [`  ${title}`, ...lines.map((line) => `    ${line}`)];
 
 /** The import's part of the preview, shown before the yes. */
 export function importLines(plan: ImportPlan): string[] {
   return [
     "",
     "Import of the project's agent files (rulesync import, run in a temporary copy):",
-    ...section("Imported:", plan.imported),
-    ...section(`The project rule (${ROOT_RULE}) holds the text of:`, plan.roots),
-    ...section(
+    ...formatSection("Imported:", plan.imported),
+    ...formatSection(`The project rule (${ROOT_RULE}) holds the text of:`, plan.roots),
+    ...formatSection(
       "Not imported, kept tracked as they are (rulesync import skipped them):",
       plan.notImported.map((n) => `${n.path} — ${n.reason}`),
     ),
-    ...section("Found, not imported, left as is:", plan.leftAsIs),
-    ...section("Derived from a rule's scope:", plan.derived),
-    ...section(
+    ...formatSection("Found, not imported, left as is:", plan.leftAsIs),
+    ...formatSection("Derived from a rule's scope:", plan.derived),
+    ...formatSection(
       "Imported, so untracked with git rm --cached and kept on disk; rulesync generates them from their .rulesync/ copy:",
       plan.untrack,
     ),
-    ...section(
+    ...formatSection(
       "Imported, kept tracked: no selected harness writes them back (select their harness to have rulesync generate them):",
       plan.keptTracked,
     ),
@@ -120,8 +116,7 @@ export function importLines(plan: ImportPlan): string[] {
 }
 
 /**
- * The keys of a tool file's front
- * matter whose value the round trip loses: `after` is what
+ * The keys of a harness file's front matter whose value the round trip loses: `after` is what
  * `rulesync generate` writes back at the same path from the import. Keys are compared as parsed
  * data, so a reformatting (quotes, a flow list) loses nothing.
  */

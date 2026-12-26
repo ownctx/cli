@@ -2,7 +2,7 @@
 // up one case of the upgrade from it to this version, and a template's render made in process.
 import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { render, type RenderedFile } from "../../src/features/render/render-template.ts";
+import { render, type RenderedFile } from "../../src/features/template-render/template-render.ts";
 import type { Answers } from "../../src/core/schemas/record-schema.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 

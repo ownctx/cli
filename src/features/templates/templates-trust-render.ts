@@ -4,7 +4,7 @@ import type { Answers } from "../../core/schemas/record-schema.ts";
 import type { Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
-import { render, templateManifest } from "../render/render-template.ts";
+import { render, templateManifest } from "../template-render/template-render.ts";
 import { rulesyncTrustLayout } from "../rulesync/rulesync-trust.ts";
 import { trustItems } from "./templates-trust.ts";
 

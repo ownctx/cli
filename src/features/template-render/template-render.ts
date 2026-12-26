@@ -10,11 +10,8 @@ import { DataError } from "../../core/schemas/schema-validate.ts";
 import { byCodePoint, lf } from "../../core/text.ts";
 import type { Engine, Layout } from "../../engines/engine.ts";
 import { engineFor } from "../../engines/engines.ts";
-import { checkTemplate } from "./render-check.ts";
-import { type FileSource, renderFile } from "./render-file.ts";
-import { liquidOf, renderLiquid } from "./render-liquid.ts";
-import { readManifest } from "./render-manifest.ts";
-import { ownctxValues } from "./render-provided.ts";
+import { checkTemplate } from "./template-render-check.ts";
+import { type FileSource, renderFile } from "./template-render-file.ts";
 import {
   holdsIn,
   readModuleSetups,
@@ -23,8 +20,11 @@ import {
   templateFiles,
   templateParts,
   templateText,
-} from "./render-template-files.ts";
-import { type Scope, scopeOf } from "./render-variables.ts";
+} from "./template-render-files.ts";
+import { liquidOf, renderLiquid } from "./template-render-liquid.ts";
+import { readManifest } from "./template-render-manifest.ts";
+import { ownctxValues } from "./template-render-provided.ts";
+import { type RenderContext, renderContextOf } from "./template-render-variables.ts";
 
 export interface RenderOptions {
   readonly answers: Answers;
@@ -59,7 +59,7 @@ interface PreparedRender {
   readonly templateDir: string;
   readonly manifest: Manifest;
   readonly engine: Engine;
-  readonly scope: () => Scope;
+  readonly context: () => RenderContext;
 }
 
 function prepareRender(options: RenderOptions): PreparedRender {
@@ -71,8 +71,8 @@ function prepareRender(options: RenderOptions): PreparedRender {
     templateDir,
     manifest,
     engine,
-    scope: () =>
-      scopeOf(
+    context: () =>
+      renderContextOf(
         manifest,
         ownctxValues(manifest.format, answers, { layout, scope: targetScope }),
         answers.variables,
@@ -93,15 +93,15 @@ export function render(options: RenderOptions): RenderedFile[] {
     setup: readSetup(templateDir, manifest),
     moduleSetups: readModuleSetups(templateDir, manifest),
   });
-  const scope = prepared.scope();
+  const context = prepared.context();
   const source: FileSource = {
     dir: templateDir,
     manifest,
     render: liquidOf(parts).render,
   };
-  return selectedFiles(manifest, files, scope)
+  return selectedFiles(manifest, files, context)
     .map((file): RenderedFile => {
-      const { path, content } = renderFile(source, file, scope);
+      const { path, content } = renderFile(source, file, context);
       return { id: file.id, module: file.entry.module, path, content };
     })
     .toSorted((a, b) => byCodePoint(a.path, b.path));
@@ -109,8 +109,8 @@ export function render(options: RenderOptions): RenderedFile[] {
 
 /**
  * Renders the template's optional `manifest.setup` prompt with `answers`, returning null when the
- * manifest declares none. Kept separate from `render()` so `.ownctx/setup.md` never enters
- * `.ownctx/base.json` or `--trust`.
+ * manifest declares none. Kept separate from `render()` so `.ownctx/setup/<id>/setup.md` never
+ * enters `.ownctx/bases/<id>.json` or `--trust`.
  */
 export function renderSetup(options: RenderOptions): string | null {
   const prepared = prepareRender(options);
@@ -121,13 +121,13 @@ export function renderSetup(options: RenderOptions): string | null {
   const moduleSetups = readModuleSetups(templateDir, manifest);
   checkTemplate({ manifest, files: [], parts, setup: text, moduleSetups });
   if (text === undefined) return null;
-  return liquidOf(parts).render(text, prepared.scope(), manifest.setup);
+  return liquidOf(parts).render(text, prepared.context(), manifest.setup);
 }
 
 /**
  * Renders optional `modules.<name>.setup` prompts for `modules` with `answers`, keyed by module
  * name (omitting modules that declare no `setup`). Kept separate from `render()` so
- * `.ownctx/setup/<module>.md` never enters `.ownctx/base.json` or `--trust`.
+ * `.ownctx/setup/<id>/<module>.md` never enters `.ownctx/bases/<id>.json` or `--trust`.
  */
 export function renderModuleSetups(
   options: RenderOptions,
@@ -141,37 +141,37 @@ export function renderModuleSetups(
   const setup = readSetup(templateDir, manifest);
   const moduleSetups = readModuleSetups(templateDir, manifest);
   checkTemplate({ manifest, files: [], parts, setup, moduleSetups });
-  const scope = prepared.scope();
+  const context = prepared.context();
   const engine = liquidOf(parts);
   const rendered = new Map<string, string>();
   for (const name of requested) {
     const path = manifest.modules[name]?.setup;
     const text = moduleSetups[name];
     if (path !== undefined && text !== undefined)
-      rendered.set(name, engine.render(text, scope, path));
+      rendered.set(name, engine.render(text, context, path));
   }
   return rendered;
 }
 
 /**
  * Entry-level JSON merge shapes declared via `merge` across all `manifest.files[]` entries, keyed
- * by rendered project-relative path (`${engine.sources}${rendered}`). Uses `render`'s exact `scope`
- * and covers both active and inactive entries (skipping inactive entries whose templated path
- * references a dropped module variable) so removing a module still reconciles its merged file
+ * by rendered target-relative path (`${engine.sources}${rendered}`). Uses `render`'s exact
+ * `context` and covers both active and inactive entries (skipping inactive entries whose templated
+ * path references a dropped module variable) so removing a module still reconciles its merged file
  * entry by entry.
  */
 export function mergeShapes(options: RenderOptions): ReadonlyMap<string, Shape> {
   const prepared = prepareRender(options);
   const { manifest, engine } = prepared;
-  const scope = prepared.scope();
+  const context = prepared.context();
   const shapes = new Map<string, Shape>();
   for (const [i, entry] of manifest.files.entries()) {
     if (entry.merge === undefined) continue;
     const label = `${MANIFEST}: files.${String(i)}`;
-    const active = holdsIn(entry, scope, `${label}.when`);
+    const active = holdsIn(entry, context, `${label}.when`);
     let rendered: string;
     try {
-      rendered = renderLiquid(entry.path ?? entry.source, scope, label);
+      rendered = renderLiquid(entry.path ?? entry.source, context, label);
     } catch (error) {
       if (!active && error instanceof DataError) continue;
       throw error;

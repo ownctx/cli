@@ -9,7 +9,7 @@ import type { Tree } from "../../core/tree.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { applyPlan, type BatchPlanOptions, type PlanOptions } from "../plan/plan.ts";
 import { conversionOf } from "../../engines/engines.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import { type Retired, rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
 import { checkStaged, stage } from "./reconcile-conflicts.ts";
 import type { Plan } from "./reconcile-plan.ts";

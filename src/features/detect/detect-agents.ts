@@ -1,5 +1,6 @@
-// The agent tools a project shows and their files: the targets whose markers exist, the folders several
-// targets share, the root, nested, and personal files, and every file in the targets' top folders.
+// The AI coding agent harnesses a project shows and their files: the targets whose markers exist,
+// the folders several targets share, the root, nested, and personal files, and every file in the
+// targets' top folders.
 import { glob } from "node:fs/promises";
 import { join } from "node:path";
 import { filesUnder } from "../../core/files.ts";
@@ -25,8 +26,8 @@ interface SharedFolder {
 }
 
 export interface AgentsReport {
-  /** The targets of the asked list the project's files show. */
-  readonly tools: readonly string[];
+  /** The harnesses (Rulesync target ids) the project's files show. */
+  readonly harnesses: readonly string[];
   /** A folder several targets write (`.agents/skills/`): detected for none, for the developer to pick. */
   readonly shared: readonly SharedFolder[];
   /** The root files, every nested AGENTS.md and CLAUDE.md, and the targets' markers the project has. */
@@ -77,24 +78,24 @@ async function detectTargets(
   root: string,
   facts: FactsList,
   nested: readonly string[],
-): Promise<Pick<AgentsReport, "shared" | "tools">> {
+): Promise<Pick<AgentsReport, "shared" | "harnesses">> {
   const all = writersOf(facts);
   const exists = await Promise.all(all.map(({ marker }) => markerExists(root, marker)));
   const found = all.filter((_, index) => exists[index] === true);
-  const tools = facts
+  const harnesses = facts
     .map(({ target }) => target)
     .filter((target) => found.some(({ targets }) => targets.length === 1 && targets[0] === target));
   const catchAll = facts.find(({ target }) => target === CATCH_ALL);
-  if (catchAll !== undefined && !tools.includes(CATCH_ALL)) {
+  if (catchAll !== undefined && !harnesses.includes(CATCH_ALL)) {
     const own = catchAll.roots.filter((r) => !r.includes("/"));
     const nestedOwn = nested.filter((path) =>
       catchAll.nested.includes(path.split("/").pop() ?? ""),
     );
     const claimed = facts.some(
-      ({ target, roots }) => tools.includes(target) && roots.some((r) => own.includes(r)),
+      ({ target, roots }) => harnesses.includes(target) && roots.some((r) => own.includes(r)),
     );
     const rootFiles = await Promise.all(own.map((r) => kindOf(join(root, r))));
-    if (!claimed && (rootFiles.includes("file") || nestedOwn.length > 0)) tools.push(CATCH_ALL);
+    if (!claimed && (rootFiles.includes("file") || nestedOwn.length > 0)) harnesses.push(CATCH_ALL);
   }
   const rootNames = rootNamesOf(facts);
   const rootsOf = (target: string): readonly string[] =>
@@ -108,7 +109,7 @@ async function detectTargets(
     )
     .map(({ marker, targets }) => ({ path: marker.path, dir: marker.dir, targets }));
   const order = facts.map(({ target }) => target);
-  return { tools: tools.toSorted((a, b) => order.indexOf(a) - order.indexOf(b)), shared };
+  return { harnesses: harnesses.toSorted((a, b) => order.indexOf(a) - order.indexOf(b)), shared };
 }
 
 // Every file in the targets' top folders (`.claude/`, `.codex/`…), whether or not a target's import reads

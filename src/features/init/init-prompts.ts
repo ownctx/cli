@@ -12,9 +12,9 @@ import { CliError } from "../../core/output.ts";
 import { type Choice, confirm, multiselect, select } from "../../core/prompts.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
 import { type Answers, ignoresGenerated, RECORD_FILE } from "../../core/schemas/record-schema.ts";
-import { ownVariables } from "../render/render-variables.ts";
+import { ownVariables } from "../template-render/template-render-variables.ts";
 import {
-  filterAllowedChannels,
+  filterAllowedRulesyncInstall,
   filterAllowedGenerated,
   filterAllowedHarnesses,
   filterAllowedModes,
@@ -179,7 +179,7 @@ async function askChannel(
   context: AnswerContext,
   policy: ManagedPolicy,
 ): Promise<Channel> {
-  const allowed = filterAllowedChannels(CHANNELS, policy);
+  const allowed = filterAllowedRulesyncInstall(CHANNELS, policy);
   if (allowed.length === 0) {
     throw new CliError(
       "POLICY_VIOLATION",

@@ -163,7 +163,10 @@ describe("multi-template install and clean-slate metadata layout", () => {
     // Bare `install` and `init` on an already-initialized dir refuse naming local, install <template>, reconfigure.
     const expectBareRefusal = async (verb: "install" | "init"): Promise<void> => {
       const bare = cli(root, [verb, "--yes"]);
-      await expect(bare).rejects.toMatchObject({ code: "ALREADY_INITIALIZED", exitCode: 1 });
+      await expect(bare).rejects.toMatchObject({
+        code: "TEMPLATES_ALREADY_INSTALLED",
+        exitCode: 1,
+      });
       await expect(bare).rejects.toThrow("ownctx local");
       await expect(bare).rejects.toThrow("ownctx install <template>");
       await expect(bare).rejects.toThrow("ownctx reconfigure");

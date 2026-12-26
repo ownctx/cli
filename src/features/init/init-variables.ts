@@ -2,7 +2,7 @@
 // with its proposed value (render-variables.ts `proposedValue`). The render checks every value again
 // (render-variables.ts `checkVariables`).
 import * as v from "valibot";
-import { valueSchema } from "../render/render-variables.ts";
+import { valueSchema } from "../template-render/template-render-variables.ts";
 import { text } from "../../core/prompts.ts";
 import type { Variable } from "../../core/schemas/manifest-schema.ts";
 

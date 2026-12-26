@@ -20,7 +20,7 @@ import {
 } from "../rulesync/rulesync-init-targets.ts";
 import { rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
 import { droppedTargetCopies } from "../rulesync/rulesync-reconcile-copies.ts";
-import { type UserSettings, userSettings } from "../templates/templates-config.ts";
+import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import { checkPolicyHarnesses, filterAllowedHarnesses } from "../templates/templates-policy.ts";
 import { NEUTRAL_HARNESS, SHORT_TARGETS } from "./init-answers.ts";
 import { askLocalHarnesses } from "./init-prompts.ts";
@@ -103,7 +103,7 @@ async function chooseLocalTargets(options: {
   if (explicit !== undefined) return explicit;
   if (canAsk(flags)) {
     const { report } = await survey(root, { records });
-    const detected = SHORT_TARGETS.filter((target) => report.tools.includes(target));
+    const detected = SHORT_TARGETS.filter((target) => report.harnesses.includes(target));
     const defaultHarnesses =
       defaults.harnesses !== undefined && defaults.harnesses.length > 0
         ? defaults.harnesses
@@ -134,9 +134,9 @@ export async function configureLocal(
   root: string,
   flags: LocalFlags,
   out: Output,
-  settings?: UserSettings,
+  settings?: EffectiveSettings,
 ): Promise<LocalConfigured> {
-  const activeSettings = settings ?? userSettings();
+  const activeSettings = settings ?? loadSettings();
   const policy = activeSettings.policy ?? {};
   const defaults = activeSettings.defaults ?? {};
   const { records, channel } = validateLocalPreconditions(root, flags, policy, out);

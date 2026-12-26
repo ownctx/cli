@@ -5,9 +5,9 @@ import type { Output } from "../../core/output.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import { engineFor } from "../../engines/engines.ts";
 import { initAnswers } from "../init/init-answers.ts";
-import { projectName } from "../render/render-provided.ts";
-import { render } from "../render/render-template.ts";
-import { type UserSettings, userSettings } from "../templates/templates-config.ts";
+import { render } from "../template-render/template-render.ts";
+import { projectName } from "../template-render/template-render-provided.ts";
+import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyHarnesses,
   checkPolicyScope,
@@ -17,10 +17,10 @@ import {
 import { resolveTemplate, resolveTemplateInput } from "../templates/templates-resolve.ts";
 import { isBareTemplateId, parseOfficialShorthand } from "../templates/templates-source.ts";
 import { isOfficial, trustItems } from "../templates/templates-trust.ts";
-import { checkEmpty, writeInside } from "./preview-folder.ts";
+import { checkEmpty, writeInside } from "./render-folder.ts";
 
-/** The answers `render` takes: each undefined where init's default holds. */
-export interface PreviewFlags {
+/** The answers `render` takes: each undefined where install's default holds. */
+export interface RenderFlags {
   readonly out: string;
   readonly scope?: TargetScope | undefined;
   readonly harness?: readonly string[] | undefined;
@@ -28,22 +28,22 @@ export interface PreviewFlags {
   readonly var?: Readonly<Record<string, string>> | undefined;
 }
 
-/** Options for rendering a template preview into an empty folder. */
-export interface PreviewOptions {
+/** Options for rendering a template into an empty folder. */
+export interface RenderOptions {
   readonly root: string;
   readonly source: string;
-  readonly flags: PreviewFlags;
+  readonly flags: RenderFlags;
   readonly out: Pick<Output, "note" | "spin">;
-  readonly settings?: UserSettings | undefined;
+  readonly settings?: EffectiveSettings | undefined;
 }
 
 /**
  * Renders the template `options.source` into `options.flags.out` and returns the paths written,
  * relative to it; refuses a folder that holds a file before it fetches anything.
  */
-export async function previewTemplate(options: PreviewOptions): Promise<string[]> {
+export async function renderTemplate(options: RenderOptions): Promise<string[]> {
   const { root, source, flags, out, settings } = options;
-  const activeSettings = settings ?? userSettings();
+  const activeSettings = settings ?? loadSettings();
   const policy = activeSettings.policy ?? {};
   const defaults = activeSettings.defaults ?? {};
   if (flags.scope !== undefined) checkPolicyScope(flags.scope, policy);
@@ -64,7 +64,7 @@ export async function previewTemplate(options: PreviewOptions): Promise<string[]
     { harnesses: flags.harness, modules: flags.modules, variables: flags.var },
     {
       recorded: undefined,
-      report: { tools: [], manifests: scope === "user" ? [] : ["package.json"] },
+      report: { harnesses: [], manifests: scope === "user" ? [] : ["package.json"] },
       manifest,
       detected: {},
       project: projectName(root),

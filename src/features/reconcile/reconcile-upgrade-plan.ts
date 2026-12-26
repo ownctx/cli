@@ -24,7 +24,7 @@ import {
 import { openTree, type Tree } from "../../core/tree.ts";
 import { checkTrackedCollisions } from "../init/init-gitignored.ts";
 import { toTemplateView, upsertDirectoryRecord } from "../init/init-reconcile.ts";
-import { isRootSource } from "../render/render-entries.ts";
+import { isRootSource } from "../template-render/template-render-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import {
   RULESYNC_CONFIG_FILE,

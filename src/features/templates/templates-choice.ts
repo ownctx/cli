@@ -9,18 +9,18 @@ import {
   askTemplate,
   checkFormat,
   collectTemplateCandidates,
-} from "../catalogs/catalogs-question.ts";
+} from "../catalogs/catalogs-picker.ts";
 import { foldersOf } from "../detect/detect-folders.ts";
-import { projectName } from "../render/render-provided.ts";
-import type { UserSettings } from "./templates-config.ts";
+import { projectName } from "../template-render/template-render-provided.ts";
+import type { EffectiveSettings } from "./templates-config.ts";
 import { checkSourceAllowed } from "./templates-policy.ts";
 import { type CatalogPick, resolveTemplate, resolveTemplateInput } from "./templates-resolve.ts";
-import type { Resolved } from "./templates-temp.ts";
+import type { ResolvedTemplate } from "./templates-temp.ts";
 
 /**
  * The template chosen, detected values for `detect`-enabled variables, and the project folder name.
  */
-export interface Chosen extends Resolved {
+export interface ChosenTemplate extends ResolvedTemplate {
   readonly detected: Readonly<Record<string, string>>;
   readonly project: string;
 }
@@ -31,13 +31,13 @@ export interface InstallTemplateChoice {
   readonly records: AllRecords;
   readonly persistence: Persistence;
   readonly ask: boolean;
-  readonly settings: UserSettings;
+  readonly settings: EffectiveSettings;
   readonly harnesses?: readonly string[];
   readonly force?: boolean | undefined;
   readonly scope?: TargetScope | undefined;
 }
 
-interface Decided {
+interface DecidedSource {
   readonly source: string;
   readonly pick?: CatalogPick;
 }
@@ -56,7 +56,7 @@ export function checkBareInstall(records: AllRecords): void {
   if (records.templates.length === 0) return;
   const installed = records.templates.map((entry) => entry.id).join(", ");
   throw new CliError(
-    "ALREADY_INITIALIZED",
+    "TEMPLATES_ALREADY_INSTALLED",
     `this directory already has ownctx templates installed (${installed}): run ownctx local to configure local harnesses, ownctx install <template> to add another template, or ownctx reconfigure to change an installed template's answers; nothing was written`,
   );
 }
@@ -98,7 +98,7 @@ async function resolveNonInteractiveBare(
   root: string,
   choice: InstallTemplateChoice,
   out: Pick<Output, "say" | "note" | "spin">,
-): Promise<Decided> {
+): Promise<DecidedSource> {
   if (choice.settings.template !== undefined)
     return resolveTemplateInput(choice.settings.template, choice.settings, out);
 
@@ -127,7 +127,7 @@ async function decideSource(
   root: string,
   choice: InstallTemplateChoice,
   out: Pick<Output, "say" | "note" | "spin">,
-): Promise<Decided> {
+): Promise<DecidedSource> {
   if (choice.template !== undefined)
     return resolveTemplateInput(choice.template, choice.settings, out);
   if (!choice.ask) return resolveNonInteractiveBare(root, choice, out);
@@ -158,7 +158,7 @@ export async function chooseTemplateForInstall(
   root: string,
   choice: InstallTemplateChoice,
   out: Pick<Output, "say" | "note" | "warn" | "spin">,
-): Promise<Chosen> {
+): Promise<ChosenTemplate> {
   if (choice.template === undefined) checkBareInstall(choice.records);
   const decided = await decideSource(root, choice, out);
   checkSourceAllowed(decided.source, choice.settings.policy ?? {}, root);

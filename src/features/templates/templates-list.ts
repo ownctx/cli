@@ -6,13 +6,13 @@ import { OFFICIAL_GH_ORG } from "../../core/official.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { matchesScope, type TemplateScope } from "../../core/schemas/manifest-schema.ts";
 import { type TargetScope } from "../../core/schemas/record-schema.ts";
-import { type CatalogsRead, readCatalogs } from "../catalogs/catalogs.ts";
+import { formatSection } from "../../core/text.ts";
+import { type CatalogsResult, readCatalogs } from "../catalogs/catalogs.ts";
 import { fitOf } from "../catalogs/catalogs-fit.ts";
 import type { SkippedFile } from "../catalogs/catalogs-read.ts";
-import { section } from "../import/import-reasons.ts";
-import { readManifest } from "../render/render-manifest.ts";
-import type { UserSettings } from "./templates-config.ts";
-import { type Detected, detectTemplates, TEMPLATES_FOLDER } from "./templates-local.ts";
+import { readManifest } from "../template-render/template-render-manifest.ts";
+import type { EffectiveSettings } from "./templates-config.ts";
+import { type Detected, scanLocalTemplates, TEMPLATES_FOLDER } from "./templates-local.ts";
 import { isSourceAllowed } from "./templates-policy-source.ts";
 import { parseOfficialShorthand } from "./templates-source.ts";
 
@@ -24,20 +24,20 @@ export interface Unreachable {
 
 /** How a list names `.ownctx/templates/` folders without a valid manifest. */
 export const skippedLines = (skipped: Detected["skipped"]): string[] =>
-  section(
+  formatSection(
     `Skipped in ${TEMPLATES_FOLDER}/ (no valid manifest):`,
     skipped.map(({ id, reason }) => `${id} — ${reason}`),
   );
 
 /** How a list names a catalog's files that are no valid entry. */
 export const catalogSkippedLines = (location: string, skipped: readonly SkippedFile[]): string[] =>
-  section(
+  formatSection(
     `Skipped in the catalog ${location} (no valid entry):`,
     skipped.map(({ file, reason }) => `${file} — ${reason}`),
   );
 
 /** A template row returned by `listTemplates` and emitted by `ownctx templates --json`. */
-export interface Listed {
+export interface ListedTemplate {
   readonly name: string;
   readonly official: boolean;
   readonly format: string;
@@ -61,28 +61,28 @@ export interface ListFilters {
 
 /** Where the templates come from: settings naming catalogs, installed harnesses, refresh flag. */
 export interface ListSources {
-  readonly settings: UserSettings;
+  readonly settings: EffectiveSettings;
   readonly harnesses: readonly string[];
   readonly refresh: boolean;
 }
 
-/** Formats the exact CLI install command for `target` (including `--scope user` when targeting user scope). */
-export const installCommand = (target: string, scope?: TargetScope): string =>
-  scope === "user" ? `ownctx install --scope user ${target}` : `ownctx install ${target}`;
+/** Formats the exact CLI install command for `template` (including `--scope user` when targeting user scope). */
+export const installCommand = (template: string, scope?: TargetScope): string =>
+  scope === "user" ? `ownctx install --scope user ${template}` : `ownctx install ${template}`;
 
-/** Aggregates deduplicated harnesses recorded across committed and local templates in `target`. */
+/** Aggregates deduplicated harnesses recorded across committed and local templates in `root`. */
 export function installedHarnesses(
-  target: string,
+  root: string,
   version: string,
   onWarn?: (message: string) => void,
 ): readonly string[] {
-  const records = readAllRecords(target, version, onWarn === undefined ? {} : { onWarn });
+  const records = readAllRecords(root, version, onWarn === undefined ? {} : { onWarn });
   return [...new Set(records.templates.flatMap((entry) => entry.record.harnesses ?? []))];
 }
 
 const keeps = ({ word, format, scope, category, author }: ListFilters) => {
   const needle = word?.toLowerCase();
-  return (listed: Listed): boolean =>
+  return (listed: ListedTemplate): boolean =>
     (needle === undefined ||
       listed.name.toLowerCase().includes(needle) ||
       listed.description.toLowerCase().includes(needle)) &&
@@ -97,17 +97,17 @@ const keeps = ({ word, format, scope, category, author }: ListFilters) => {
 type Fit = (format: string) => string | null;
 
 function catalogRows(
-  read: CatalogsRead,
+  read: CatalogsResult,
   fit: Fit,
 ): {
-  readonly official: Listed[];
-  readonly other: Listed[];
+  readonly official: ListedTemplate[];
+  readonly other: ListedTemplate[];
 } {
-  const official: Listed[] = [];
-  const other: Listed[] = [];
+  const official: ListedTemplate[] = [];
+  const other: ListedTemplate[] = [];
   for (const catalog of read.catalogs) {
     for (const entry of catalog.entries) {
-      const row: Listed = {
+      const row: ListedTemplate = {
         name: entry.official ? entry.id : entry.name,
         official: entry.official,
         format: entry.format,
@@ -126,7 +126,7 @@ function catalogRows(
   return { official, other };
 }
 
-const localRows = (root: string, detected: Detected, fit: Fit): Listed[] =>
+const localRows = (root: string, detected: Detected, fit: Fit): ListedTemplate[] =>
   detected.found.map(({ id, source, version }) => {
     const { format, scope } = readManifest(join(root, source));
     return {
@@ -159,7 +159,7 @@ export function matchesConfiguredDefault(
  */
 export function canPromoteConfiguredDefault(
   fallback: string | undefined,
-  settings: UserSettings,
+  settings: EffectiveSettings,
   root: string,
 ): fallback is string {
   return (
@@ -171,11 +171,11 @@ export function canPromoteConfiguredDefault(
 
 function orderWithDefault(input: {
   readonly root: string;
-  readonly settings: UserSettings;
-  readonly officialRows: readonly Listed[];
-  readonly otherCatalogRows: readonly Listed[];
-  readonly local: readonly Listed[];
-}): readonly Listed[] {
+  readonly settings: EffectiveSettings;
+  readonly officialRows: readonly ListedTemplate[];
+  readonly otherCatalogRows: readonly ListedTemplate[];
+  readonly local: readonly ListedTemplate[];
+}): readonly ListedTemplate[] {
   const { root, settings, officialRows, otherCatalogRows, local } = input;
   const fallback = settings.template;
   const combined = [...officialRows, ...otherCatalogRows, ...local];
@@ -188,7 +188,7 @@ function orderWithDefault(input: {
   }
 
   if (!canPromoteConfiguredDefault(fallback, settings, root)) return combined;
-  const defaultRow: Listed = {
+  const defaultRow: ListedTemplate = {
     name: fallback,
     official: false,
     format: "-",
@@ -212,7 +212,7 @@ export async function listTemplates(
   filters: ListFilters,
   { settings, harnesses, refresh }: ListSources,
 ): Promise<{
-  readonly templates: Listed[];
+  readonly templates: ListedTemplate[];
   readonly skipped: Detected["skipped"];
   readonly catalogSkipped: readonly {
     readonly location: string;
@@ -222,7 +222,7 @@ export async function listTemplates(
 }> {
   const policy = settings.policy ?? {};
   const fit: Fit = (format) => fitOf(format, harnesses) ?? null;
-  const detected = detectTemplates(root);
+  const detected = scanLocalTemplates(root);
   const read = await readCatalogs(settings, { refresh });
   const { official, other } = catalogRows(read, fit);
   const officialRows = official.filter((row) => isSourceAllowed(row.source, policy, root));

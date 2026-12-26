@@ -3,9 +3,9 @@
 // engine.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { evalLiquid } from "./render-liquid.ts";
+import { evalLiquid } from "./template-render-liquid.ts";
 import { MANIFEST } from "../../core/schemas/manifest-schema.ts";
-import type { Scope } from "./render-variables.ts";
+import type { RenderContext } from "./template-render-variables.ts";
 import { filesUnder } from "../../core/files.ts";
 import type { FileEntry, Manifest } from "../../core/schemas/manifest-schema.ts";
 import { DataError } from "../../core/schemas/schema-validate.ts";
@@ -28,7 +28,7 @@ const holds = ({ source }: FileEntry, id: string): boolean =>
   source === "" || (source.endsWith("/") ? id.startsWith(source) : id === source);
 
 // Where `id` under `files/` renders for `entry`: relocates folder entries under `entry.path`.
-function entryTargetPath(entry: FileEntry, id: string): string {
+function entryOutputPath(entry: FileEntry, id: string): string {
   if (entry.path === undefined) return id;
   if (!isFolder(entry.source)) return entry.path;
   const relative = id.slice(entry.source.length);
@@ -64,7 +64,7 @@ export function templateFiles(templateDir: string, manifest: Manifest): Template
     const matched = entriesFor(manifest.files, id);
     if (matched.length === 0)
       throw new DataError(`${MANIFEST}: files: no entry holds ${FILES}/${id}`);
-    return matched.map((entry) => ({ id, path: entryTargetPath(entry, id), entry }));
+    return matched.map((entry) => ({ id, path: entryOutputPath(entry, id), entry }));
   });
   // An entry no file takes is a typo, or one an earlier entry hides: its files would go elsewhere.
   const empty = manifest.files.findIndex((entry) => !files.some((file) => file.entry === entry));
@@ -125,26 +125,27 @@ export function readModuleSetups(
 /** A manifest entry's `when` as the Liquid template that renders "true" where it holds. */
 export const whenTemplate = (when: string): string => `{% if ${when} %}true{% endif %}`;
 
-/** Whether `entry` selects its files in `scope`: its module (if set) installed and its `when` (if set) true. */
-export function holdsIn(entry: FileEntry, scope: Scope, label: string): boolean {
+/** Whether `entry` selects its files in `context`: its module (if set) installed and its `when` (if set) true. */
+export function holdsIn(entry: FileEntry, context: RenderContext, label: string): boolean {
   const { module, when } = entry;
-  if (module !== undefined && !scope.ownctx.modules.includes(module)) return false;
+  if (module !== undefined && !context.ownctx.modules.includes(module)) return false;
   if (when === undefined) return true;
-  const value = evalLiquid(when, scope, label);
+  const value = evalLiquid(when, context, label);
   if (typeof value !== "boolean")
     throw new DataError(`${label}: expected an expression that evaluates to a boolean`);
   return value;
 }
 
-/** The files whose first matching entry selects them in `scope` (`holdsIn`). */
+/** The files whose first matching entry selects them in `context` (`holdsIn`). */
 export function selectedFiles(
   manifest: Manifest,
   files: readonly TemplateFile[],
-  scope: Scope,
+  context: RenderContext,
 ): TemplateFile[] {
   const holding = new Map(
     manifest.files.map(
-      (entry, i) => [entry, holdsIn(entry, scope, `${MANIFEST}: files.${String(i)}.when`)] as const,
+      (entry, i) =>
+        [entry, holdsIn(entry, context, `${MANIFEST}: files.${String(i)}.when`)] as const,
     ),
   );
   const seen = new Set<string>();

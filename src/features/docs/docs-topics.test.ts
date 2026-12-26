@@ -11,10 +11,10 @@ import {
   type DocContent,
   type DocEntry,
   listDocTopics,
-  listSchemaTopics,
+  listSchemas,
   readDocTopic,
-  readSchemaTopic,
-} from "./docs.ts";
+  readSchema,
+} from "./docs-topics.ts";
 
 describe("bundled authoring docs", () => {
   it("lists all bundled authoring topics backed by real files under PACKAGE_ROOT", () => {
@@ -60,7 +60,7 @@ describe("bundled authoring docs", () => {
 
 describe("bundled JSON Schemas", () => {
   it("lists and reads manifest, catalog, catalog-entry, config, and managed JSON Schemas as valid JSON from PACKAGE_ROOT", () => {
-    const schemas: readonly DocEntry[] = listSchemaTopics();
+    const schemas: readonly DocEntry[] = listSchemas();
     expect(schemas.map((schema) => schema.id)).toEqual([
       "manifest",
       "catalog",
@@ -69,12 +69,12 @@ describe("bundled JSON Schemas", () => {
       "managed",
     ]);
 
-    const defaultSchema = readSchemaTopic();
+    const defaultSchema = readSchema();
     expect(defaultSchema.id).toBe("manifest");
 
     for (const { id, file } of schemas) {
       expect(existsSync(join(PACKAGE_ROOT, ...file.split("/")))).toBe(true);
-      const doc = readSchemaTopic(id);
+      const doc = readSchema(id);
       expect(doc.id).toBe(id);
       const parsed: unknown = JSON.parse(doc.content);
       expect(typeof parsed).toBe("object");
@@ -91,7 +91,7 @@ describe("bundled JSON Schemas", () => {
   it("refuses an unknown schema name with exit 2 and lists available schemas", () => {
     let caught: unknown;
     try {
-      readSchemaTopic("bogus");
+      readSchema("bogus");
     } catch (error) {
       caught = error;
     }

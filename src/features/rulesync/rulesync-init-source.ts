@@ -8,7 +8,7 @@ import type { InitFlags } from "../init/init-questions.ts";
 import { planInit, upsertDirectoryRecord } from "../init/init-reconcile.ts";
 import type { InitPlan, InitRun } from "../init/init-types.ts";
 import { entryMergeOf } from "../reconcile/reconcile-entries.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import { droppedCopies } from "./rulesync-init-dropped-copies.ts";
 import type { Survey } from "./rulesync-init-targets.ts";
 import {
