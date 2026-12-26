@@ -46,7 +46,7 @@ const V3Recorded = v.strictObject({
   templates: v.record(v.string(), V3Template),
 });
 
-/** Reads a format-3 multi-template record (`RECORD` or `RECORD_LOCAL`) independently of `src/` schemas. */
+/** Reads a multi-template record (`RECORD` or `RECORD_LOCAL`) independently of `src/` schemas. */
 export const v3RecordedIn = (root: string, file: string = RECORD) =>
   v.parse(V3Recorded, JSON.parse(read(root, file)));
 
@@ -72,7 +72,7 @@ const rulesyncFields = (mode: "rulesync" | "native", options: V3RecordOptions) =
       }
     : {};
 
-/** Builds a format-3 `.ownctx/record.json` string with one template entry for fixture tests. */
+/** Builds a multi-template `.ownctx/record.json` string with one template entry for fixture tests. */
 export const v3RecordWith = (options: V3RecordOptions = {}): string => {
   const id = options.id ?? manifest.id;
   const mode = options.mode ?? "rulesync";

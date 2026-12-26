@@ -11,7 +11,7 @@ import type { WriteFlags } from "../../core/output.ts";
 import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
 import {
   type Answers,
-  type ProjectRecord,
+  type TemplateView,
   recordedChannel,
 } from "../../core/schemas/record-schema.ts";
 
@@ -81,7 +81,7 @@ export async function generated(
  */
 export async function resolveFor(
   root: string,
-  state: ProjectRecord,
+  state: TemplateView,
   context: {
     readonly format: string;
     readonly range?: string | undefined;

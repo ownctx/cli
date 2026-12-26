@@ -14,7 +14,7 @@ import {
   RECORD_FILE,
   RECORD_LOCAL_FILE,
 } from "../../core/schemas/record-schema.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../init/init-reconcile.ts";
 import { type UserSettings, userSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyScope,
@@ -105,7 +105,7 @@ async function upgradeSingle(options: {
 }): Promise<string | null> {
   const { root, installed, records, flags, out, policy } = options;
   checkSourceAllowed(pinToSource(installed.record.template, root), policy, root);
-  const state = toProjectRecordView(installed, records);
+  const state = toTemplateView(installed, records);
   const target = await upgradeTarget(root, installed.record.template, flags.to, out);
   if (target.template === null) return reportBlocked(state.ownctx, target, flags, out);
   await using template = target.template;

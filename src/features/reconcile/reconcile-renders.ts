@@ -39,7 +39,7 @@ export interface Renders {
   readonly otherBases?: readonly ReadonlyMap<string, string>[];
 }
 
-/** Format-3 recorded template side passed into `rendersOf`. */
+/** Recorded template side passed into `rendersOf`. */
 export interface RecordedSide {
   readonly id: string;
   readonly ownctx: string;

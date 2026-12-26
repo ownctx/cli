@@ -1,7 +1,7 @@
 // Upgrade's trust step for a non-official template: only the code added, changed, or removed over
 // the recorded pin's base (`trustBase`).
 import type { Output, WriteFlags } from "../../core/output.ts";
-import type { Answers, ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { Answers, TemplatePin, TemplateView } from "../../core/schemas/record-schema.ts";
 import { templateManifest } from "../render/render-template.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { changedItems, isOfficial, type Trust } from "./templates-trust.ts";
@@ -12,8 +12,8 @@ import { trustStep } from "./templates-trust-step.ts";
 /** Input for `upgradeTrust`. */
 export interface UpgradeTrust {
   readonly root: string;
-  readonly state: ProjectRecord;
-  readonly next: { readonly dir: string; readonly pin: ProjectRecord["template"] };
+  readonly state: TemplateView;
+  readonly next: { readonly dir: string; readonly pin: TemplatePin };
   readonly answers: Answers;
   readonly rulesync: Rulesync | null;
 }

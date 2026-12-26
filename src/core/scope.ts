@@ -15,7 +15,7 @@ import {
   userConfigSchema,
 } from "./schemas/config-schema.ts";
 import { matchesScope, type TargetScope, type TemplateScope } from "./schemas/manifest-schema.ts";
-import type { DirectoryRecord, ProjectRecord } from "./schemas/record-schema.ts";
+import type { DirectoryRecord, TemplateView } from "./schemas/record-schema.ts";
 import { parseData, parseJson } from "./schemas/validate.ts";
 
 /** Resolved target directory and scope for a writing command. */
@@ -213,7 +213,7 @@ type ScopeFlag = boolean | TargetScope | ScopeOptions | undefined;
  */
 export function effectiveScope(
   flag: ScopeFlag,
-  state: Pick<DirectoryRecord, "scope"> | Pick<ProjectRecord, "scope"> | null | undefined,
+  state: Pick<DirectoryRecord, "scope"> | Pick<TemplateView, "scope"> | null | undefined,
 ): TargetScope {
   const explicitUser =
     flag === true || flag === "user" || (typeof flag === "object" && wantsUserScope(flag));

@@ -6,7 +6,7 @@ import * as v from "valibot";
 import pkg from "../../package.json" with { type: "json" };
 import { findTemplate, readAllRecords } from "../../src/core/record.ts";
 import { runRulesync } from "../../src/engines/rulesync/rulesync-run.ts";
-import { toProjectRecordView } from "../../src/features/init/init-reconcile.ts";
+import { toTemplateView } from "../../src/features/init/init-reconcile.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 import { cli } from "./in-process.ts";
 import { contents, filesOf, PROJECT, read } from "./project.ts";
@@ -26,7 +26,7 @@ export function recorded(root: string, id?: string) {
   if (id !== undefined) {
     const entry = findTemplate(records, id);
     if (entry === null) throw new Error(`no recorded template "${id}" in ${root}`);
-    return toProjectRecordView(entry, records);
+    return toTemplateView(entry, records);
   }
   const sole = records.templates.length === 1 ? records.templates[0] : undefined;
   if (sole === undefined) {
@@ -34,7 +34,7 @@ export function recorded(root: string, id?: string) {
       `expected 1 recorded template in ${root}, found ${String(records.templates.length)}`,
     );
   }
-  return toProjectRecordView(sole, records);
+  return toTemplateView(sole, records);
 }
 
 /**

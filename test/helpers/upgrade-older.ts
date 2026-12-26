@@ -1,6 +1,6 @@
 // The merge base an earlier write stored in a project, for the upgrade tests: `.ownctx/bases/<id>.json`
 // holding the template's side of that write, and the SHA-256 of its canonical content (keys sorted,
-// no whitespace) in the format-3 record entry. Imports nothing from `src/` so tests verify the on-disk format.
+// no whitespace) in the multi-template record entry. Imports nothing from `src/` so tests verify the on-disk format.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";

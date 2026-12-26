@@ -11,7 +11,8 @@ import {
   ignoresGenerated,
   type InstalledTemplate,
   type Persistence,
-  type ProjectRecord,
+  type TemplatePin,
+  type TemplateView,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import type { BatchPlanOptions } from "../plan/plan.ts";
@@ -44,7 +45,7 @@ export interface Initialized {
   /** Setup prompt paths written by this run (`.ownctx/setup/<id>/setup.md` and/or `.ownctx/setup/<id>/<module>.md`). */
   readonly setupFiles: readonly string[];
   /** The template's pin, as the record keeps it. */
-  readonly template: ProjectRecord["template"];
+  readonly template: TemplatePin;
 }
 
 /**
@@ -69,7 +70,7 @@ export interface Run {
   readonly flags: InitFlags;
   readonly records: AllRecords;
   readonly installed: InstalledTemplate | null;
-  readonly state: ProjectRecord | null;
+  readonly state: TemplateView | null;
   readonly persistence: Persistence;
   readonly template: Chosen;
   readonly change: InitChange | undefined;

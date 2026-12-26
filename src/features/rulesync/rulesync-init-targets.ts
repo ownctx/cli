@@ -21,7 +21,7 @@ import { installedToAnswers } from "../../core/record.ts";
 import {
   type AllRecords,
   type Answers,
-  type ProjectRecord,
+  type TemplateView,
 } from "../../core/schemas/record-schema.ts";
 import { checkKnownTools } from "../../engines/rulesync/rulesync-targets.ts";
 import type { Tree } from "../../core/tree.ts";
@@ -82,7 +82,7 @@ export function writeLocalTargets(
 }
 
 /** Refuses a recorded harness whose syntax is not a valid canonical lowercase identifier. */
-export function checkRecordedTools(state: ProjectRecord): void {
+export function checkRecordedTools(state: TemplateView): void {
   checkKnownTools(state);
 }
 
@@ -137,7 +137,7 @@ export function projectTargets(options: {
 }
 
 export interface SurveyOptions {
-  readonly state?: ProjectRecord | null | undefined;
+  readonly state?: TemplateView | null | undefined;
   readonly records?: AllRecords | undefined;
 }
 

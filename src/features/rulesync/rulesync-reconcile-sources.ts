@@ -10,7 +10,7 @@ import {
   type Answers,
   ignoresGenerated,
   type InstalledTemplate,
-  type ProjectRecord,
+  type TemplateView,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import {
@@ -45,7 +45,7 @@ export interface UpgradeTargetContext {
 /** Resolves stored and active targets for an upgrade before `tree` edits `rulesync.jsonc`. */
 export function upgradeTargetContext(
   tree: Pick<Tree, "read">,
-  state: ProjectRecord,
+  state: TemplateView,
   scope: TargetScope,
 ): UpgradeTargetContext {
   const existingBefore = readConfig(tree);
@@ -140,7 +140,7 @@ export async function syncUpgradeLocalConfig(options: {
   readonly root: string;
   readonly tree: Tree;
   readonly targetCtx: UpgradeTargetContext;
-  readonly state: ProjectRecord;
+  readonly state: TemplateView;
   readonly answers: Answers;
   readonly scope: TargetScope;
 }): Promise<void> {

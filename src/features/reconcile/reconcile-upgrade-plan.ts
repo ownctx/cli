@@ -15,13 +15,14 @@ import {
   ignoresGenerated,
   type InstalledTemplate,
   type Persistence,
-  type ProjectRecord,
+  type TemplatePin,
+  type TemplateView,
   RECORD_LOCAL_FILE,
   templateSetupDir,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import { checkTrackedCollisions } from "../init/init-gitignored.ts";
-import { toProjectRecordView, upsertDirectoryRecord } from "../init/init-reconcile.ts";
+import { toTemplateView, upsertDirectoryRecord } from "../init/init-reconcile.ts";
 import { isRootSource } from "../render/render-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import {
@@ -57,7 +58,7 @@ export interface Upgrade {
   readonly tree: Tree;
   readonly plan: Plan;
   /** Synthetic single-template record view for trust and report builders. */
-  readonly state: ProjectRecord;
+  readonly state: TemplateView;
   /** The template ID being upgraded. */
   readonly templateId: string;
   /** Persistence store (`"committed"` or `"gitignored"`) for this template. */
@@ -79,7 +80,7 @@ export interface Upgrade {
 interface NextTemplate {
   readonly dir: string;
   readonly manifest: Manifest;
-  readonly pin: ProjectRecord["template"];
+  readonly pin: TemplatePin;
 }
 
 // Generated copies of dropped sources in mode rulesync; empty in mode native or without rulesync.
@@ -183,9 +184,9 @@ interface PlannedOptions {
 
 async function prepareUpgradeContext(options: PlannedOptions) {
   const { root, installed, records, next, flags, out } = options;
-  const rawState = toProjectRecordView(installed, records);
+  const rawState = toTemplateView(installed, records);
   // Personal gitignored mode never edits package.json: restrict any new rulesync install to global.
-  const state: ProjectRecord =
+  const state: TemplateView =
     installed.persistence === "gitignored" && rawState.answers.mode === "rulesync"
       ? { ...rawState, answers: { ...rawState.answers, channel: "global" } }
       : rawState;
@@ -293,7 +294,7 @@ async function finalizeUpgradePlan(
 
 /**
  * Plans the upgrade of one installed template `installed` in `root` to `next`, recorded in a Tree
- * with format-3 metadata and multi-template ownership/base protection.
+ * with multi-template metadata, ownership, and base protection.
  */
 export async function planned(options: PlannedOptions): Promise<Upgrade> {
   const { root, installed, records, next, flags, out } = options;

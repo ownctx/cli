@@ -2,7 +2,7 @@
 // on a re-run of the recorded pin, only code added or changed over the base (`trustBase`).
 import { isDeepStrictEqual } from "node:util";
 import type { Output, WriteFlags } from "../../core/output.ts";
-import type { Answers, ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { Answers, TemplatePin, TemplateView } from "../../core/schemas/record-schema.ts";
 import { templateManifest } from "../render/render-template.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { changedItems, isOfficial, shownItems, type Trust } from "./templates-trust.ts";
@@ -12,11 +12,11 @@ import { trustStep } from "./templates-trust-step.ts";
 
 /** Input for `initTrust`. */
 export interface InitTrust {
-  readonly pin: ProjectRecord["template"] | undefined;
+  readonly pin: TemplatePin | undefined;
   readonly answers: Answers;
   readonly templateDir: string;
   readonly root: string;
-  readonly state: ProjectRecord | null;
+  readonly state: TemplateView | null;
   readonly rulesync: Rulesync | null;
 }
 

@@ -14,7 +14,7 @@ import {
   type StoredGeneratedEntry,
 } from "../../core/generated.ts";
 import { isBinary } from "../../core/merge.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplateView } from "../../core/schemas/record-schema.ts";
 import { DataError } from "../../core/schemas/validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
@@ -159,7 +159,7 @@ function reconcileProjectCopy(options: {
 
 interface ProjectRulesyncCopyOptions {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read" | "write" | "delete">;
   /** Combined `.rulesync/` sources still owned by remaining installed `rulesync` templates. */
@@ -267,7 +267,7 @@ function partitionDroppedTracked(
 
 async function loadSharedGlobalBases(options: {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read">;
   readonly dropped: ReadonlyMap<string, StoredGeneratedEntry>;
@@ -294,7 +294,7 @@ async function loadSharedGlobalBases(options: {
 
 interface UserRulesyncGlobalUninstallOptions {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read">;
   readonly uninstalledIds?: readonly string[] | undefined;

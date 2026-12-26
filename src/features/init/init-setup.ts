@@ -10,7 +10,7 @@ import {
   type Answers,
   type InstalledTemplate,
   type Persistence,
-  type ProjectRecord,
+  type TemplateView,
   templateModuleSetupFile,
   templateSetupFile,
 } from "../../core/schemas/record-schema.ts";
@@ -102,7 +102,7 @@ function resolveEffectiveFlags(options: {
 
 function isDirectInstall(options: {
   readonly flags: InitFlags;
-  readonly state: ProjectRecord | null;
+  readonly state: TemplateView | null;
   readonly format: string;
   readonly switching: Parameters<typeof initSources>[0]["switching"];
 }): boolean {
@@ -131,7 +131,7 @@ export async function prepareRunState(options: {
   readonly flags: InitFlags;
   readonly records: AllRecords;
   readonly installed: InstalledTemplate | null;
-  readonly state: ProjectRecord | null;
+  readonly state: TemplateView | null;
   readonly persistence: Persistence;
   readonly template: Chosen;
   readonly switching: Parameters<typeof initSources>[0]["switching"];

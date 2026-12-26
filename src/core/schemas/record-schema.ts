@@ -192,7 +192,7 @@ export type Answers = DeepReadonly<v.InferOutput<typeof answersSchema>>;
 export type TemplatePin = DeepReadonly<v.InferOutput<typeof templateSchema>>;
 
 /** Internal single-template view assembled from an `InstalledTemplate` + directory settings. */
-export interface ProjectRecord {
+export interface TemplateView {
   readonly ownctx: string;
   readonly template: TemplatePin;
   readonly format: string;

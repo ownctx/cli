@@ -3,7 +3,7 @@
 // and refuse `--yes` without `--trust`.
 import { CliError, type Output, previewOnly, type WriteFlags } from "../../core/output.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { userSettings } from "./templates-config.ts";
 import { pinName } from "./templates-pin.ts";
 import { checkPolicyUntrusted } from "./templates-policy.ts";
@@ -30,7 +30,7 @@ class UntrustedTemplate extends CliError {
 
 /** Input to `trustStep`. */
 export interface TrustStepInput {
-  readonly pin: ProjectRecord["template"];
+  readonly pin: TemplatePin;
   readonly items: readonly TrustItem[];
   readonly flags: WriteFlags;
   readonly out: Pick<Output, "say">;

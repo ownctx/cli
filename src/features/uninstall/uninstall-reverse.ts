@@ -11,7 +11,7 @@ import { DataError } from "../../core/schemas/validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../init/init-reconcile.ts";
 import { declaredMergeShapes } from "../reconcile/reconcile-entries.ts";
 import { localTemplateDir } from "../reconcile/reconcile-select.ts";
 import type { AllRecords, InstalledTemplate } from "../../core/schemas/record-schema.ts";
@@ -308,7 +308,7 @@ export function planReverseTargets(options: {
 
   for (const target of targets) {
     if (target.metadataOnly) continue;
-    const view = toProjectRecordView(target.entry, records);
+    const view = toTemplateView(target.entry, records);
     const reverse = planReverse({
       root,
       base: target.base,

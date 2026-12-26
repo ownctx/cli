@@ -1,4 +1,4 @@
-// Feature tests for format-3 multi-template install, mixed rulesync/native shared JSON preservation,
+// Feature tests for multi-template install, mixed rulesync/native shared JSON preservation,
 // strict non-merged file ownership collision detection, bare-install / duplicate refusals, variadic
 // batch install, and user-scope multi-template `.ownctx/generated.json` ownership.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -62,8 +62,8 @@ function rulesyncTemplate(
   };
 }
 
-describe("multi-template install and clean-slate format-3 metadata", () => {
-  it("installs two native templates into format-3 record.json, per-template bases and setup prompts, and refuses bare/duplicate installs", async () => {
+describe("multi-template install and clean-slate metadata", () => {
+  it("installs two native templates into multi-template record.json, per-template bases and setup prompts, and refuses bare/duplicate installs", async () => {
     await using tplA = await createFixture({
       ...nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }, { setup: "setup.md" }),
       "setup.md": "# Setup Alpha\n",

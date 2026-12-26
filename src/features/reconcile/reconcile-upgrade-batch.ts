@@ -21,7 +21,7 @@ import { findTemplate, readAllRecords } from "../../core/record.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
 import type { InstalledTemplate, Persistence } from "../../core/schemas/record-schema.ts";
 import type { Change } from "../../core/tree.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../init/init-reconcile.ts";
 import type { BatchPlanOptions, PlanResult } from "../plan/plan.ts";
 import { checkSourceAllowed, pinToSource } from "../templates/templates-policy.ts";
 import { upgradeTrust } from "../templates/templates-trust-upgrade.ts";
@@ -217,7 +217,7 @@ async function upgradeOneInBatch(targetEntry: InstalledTemplate, ctx: BatchConte
   const { root, flags, out, policy, conflictBatch, staging, batchState } = ctx;
   const currentRecords = readAllRecords(root, pkg.version);
   const installed = findTemplate(currentRecords, targetEntry.id) ?? targetEntry;
-  const state = toProjectRecordView(installed, currentRecords);
+  const state = toTemplateView(installed, currentRecords);
   let lastPlan: PlanResult | undefined;
   let upgrading: Upgrade | undefined;
   let targetVersions: unknown;

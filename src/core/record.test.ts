@@ -149,7 +149,7 @@ describe("multi-template store (record.json + record.local.json)", () => {
     );
   });
 
-  it("warns on newer valid format-3 record and throws NEWER_RECORD on newer invalid record", async () => {
+  it("warns on newer valid multi-template record and throws NEWER_RECORD on newer invalid record", async () => {
     await using validNewer = await createFixture({
       [RECORD_FILE]: JSON.stringify({ ...committedRecord, ownctx: "0.9.0" }),
     });

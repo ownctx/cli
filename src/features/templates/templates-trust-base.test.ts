@@ -3,11 +3,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import pkg from "../../../package.json" with { type: "json" };
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplateView } from "../../core/schemas/record-schema.ts";
 import { changedItems } from "./templates-trust.ts";
 import { trustBase } from "./templates-trust-base.ts";
 
-const BASE_RECORD: ProjectRecord = {
+const BASE_RECORD: TemplateView = {
   ownctx: pkg.version,
   template: { id: "fixture", version: "0.0.0", source: "npm", package: "@acme/fixture" },
   format: "rulesync",

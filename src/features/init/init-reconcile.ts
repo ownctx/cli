@@ -19,7 +19,7 @@ import {
   type InstalledTemplate,
   type InstalledTemplateRecord,
   type Persistence,
-  type ProjectRecord,
+  type TemplateView,
   type TemplatePin,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
@@ -31,11 +31,8 @@ import { retiredOf } from "../rulesync/rulesync-init-retire.ts";
 import { droppedIn, otherRulesyncBasePaths } from "../rulesync/rulesync-reconcile-sources.ts";
 import type { InitPlan, InitRun } from "./init-types.ts";
 
-/** Builds a synthetic single-template `ProjectRecord` view from a format-3 `InstalledTemplate`. */
-export function toProjectRecordView(
-  installed: InstalledTemplate,
-  records: AllRecords,
-): ProjectRecord {
+/** Builds a synthetic single-template `TemplateView` from an `InstalledTemplate`. */
+export function toTemplateView(installed: InstalledTemplate, records: AllRecords): TemplateView {
   const sourceRecord = installed.persistence === "gitignored" ? records.local : records.committed;
   return {
     ownctx: sourceRecord?.ownctx ?? pkg.version,
@@ -89,7 +86,7 @@ function directoryModeSettings(
 }
 
 /**
- * Updates or inserts one template entry into the format-3 directory record for `persistence`
+ * Updates or inserts one template entry into the multi-template directory record for `persistence`
  * (`.ownctx/record.json` or `.ownctx/record.local.json`), preserving all other installed templates
  * and maintaining directory-level `channel`, `generated`, `rulesync`, and `scope` invariants.
  */

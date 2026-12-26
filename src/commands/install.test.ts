@@ -101,7 +101,7 @@ const PERSONAL_RULESYNC_KIT = {
     '---\nname: personal-helper\ndescription: "Personal helper"\ntargets: ["*"]\n---\n\n# Personal Helper\n',
 };
 
-describe("multi-template install and clean-slate format-3 layout", () => {
+describe("multi-template install and clean-slate metadata layout", () => {
   it("installs two templates via install and init alias, writes bases and setup prompts once, and guards duplicates and bare reruns", async () => {
     await using project = await sandbox({ files: { ...PROJECT, ...PACK_A, ...PACK_B } });
     const root = project.project;

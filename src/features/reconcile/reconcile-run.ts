@@ -23,7 +23,7 @@ export interface Reconciled {
   readonly plan: Plan;
   /** The template's side of this write, stored as the next merge base. */
   readonly next: ReadonlyMap<string, string>;
-  /** Owning template ID for format-3 `.ownctx/bases/<id>.json` and `.ownctx/generated.json`. */
+  /** Owning template ID for `.ownctx/bases/<id>.json` and `.ownctx/generated.json`. */
   readonly templateId?: string | undefined;
   /** Target persistence mode for `templateId` (default `"committed"`). */
   readonly persistence?: Persistence | undefined;

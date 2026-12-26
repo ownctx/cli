@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import type { Scratch } from "../../../test/helpers/scratch.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { treeOf } from "./templates-local.ts";
 import { fetchPinned, pinName } from "./templates-pin.ts";
 
@@ -51,14 +51,12 @@ const FOLDER = "templates/house";
 const under = (files: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(files).map(([path, text]) => [`${FOLDER}/${path}`, text]));
 
-async function pinOf(
-  project: Scratch,
-): Promise<Extract<ProjectRecord["template"], { source: "local" }>> {
+async function pinOf(project: Scratch): Promise<Extract<TemplatePin, { source: "local" }>> {
   const tree = await treeOf(`./${FOLDER}`, join(project.project, FOLDER));
   return { source: "local", path: FOLDER, tree, id: "house", version: "2.1.0" };
 }
 
-async function fetched(project: Scratch, pin: ProjectRecord["template"]) {
+async function fetched(project: Scratch, pin: TemplatePin) {
   const temp = join(project.fs.path, `temp-${String(Math.random()).slice(2)}`);
   await mkdir(temp);
   return fetchPinned(project.project, pin, () => Promise.resolve(temp));

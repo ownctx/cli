@@ -21,7 +21,7 @@ import {
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
 import { collectExcludeRemovalSets } from "../init/init-gitignored.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../init/init-reconcile.ts";
 import type { PostWrite } from "../plan/plan.ts";
 import {
   planProjectRulesyncCopies,
@@ -147,7 +147,7 @@ async function planRulesyncCopiesOrGlobal(
 }> {
   const primary = ctx.uninstalledRulesync[0];
   if (primary === undefined) return { globalPlan: EMPTY_USER_GLOBAL, kept: [], warnings: [] };
-  const primaryView = toProjectRecordView(primary.entry, ctx.records);
+  const primaryView = toTemplateView(primary.entry, ctx.records);
   if (ctx.scope === "user") {
     const globalPlan = await planUserRulesyncGlobalUninstall({
       root: ctx.root,

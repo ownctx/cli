@@ -9,7 +9,7 @@ import type {
   Answers,
   InstalledTemplate,
   Persistence,
-  ProjectRecord,
+  TemplateView,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { BatchPlanOptions } from "../plan/plan.ts";
@@ -28,15 +28,15 @@ export interface InitRun {
   readonly answers: Answers;
   /** The installed rulesync; null where none runs (rulesync-init-harness-files.ts `HarnessInit`). */
   readonly rulesync: Rulesync | null;
-  /** Legacy / synthetic single-template record view (null on a first install of this template). */
-  readonly state: ProjectRecord | null;
-  /** Format-3 owning template ID (`manifest.id`). */
+  /** Synthetic single-template view (null on a first install of this template). */
+  readonly state: TemplateView | null;
+  /** Owning template ID (`manifest.id`). */
   readonly templateId: string;
   /** Target persistence mode (`"committed"` or `"gitignored"`, default `"committed"`). */
   readonly persistence?: Persistence | undefined;
   /** All installed templates across `.ownctx/record.json` and `.ownctx/record.local.json`. */
   readonly records?: AllRecords | undefined;
-  /** Existing format-3 entry for `templateId` (null on first install of this template). */
+  /** Existing multi-template entry for `templateId` (null on first install of this template). */
   readonly installed?: InstalledTemplate | null | undefined;
   /** Verified bases of all other installed templates (protecting shared JSON entries). */
   readonly otherBases?: readonly ReadonlyMap<string, string>[] | undefined;

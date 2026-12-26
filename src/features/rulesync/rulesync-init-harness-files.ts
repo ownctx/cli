@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, type Output } from "../../core/output.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { hooksOf, nativeLayout } from "../../engines/rulesync/rulesync-layout.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
@@ -37,7 +37,7 @@ export interface HarnessInit extends Pick<
   readonly flags: InitFlags;
   readonly detected: readonly string[];
   /** The pin the state records of the template. */
-  readonly template: ProjectRecord["template"];
+  readonly template: TemplatePin;
 }
 
 /**

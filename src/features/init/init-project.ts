@@ -10,7 +10,7 @@ import type {
   AllRecords,
   InstalledTemplate,
   Persistence,
-  ProjectRecord,
+  TemplateView,
 } from "../../core/schemas/record-schema.ts";
 import { checkTemplateScope, effectiveScope } from "../../core/scope.ts";
 import { foldersOf } from "../detect/detect-folders.ts";
@@ -34,7 +34,7 @@ import {
 import { resolveTemplate } from "../templates/templates-resolve.ts";
 import { checkGitignoredFlags, requireGitRepoRoot } from "./init-gitignored.ts";
 import { checkFlags, checkModuleFlags, checkSameMode, type InitFlags } from "./init-questions.ts";
-import { toProjectRecordView } from "./init-reconcile.ts";
+import { toTemplateView } from "./init-reconcile.ts";
 import { type InitChange, type Initialized, initWith } from "./init-run.ts";
 
 /** Shared preflight state validated ahead of both single and batch installs. */
@@ -200,7 +200,7 @@ function validateTemplateForRun(options: {
   readonly flags: InitFlags;
   readonly scope: TargetScope;
   readonly installed: InstalledTemplate | null;
-  readonly state: ProjectRecord | null;
+  readonly state: TemplateView | null;
   readonly template: Chosen;
   readonly change: InitChange | undefined;
   readonly out: Output;
@@ -231,7 +231,7 @@ function validateTemplateForRun(options: {
 }
 
 /**
- * Installs or updates one template in `root` using format-3 multi-template metadata, returning what
+ * Installs or updates one template in `root` using multi-template metadata, returning what
  * it wrote with or null when nothing changed.
  */
 export function initProject(
@@ -268,7 +268,7 @@ export async function runInitProject(options: InitProjectOptions): Promise<Initi
     if (installed === null && flags.noMetadata !== true) {
       installed = findTemplate(preflight.records, template.manifest.id);
     }
-    const state = installed === null ? null : toProjectRecordView(installed, preflight.records);
+    const state = installed === null ? null : toTemplateView(installed, preflight.records);
     const effectiveChange = validateTemplateForRun({
       flags,
       scope: preflight.scope,

@@ -4,14 +4,14 @@
 import { major, maxSatisfying } from "semver";
 import { isOfficialPin } from "../../core/official.ts";
 import { CliError, type Output } from "../../core/output.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { npxSpec } from "../render/render-manifest.ts";
 import { fetchExplicit, rangeOf } from "../templates/templates-fetch.ts";
 import { NpmFailure, OFFLINE, versionsOf } from "../templates/templates-npm.ts";
 import { folderSource } from "../templates/templates-pin.ts";
 import { type Resolved, withFetched } from "../templates/templates-temp.ts";
 
-type Pin = ProjectRecord["template"];
+type Pin = TemplatePin;
 
 interface Versions {
   readonly recorded: string;

@@ -1,4 +1,4 @@
-// `ownctx module add`, `remove`, and `list` use cases: resolves target template across format-3
+// `ownctx module add`, `remove`, and `list` use cases: resolves target template across
 // multi-template records, lists available/active modules read-only, and delegates `add`/`remove`
 // to `runInitProject` targeting that template.
 import { checkNoConflicts } from "../../core/conflicts.ts";

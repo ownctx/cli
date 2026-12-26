@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { type Entry, entriesOf, type Shape } from "../../core/entries.ts";
 import { isTable, readJsonc, strings, type Table } from "../../core/jsonc.ts";
 import { isOfficialPin } from "../../core/official.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import { TRUST_KINDS as KINDS, type TrustKind as Kind } from "../../core/trust-kinds.ts";
 import type { Engine } from "../../engines/engine.ts";
 
@@ -28,7 +28,7 @@ interface Found extends TrustItem {
 }
 
 /** Whether `pin` originates from an official `@ownctx/*` npm or `gh:ownctx/*` Git source. */
-export const isOfficial = (pin: ProjectRecord["template"]): boolean => isOfficialPin(pin);
+export const isOfficial = (pin: TemplatePin): boolean => isOfficialPin(pin);
 
 const isDeny = ({ at, value }: Entry): boolean => at.at(-3) === "permission" && value === "deny";
 
