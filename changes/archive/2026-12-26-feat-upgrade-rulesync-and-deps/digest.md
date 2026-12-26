@@ -1,6 +1,6 @@
 ---
 type: feat
-status: open
+status: approved
 summary: Upgrade rulesync 56.0.0, vite-plus 1.12.0, diff 10.0.1, knip 6.58.0, and setup-vp v1.23.2, and support DSH_HOME and KIMCHI_CODING_AGENT_DIR in user scope.
 paths: [package.json, src/core/generated.ts, src/core/harnesses.generated.ts, src/features/rulesync/rulesync-reconcile-copies.ts, schemas/manifest.json, .github/workflows/, .rulesync/rules/]
 topics: [rulesync, vite-plus, dependencies, diff, knip, kimchi, dsh, user-scope, ci]
