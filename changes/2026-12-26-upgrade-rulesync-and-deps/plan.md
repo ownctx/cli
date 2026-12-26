@@ -1,15 +1,15 @@
 # upgrade-rulesync-and-deps — plan
 
-Status: in progress 2026-12-26 · Lane: change
+Status: shipped 2026-12-26 · Lane: change
 Base: `main` @ e9bf145 · Branch: `feat/upgrade-rulesync-and-deps`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framing, upstream release research, code map, spec, plan, Pass-1 `oc-plan-reviewer` review (clean), Stage 2 confirmation (`commit, push, PR`), Task #1 (`rulesync` `56.0.0`, `vite-plus` `1.12.0`, `diff` `10.0.1`, `knip` `6.58.0`, regenerated `RULESYNC_TARGETS` + `schemas/manifest.json` + `docs/templates/manifest.md`), Task #2 (`DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` with derived guard), Task #3 (`setup-vp@v1.23.2` with `version-file: package.json` + refreshed `actions.lock`), and Task #4 (re-verified `lib-rulesync.md` for `56.0.0`, updated `lib-vite-plus.md` & `project.md` for `1.12`, regenerated local context).
-- Next: Final whole-change review (§ 3) and /oc-ship
-- Step: build
+- Done: framing, upstream release research, code map, spec, plan, Pass-1 `oc-plan-reviewer` review (clean), Stage 2 confirmation (`commit, push, PR`), Task #1 (`rulesync` `56.0.0`, `vite-plus` `1.12.0`, `diff` `10.0.1`, `knip` `6.58.0`, regenerated `RULESYNC_TARGETS` + `schemas/manifest.json` + `docs/templates/manifest.md`), Task #2 (`DSH_HOME` and `KIMCHI_CODING_AGENT_DIR` with derived guard), Task #3 (`setup-vp@v1.23.2` with `version-file: package.json` + refreshed `actions.lock`), Task #4 (re-verified `lib-rulesync.md` for `56.0.0`, updated `lib-vite-plus.md` & `project.md` for `1.12`, regenerated local context), final whole-change `oc-reviewer` review (clean), full cached `npm run gate` (`9 passed (7 replayed), 0 failed, 0 skipped`), and `digest.md`.
+- Next: Human review and `/oc-ship` archive
+- Step: archive
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
