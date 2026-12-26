@@ -4,9 +4,11 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import * as v from "valibot";
 import { writeFiles } from "../../core/files.ts";
+import { CONFIG_EXT } from "../../core/generated-clean.ts";
 import { isTable } from "../../core/jsonc.ts";
 import { withTemp } from "../../core/temp.ts";
 import { forwardSlashes } from "../../core/text.ts";
+import { isolatedGlobalEnv } from "../../core/tool-homes.ts";
 import { type Rulesync, RulesyncError, runRulesync } from "./rulesync-run.ts";
 
 // The sample rules: `root` is the root rule, `dir` is scoped to DERIVED, `ts` to a file glob, `plain`
@@ -192,8 +194,8 @@ export interface TargetPaths {
 const named = (path: string): boolean =>
   path.split("/").some((segment) => SAMPLE_RULES.has(segment.split(".")[0] ?? ""));
 // The rules feature also writes a target's config (`opencode.jsonc`, `kilo.jsonc`,
-// `.mimocode/mimocode.jsonc`), which holds no rule text.
-const isConfig = (path: string): boolean => /\.(?:json|jsonc|toml)$/u.test(path);
+// `.mimocode/mimocode.jsonc`, `config.yml`), which holds no rule text.
+const isConfig = (path: string): boolean => CONFIG_EXT.test(path);
 const ruleFile = (path: string): boolean => !named(path) && !isConfig(path);
 
 // Returns null when rulesync writes nothing (e.g. an unknown target name exits 0 with no writes).
@@ -242,6 +244,9 @@ export async function probeTargetPaths(
         ...(global ? {} : { deriveSubprojectPathFromGlobs: true }),
       };
       await writeFile(join(folder, "rulesync.jsonc"), `${JSON.stringify(config)}\n`);
+      const probedRulesync = global
+        ? { ...rulesync, env: { ...rulesync.env, ...isolatedGlobalEnv(folder, {}).env } }
+        : rulesync;
       const args = [
         "generate",
         "--json",
@@ -252,7 +257,7 @@ export async function probeTargetPaths(
       ];
       for (let i = 0; i < missing.length; i += PROBE_BATCH) {
         const batch = missing.slice(i, i + PROBE_BATCH).map(async (target) => {
-          const { stdout } = await runRulesync(rulesync, [...args, "--targets", target], {
+          const { stdout } = await runRulesync(probedRulesync, [...args, "--targets", target], {
             cwd: folder,
           });
           const writes = planWrites(stdout);

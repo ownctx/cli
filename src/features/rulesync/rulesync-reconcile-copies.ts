@@ -1,13 +1,11 @@
 // Plans deletion of unmodified generated copies when `.rulesync/` sources or local targets drop,
 // reverse-merging shared JSON/JSONC files so project and remaining templates' entries stay intact.
-import { mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { filesUnder, writeFiles } from "../../core/files.ts";
-import { configuredToolHomeEntries } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
 import { lf } from "../../core/text.ts";
+import { isolatedGlobalEnv } from "../../core/tool-homes.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
 import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures, SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
@@ -29,42 +27,6 @@ export function rulesyncSharedMerge(
 ): EntryMerge | null {
   if (!isShared(path)) return null;
   return (now, base, next) => mergeShared({ path, now, base, next, protectedBases });
-}
-
-/** Builds an isolated fake home and tool-home env mapping under `tmp` for global Rulesync dry-runs. */
-export function isolatedGlobalEnv(
-  tmp: string,
-  sourceEnv: NodeJS.ProcessEnv,
-): {
-  readonly fakeHome: string;
-  readonly realHome: string;
-  readonly env: Record<string, string>;
-  readonly toolDirMap: ReadonlyMap<string, string>;
-} {
-  const fakeHome = join(tmp, "home");
-  mkdirSync(fakeHome, { recursive: true });
-  const realHome =
-    sourceEnv === process.env
-      ? homedir()
-      : resolve(sourceEnv["HOME"] ?? sourceEnv["USERPROFILE"] ?? homedir());
-  const env: Record<string, string> = {
-    HOME: fakeHome,
-    USERPROFILE: fakeHome,
-    XDG_CONFIG_HOME: join(fakeHome, ".config"),
-    APPDATA: join(fakeHome, "AppData", "Roaming"),
-    // Clear both Kimchi vars by default so unset/derived host values never leak into the child
-    // and an active override below cannot be neutralized by a colliding derived marker.
-    KIMCHI_CODING_AGENT_DIR: "",
-    KIMCHI_CODING_AGENT_DIR_DERIVED: "",
-  };
-  const toolDirMap = new Map<string, string>();
-  for (const [name, realDir] of configuredToolHomeEntries(sourceEnv)) {
-    const fakeDir = join(tmp, name);
-    mkdirSync(fakeDir, { recursive: true });
-    env[name] = fakeDir;
-    toolDirMap.set(resolve(fakeDir), realDir);
-  }
-  return { fakeHome: resolve(fakeHome), realHome, env, toolDirMap };
 }
 
 /**

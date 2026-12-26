@@ -3,10 +3,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { isTable, readJsonc, tableOf } from "../../core/jsonc.ts";
 import { entriesOf, mergeEntries, type Shape } from "../../core/entries.ts";
-import { EXCLUDED_SHARED_BASENAMES, SHARED_FEATURES } from "../../core/generated-clean.ts";
+import {
+  EXCLUDED_SHARED_BASENAMES,
+  JSON_EXT,
+  SHARED_FEATURES,
+} from "../../core/generated-clean.ts";
 import { forwardSlashes } from "../../core/text.ts";
-
-const JSON_FILE = /\.(?:json|jsonc)$/iu;
 
 // Non-config per-entity folders (skills, subagents, commands) excluded when classifying a generated
 // path without feature metadata.
@@ -25,7 +27,7 @@ const NON_SHARED_SEGMENTS = new Set([
  */
 export function isShared(path: string, feature?: string): boolean {
   const normalized = forwardSlashes(path);
-  if (!JSON_FILE.test(normalized)) return false;
+  if (!JSON_EXT.test(normalized)) return false;
   const segments = normalized.split("/");
   const base = segments.at(-1) ?? "";
   if (EXCLUDED_SHARED_BASENAMES.has(base)) return false;

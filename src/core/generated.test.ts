@@ -1,6 +1,6 @@
-// Unit tests for src/core/generated.ts: `.ownctx/generated.json` read/write, global output path
-// resolution across Rulesync's tool-home env vars, fenced block stripping, and strict category
-// precedence during dropped global output cleanup.
+// Unit tests for src/core/generated.ts and src/core/generated-clean.ts: `.ownctx/generated.json`
+// read/write, ownership tracking, fenced block stripping, and strict category precedence during
+// dropped global output cleanup.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
@@ -12,15 +12,12 @@ import {
   stripRulesyncFence,
 } from "./generated-clean.ts";
 import {
-  configuredToolHomes,
   droppedGenerated,
   pathsOwnedOnlyBy,
   readGenerated,
   removeGeneratedForTemplate,
-  resolveGlobalOutputPaths,
   sha256Of,
   type StoredGeneratedEntry,
-  TOOL_HOME_ENV_VARS,
   updateGeneratedForTemplate,
   writeGenerated,
 } from "./generated.ts";
@@ -97,66 +94,6 @@ describe("multi-template generated ownership helpers", () => {
     ]);
     expect(afterRemoveBeta.next.size).toBe(0);
   });
-});
-
-describe("resolveGlobalOutputPaths", () => {
-  it("includes FREEHAND_HOME, DSH_HOME, and KIMCHI_CODING_AGENT_DIR in TOOL_HOME_ENV_VARS", () => {
-    expect(TOOL_HOME_ENV_VARS).toContain("FREEHAND_HOME");
-    expect(TOOL_HOME_ENV_VARS).toContain("DSH_HOME");
-    expect(TOOL_HOME_ENV_VARS).toContain("KIMCHI_CODING_AGENT_DIR");
-  });
-
-  it("ignores KIMCHI_CODING_AGENT_DIR when it matches KIMCHI_CODING_AGENT_DIR_DERIVED and honors it when distinct", async () => {
-    await using dir = await createFixture({});
-    const home = join(dir.path, "home");
-    const derivedKimchi = join(dir.path, "kimchi-derived/nested");
-    const dshHome = join(dir.path, "dsh-home/nested");
-    mkdirSync(join(derivedKimchi, "skills/s1"), { recursive: true });
-    writeFileSync(join(derivedKimchi, "skills/s1/SKILL.md"), "# Derived\n");
-
-    const derivedEnv: NodeJS.ProcessEnv = {
-      HOME: home,
-      DSH_HOME: dshHome,
-      KIMCHI_CODING_AGENT_DIR: derivedKimchi,
-      KIMCHI_CODING_AGENT_DIR_DERIVED: derivedKimchi,
-    };
-    expect(configuredToolHomes(derivedEnv)).toEqual([resolve(dshHome)]);
-    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", derivedEnv)).toEqual([
-      resolve(home, "skills/s1/SKILL.md"),
-    ]);
-    expect(isProtectedUserRoot(dshHome, derivedEnv)).toBe(true);
-    expect(isProtectedUserRoot(derivedKimchi, derivedEnv)).toBe(false);
-
-    const activeEnv: NodeJS.ProcessEnv = {
-      HOME: home,
-      KIMCHI_CODING_AGENT_DIR: derivedKimchi,
-      KIMCHI_CODING_AGENT_DIR_DERIVED: join(dir.path, "other-derived"),
-    };
-    expect(configuredToolHomes(activeEnv)).toEqual([resolve(derivedKimchi)]);
-    expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", activeEnv)).toEqual([
-      resolve(derivedKimchi, "skills/s1/SKILL.md"),
-    ]);
-    expect(isProtectedUserRoot(derivedKimchi, activeEnv)).toBe(true);
-  });
-
-  it.each(TOOL_HOME_ENV_VARS)(
-    "resolves global paths under %s before homedir when the file exists there",
-    async (envVar) => {
-      await using dir = await createFixture({});
-      const home = join(dir.path, "home");
-      const toolHome = join(dir.path, envVar.toLowerCase());
-      mkdirSync(join(home, ".claude"), { recursive: true });
-      mkdirSync(join(toolHome, "skills/s1"), { recursive: true });
-      const expected = join(toolHome, "skills/s1/SKILL.md");
-      writeFileSync(expected, "# Skill\n");
-
-      const env: NodeJS.ProcessEnv = { HOME: home, [envVar]: toolHome };
-      expect(resolveGlobalOutputPaths("skills/s1/SKILL.md", env)).toEqual([resolve(expected)]);
-      expect(resolveGlobalOutputPaths(".codex/AGENTS.md", env)).toEqual([
-        resolve(home, ".codex/AGENTS.md"),
-      ]);
-    },
-  );
 });
 
 describe("stripRulesyncFence", () => {
@@ -299,10 +236,23 @@ describe("cleanDroppedGlobal category precedence", () => {
 });
 
 describe("isSharedConfig", () => {
-  it("protects settings and config.toml by basename while excluding metadata files and speculative settings feature", () => {
-    expect(isSharedConfig("/home/alice/.claude/settings.json", "other")).toBe(true);
-    expect(isSharedConfig("/home/alice/.claude/settings.jsonc", "other")).toBe(true);
-    expect(isSharedConfig("/home/alice/.codex/config.toml", "other")).toBe(true);
+  it("protects user-managed shared config basenames while excluding metadata files and speculative settings feature", () => {
+    for (const sharedPath of [
+      "/home/alice/.claude/settings.json",
+      "/home/alice/.claude/settings.jsonc",
+      "/home/alice/.claude/settings.local.json",
+      "/home/alice/.poolside/settings.yaml",
+      "/home/alice/.codex/config.toml",
+      "/home/alice/.devin/config.json",
+      "/home/alice/.omp/agent/config.yml",
+      "/home/alice/.dsh/cordis.patch.yml",
+      "/home/alice/.trae/hooks.json",
+      "/home/alice/.kimchi/permissions.json",
+      "/home/alice/.grok/sandbox.toml",
+      "/home/alice/.codewhale/constitution.json",
+    ]) {
+      expect(isSharedConfig(sharedPath, "other")).toBe(true);
+    }
     expect(isSharedConfig("/home/alice/.tool/custom.json", "settings")).toBe(false);
 
     for (const feature of ["hooks", "mcp", "permissions", "models"]) {

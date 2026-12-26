@@ -125,6 +125,23 @@ describe("probeTargetPaths, derived live from rulesync generate --dry-run --json
     );
     expect(paths.get("unknown-target")).toBeNull();
   });
+
+  it("isolates global probes from ambient tool-home variables and excludes YAML configs from roots", async () => {
+    const rulesync = await repositoryRulesync();
+    vi.stubEnv("OMP_PROFILE", "work");
+    vi.stubEnv("PI_CONFIG_DIR", ".custom-omp");
+    try {
+      const paths = await probeTargetPaths(["omp"], rulesync, { global: true });
+      const omp = paths.get("omp");
+      expect(omp).not.toBeNull();
+      expect(omp?.features.rules).toContain(".omp/AGENTS.md");
+      expect(omp?.roots).toContain(".omp/AGENTS.md");
+      expect(omp?.roots).not.toContain("AGENTS.md");
+      expect(omp?.roots.some((path) => /\.ya?ml$/iu.test(path))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 // A rulesync the refusal must never start: it would exit 1.

@@ -2,9 +2,8 @@ import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { TOOL_HOME_ENV_VARS } from "../../core/generated.ts";
+import { isolatedGlobalEnv, TOOL_HOME_ENV_VARS } from "../../core/tool-homes.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { isolatedGlobalEnv } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
 
 describe("generateGlobalBase", () => {
@@ -104,6 +103,28 @@ describe("generateGlobalBase", () => {
     expect(
       derivedOutputs.get(join(resolve(realHome.path), ".config/kimchi/harness/AGENTS.md")),
     ).toContain("# Kimchi Rule");
+    expect(await readdir(realHome.path)).toEqual([]);
+  });
+
+  it("isolates OMP_PROFILE and HOME_DIR and maps omp outputs back to the real profile directory", async () => {
+    await using realHome = await createFixture();
+    const rulesync = await repositoryRulesync();
+    const sourceEnv: NodeJS.ProcessEnv = {
+      HOME_DIR: realHome.path,
+      OMP_PROFILE: "work",
+    };
+    const previousBase = new Map<string, string>([
+      [
+        ".rulesync/rules/core.md",
+        '---\nroot: true\ntargets: ["*"]\ndescription: "core rule"\n---\n\n# OMP Rule\n',
+      ],
+    ]);
+
+    const outputs = await generateGlobalBase(previousBase, ["omp"], rulesync, sourceEnv);
+
+    expect(
+      outputs.get(join(resolve(realHome.path), ".omp/profiles/work/agent/AGENTS.md")),
+    ).toContain("# OMP Rule");
     expect(await readdir(realHome.path)).toEqual([]);
   });
 });

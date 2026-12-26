@@ -4,6 +4,7 @@
 import {
   type GlobalCleanPlan,
   isSharedConfig,
+  JSON_EXT,
   planCleanDroppedGlobal,
   stripRulesyncFence,
 } from "../../core/generated-clean.ts";
@@ -27,8 +28,6 @@ import { featureByPath } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
 import { projectTargetsFor } from "./rulesync-reconcile-sources.ts";
 import { isEmptyOrSchemaOnly } from "./rulesync-uninstall.ts";
-
-const JSON_EXT = /\.(?:json|jsonc)$/iu;
 
 function extractRulesyncSources(
   entries: Iterable<readonly [string, string]>,

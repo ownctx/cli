@@ -4,26 +4,24 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { writeFiles } from "../../core/files.ts";
-import { cleanDroppedGlobal, isSharedConfig } from "../../core/generated-clean.ts";
+import { cleanDroppedGlobal, isSharedConfig, JSON_EXT } from "../../core/generated-clean.ts";
 import {
   droppedGenerated,
   type GeneratedEntry,
   readGenerated,
-  resolveGlobalOutputPaths,
   sha256Of,
   type StoredGeneratedEntry,
   updateGeneratedForTemplate,
   writeGenerated,
 } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
+import { isolatedGlobalEnv, resolveGlobalOutputPaths } from "../../core/tool-homes.ts";
 import { FEATURES, globalConfig } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { planWrites, type PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
-import { dryRunGeneratedPaths, isolatedGlobalEnv } from "./rulesync-reconcile-copies.ts";
-
-const JSON_EXT = /\.(?:json|jsonc)$/iu;
+import { dryRunGeneratedPaths } from "./rulesync-reconcile-copies.ts";
 
 type ObservedEntry = { readonly sha256: string; readonly feature: string };
 

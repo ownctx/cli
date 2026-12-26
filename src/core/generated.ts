@@ -3,35 +3,11 @@
 // planning and execution live in `generated-clean.ts`.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
-import * as v from "valibot";
-import { GENERATED_FILE, lowerName } from "./schemas/record-schema.ts";
+import { dirname, join } from "node:path";
+import { generatedSchema } from "./schemas/generated-schema.ts";
+import { GENERATED_FILE } from "./schemas/record-schema.ts";
 import { parseData, parseJson } from "./schemas/validate.ts";
-import { byCodePoint, forwardSlashes } from "./text.ts";
-
-/** Rulesync's documented tool-home environment variables in global scope. */
-export const TOOL_HOME_ENV_VARS = [
-  "CLAUDE_CONFIG_DIR",
-  "KIRO_HOME",
-  "HERMES_HOME",
-  "KIMI_CODE_HOME",
-  "DEEPAGENTS_HOME",
-  "PI_CODING_AGENT_DIR",
-  "FREEHAND_HOME",
-  "DSH_HOME",
-  "KIMCHI_CODING_AGENT_DIR",
-] as const;
-
-const entrySchema = v.strictObject({
-  sha256: v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/u, "expected a SHA-256 in hexadecimal")),
-  feature: v.pipe(v.string(), v.minLength(1)),
-  templates: v.array(lowerName),
-});
-
-const generatedSchema = v.strictObject({
-  files: v.record(v.string(), entrySchema),
-});
+import { byCodePoint } from "./text.ts";
 
 /**
  * One tracked global output file: its post-generate SHA-256, Rulesync feature name, and optional
@@ -52,65 +28,6 @@ export interface StoredGeneratedEntry extends GeneratedEntry {
 /** Computes the lowercase hexadecimal SHA-256 digest of `content`. */
 export const sha256Of = (content: Buffer | string): string =>
   createHash("sha256").update(content).digest("hex");
-
-/** Resolves the effective user home directory from `env` (falling back to `os.homedir()`). */
-export function homeOf(env: NodeJS.ProcessEnv): string {
-  if (env === process.env) return resolve(homedir());
-  const explicit = env["HOME"] ?? env["USERPROFILE"];
-  return explicit !== undefined && explicit !== "" ? resolve(explicit) : resolve(homedir());
-}
-
-/**
- * Returns active Rulesync tool-home environment variable entries and their resolved paths. Blank
- * values and `KIMCHI_CODING_AGENT_DIR` matching `KIMCHI_CODING_AGENT_DIR_DERIVED` are skipped
- * because Rulesync treats a derived value as unset rather than a user override.
- */
-export function configuredToolHomeEntries(
-  env: NodeJS.ProcessEnv,
-): readonly (readonly [name: (typeof TOOL_HOME_ENV_VARS)[number], dir: string])[] {
-  const entries: (readonly [name: (typeof TOOL_HOME_ENV_VARS)[number], dir: string])[] = [];
-  for (const name of TOOL_HOME_ENV_VARS) {
-    const raw = env[name];
-    const value = raw?.trim();
-    if (value === undefined || value === "") continue;
-    // Compare raw values to match Rulesync's `getKimchiAgentDir()` guard verbatim.
-    if (name === "KIMCHI_CODING_AGENT_DIR" && raw === env["KIMCHI_CODING_AGENT_DIR_DERIVED"]) {
-      continue;
-    }
-    entries.push([name, resolve(value)]);
-  }
-  return entries;
-}
-
-/** Returns deduplicated resolved paths for any configured Rulesync tool-home environment variables. */
-export function configuredToolHomes(env: NodeJS.ProcessEnv): string[] {
-  return [...new Set(configuredToolHomeEntries(env).map(([, dir]) => dir))];
-}
-
-/**
- * Resolves a path emitted by `rulesync generate --json` (in global scope) to its absolute path(s)
- * on disk, honoring Rulesync's documented tool-home environment variables before `homedir()`.
- */
-export function resolveGlobalOutputPaths(
-  planPath: string,
-  env: NodeJS.ProcessEnv = process.env,
-): string[] {
-  if (isAbsolute(planPath)) return [resolve(planPath)];
-  const home = homeOf(env);
-  const toolHomes = configuredToolHomes(env);
-  const normalized = forwardSlashes(planPath);
-  const matchedToolHomes = toolHomes
-    .map((dir) => resolve(dir, planPath))
-    .filter((candidate) => existsSync(candidate));
-  const homeCandidate = resolve(home, planPath);
-  const isHomeDotDir = normalized.startsWith(".") && normalized.includes("/");
-  if (matchedToolHomes.length > 0) {
-    if (isHomeDotDir && existsSync(homeCandidate) && !matchedToolHomes.includes(homeCandidate))
-      return [...matchedToolHomes, homeCandidate];
-    return matchedToolHomes;
-  }
-  return [homeCandidate];
-}
 
 const normalizeTemplates = (templates: readonly string[] | undefined): string[] =>
   [...new Set(templates ?? [])].toSorted(byCodePoint);
