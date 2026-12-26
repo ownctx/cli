@@ -1,15 +1,15 @@
 # repo-consistency-and-simplification-refactor — plan
 
-Status: in progress 2026-12-26 · Lane: change
+Status: shipped 2026-12-27 · Lane: change
 Base: `main` @ 6b29ce1 · Branch: `refactor/repo-consistency-and-simplification-refactor`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: framed change, audited full `[package]` + `[repository]` surface into `research/code-map.md`, completed grill, drafted and reviewed `spec.md` and `plan.md` (Pass-2 delta clean), confirmed shipping preset `commit, push, PR`; completed Tasks #1–#6 (re-rendered context committed and `gate-changed` green).
-- Next: Final whole-change review (§ 3) and `/oc-ship`.
-- Step: paused at self-hosting fresh-session checkpoint before § 3 (sync `specs/`, final whole-change review, and `/oc-ship`).
+- Done: framed change, audited full `[package]` + `[repository]` surface into `research/code-map.md`, completed grill, drafted and reviewed `spec.md` and `plan.md` (Pass-2 delta clean), confirmed shipping preset `commit, push, PR`; completed Tasks #1–#6, synced living `specs/`, completed whole-change `oc-reviewer` review and fixed confirmed `rulesyncPostWrite` / `confirmUninstall` finding (`c2820c4`), passed full cached `npm run gate` (`9 passed`), wrote `digest.md`, and opened draft PR.
+- Next: Archive the change into `changes/archive/` after human review.
+- Step: archive
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
