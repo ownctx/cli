@@ -66,18 +66,36 @@ project's conflicting live files intact.
 The system SHALL provide a consistent CLI contract across all commands: `-n, --dry-run`, `--diff` (implying
 `--dry-run` and including structured `diffs: [{ path, patch }]` in `--json`), `-y, --yes` / `--no-input` /
 `CI=true`, `--json` emitting one uniform envelope on `stdout` across every command (including `render`,
-`detach`, `uninstall`, `status`, `validate`, `docs`, no-ops, and errors) without treating `--json` after
-`--` as a CLI output flag, human warnings on `stderr`, and deterministic exit codes (`0` success, `1`
-refusal/conflict/validation failure, `2` invalid usage, `130` cancel).
+`detach`, `uninstall`, `status`, `validate`, `docs`, no-ops, and errors) with domain-aligned field and error
+names (`postWriteCommands` for planned post-write CLI commands, `status` `report.installed`, `persist`
+`report.persistence` and CLI argument `<persistence>`, and error codes `SEVERAL_HARNESSES`,
+`NO_LOCAL_HARNESS`, `TEMPLATES_ALREADY_INSTALLED`, and `INVALID_RULESYNC_LOCAL_CONFIG`), without treating
+`--json` after `--` as a CLI output flag, human warnings on `stderr`, scope-agnostic conflict markers
+(`<path> (on disk)`) and messages referencing `ownctx install`, and deterministic exit codes (`0` success,
+`1` refusal/conflict/validation failure, `2` invalid usage, `130` cancel).
 
 #### Scenario: Unified dry-run, `--diff` JSON patches, `--json` arg parsing, and stderr warnings
 
 - WHEN a user runs a writing command with `--diff --json`, runs `ownctx validate --json` on an invalid
   template, passes `--json` only after `--`, or encounters a warning on human output
 - THEN `--diff` implies `--dry-run` without writing to disk, `--json` emits the uniform envelope including
-  `diffs: [{ path, patch }]` on `stdout` (and `ok: false` with exit `1` for invalid `validate` reports),
-  `--json` after `--` does not enable JSON mode, and human warnings are emitted on `stderr` so `stdout`
-  stays clean.
+  `postWriteCommands` and `diffs: [{ path, patch }]` on `stdout` (and `ok: false` with exit `1` for invalid
+  `validate` reports), `--json` after `--` does not enable JSON mode, and human warnings are emitted on
+  `stderr` so `stdout` stays clean.
+
+#### Scenario: Domain-aligned JSON contract, error codes, CLI help, and codebase nomenclature
+
+- WHEN a user runs `ownctx status --json`, `ownctx persist <persistence> --json`, bare `ownctx install` on an
+  already-installed directory, `ownctx mode native` with multiple harnesses or no local harness, or inspects
+  `ownctx persist --help` and staged conflict markers
+- THEN `status --json` reports `report.installed`, `persist --json` reports `report.persistence`, every
+  `--json` envelope uses `postWriteCommands`, bare `ownctx install` refuses with
+  `TEMPLATES_ALREADY_INSTALLED`, `mode native` refuses with `SEVERAL_HARNESSES` or `NO_LOCAL_HARNESS`,
+  malformed `rulesync.local.jsonc` reports `INVALID_RULESYNC_LOCAL_CONFIG`, `persist --help` documents
+  `<persistence>`, staged conflict markers label local edits `<path> (on disk)`, and codebase folders,
+  unique `src/` basenames, domain symbols, rules, docs, and `specs/install-and-modes/spec.md` follow the
+  strict domain glossary (`tool` for CLI programs only, `harness` / `target` in code, `"AI coding agent"` in
+  user prose, `install` as primary command, and `user-outputs` for `.ownctx/generated.json` internals).
 
 ### Requirement: Full template uninstallation with reverse merge and conflict staging
 

@@ -94,7 +94,7 @@ A template with `"format": "rulesync"` holds `.rulesync/` sources under `files/`
 `.rulesync/` (or a temporary folder in mode `native`), validates them with the installed `rulesync` binary via
 `--dry-run`, and generates files for each selected AI coding agent (project mode, or `rulesync --global` when `scope` is
 `"user"` or `"both"` and `--scope user` / `-u` is passed). In contrast, native user templates (`scope: "user"` or
-`"both"` with a native format) render directly in pure Liquid at the target directory with zero `rulesync` dependency.
+`"both"` with a native format) render directly in pure Liquid at the user-scope directory with zero `rulesync` dependency.
 Preview either scope with `npx ownctx render <source> --out <dir> --scope <project|user>`.
 
 Declare an optional `"rulesync"` semver range in `manifest.json` (for example `"rulesync": ">=45.0.0"`) to name the

@@ -1,4 +1,4 @@
-# init-and-modes
+# install-and-modes
 
 Install and manage one or more owned agent context templates in committed or personal gitignored persistence
 across `rulesync` and `native` modes, switch modes or persistence, inspect status, and detach cleanly.
@@ -164,9 +164,9 @@ operating cleanly in non-Git parent directories.
   `.ownctx/generated.json` for `rulesync --global` copies, and never invokes `rulesync --delete` or
   `rulesync gitignore`.
 
-#### Scenario: User-scope tool-home resolution, global env isolation, and schema-derived tracker docs
+#### Scenario: User-scope harness-home resolution, user-scope env isolation, and schema-derived tracker docs
 
-- WHEN user-scope tracking, isolated dry-run planning, or global cleanup runs with `HOME_DIR`, `omp`
+- WHEN user-scope tracking, isolated dry-run planning, or user-scope cleanup runs with `HOME_DIR`, `omp`
   overrides (`OMP_PROFILE`, `PI_PROFILE`, `PI_CODING_AGENT_DIR` with its `PI_PROFILE`-derived guard,
   `PI_CONFIG_DIR`), tilde-prefixed `DEEPAGENTS_HOME` / `DSH_HOME` / `KIMCHI_CODING_AGENT_DIR`,
   non-tilde-expanding variables (`CLAUDE_CONFIG_DIR`, `FREEHAND_HOME`, `HERMES_HOME`, `KIMI_CODE_HOME`,
@@ -175,7 +175,7 @@ operating cleanly in non-Git parent directories.
   variables Rulesync expands (`DEEPAGENTS_HOME`, `DSH_HOME`, `KIMCHI_CODING_AGENT_DIR`), relative `KIRO_HOME`
   values are ignored, `omp` resolves its relocated agent directory using Rulesync's profile/config precedence
   (and skips `PI_PROFILE`-derived `PI_CODING_AGENT_DIR` and the default `~/.omp/agent`), isolated global
-  dry-runs clear `HOME_DIR` and all tool-home / companion variables so ambient host state never leaks, and
+  dry-runs clear `HOME_DIR` and all harness-home / companion variables so ambient host state never leaks, and
   `docs/reference.md` derives its `.ownctx/generated.json` field table from the runtime schema (`files`
   without any nonexistent `version` field).
 

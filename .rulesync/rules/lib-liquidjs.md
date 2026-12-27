@@ -1,7 +1,7 @@
 ---
 targets: ["*"]
 description: "liquidjs 10: pitfalls in this project"
-globs: ["src/features/render/**"]
+globs: ["src/features/template-render/**"]
 ---
 
 <!-- liquidjs, 10.31, 2026-12-14 -->

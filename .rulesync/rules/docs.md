@@ -30,8 +30,9 @@ globs: ["README.md", "ARCHITECTURE.md", "CONTRIBUTING.md", "docs/**", "specs/**"
 
 - Write plain, active US English (`cspell` `en-US`: color, behavior, organization, canceled) and use the serial
   comma in lists of three or more items ("rules, skills, and subagents").
-- Use plain-English terms in prose (`"AI coding agent"` or `"tool"`), matching `brand/README.md`; reserve
-  `"harness"` for `--harness` CLI flags and `.ownctx/record.json` keys.
+- Use plain-English terms in prose (`"AI coding agent"`), matching `brand/README.md`; reserve
+  `"harness"` for `--harness` CLI flags and `.ownctx/record.json` keys, and `"tool"` for CLI programs (`git`,
+  `npm`, `rulesync`) or agent tool classes.
 - Address the reader as `you` (never `we`) and use active voice in simple present tense; keep sentences short
   (one idea per sentence) and avoid future `will`.
 - Put conditions and prerequisites before the instruction ("If X, run Y"), not after.

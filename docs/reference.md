@@ -305,7 +305,7 @@ Usage: `ownctx persist [options] <persistence> [templates...]`
 | --- | --- |
 | `--scope <scope>` | Target project or user scope (choices: "project", "user") |
 | `-u, --user` | Target user scope (shorthand for --scope user) |
-| `--all` | Move all templates currently in the opposite persistence mode |
+| `--all` | Move all templates currently with the opposite persistence |
 | `-y, --yes` | Write without asking; unset answers take defaults |
 | `--no-input` | Disable interactive prompts even on a TTY |
 | `-n, --dry-run` | Preview planned changes without writing |
@@ -444,8 +444,9 @@ exit 2 otherwise.
 `.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside
 `$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256
 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed
-`.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync` settings. ownctx
-checks each field as it reads the file.
+`.ownctx/record.json` governs shared directory-level `channel` (configured via `--rulesync-install` /
+`managed.json` `rulesyncInstall`), `generated`, and `rulesync` settings. ownctx checks each field as it reads
+the file.
 
 | Field | Type | Required | Only when | Description |
 | --- | --- | --- | --- | --- |
@@ -490,8 +491,8 @@ deleting project files on `uninstall` unless `--force` is passed).
 ## The `.ownctx/generated.json` user-scope tracker
 
 `.ownctx/generated.json` stores machine-local paths, SHA-256 hashes, Rulesync feature names, and owning
-template IDs (`templates[]`) for `rulesync --global` outputs in `--scope user` scope so upgrading or removing
-one template deletes only outputs no remaining template owns.
+template IDs (`templates[]`) for `rulesync --global` outputs in user scope so upgrading or removing one
+template deletes only outputs no remaining template owns.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |

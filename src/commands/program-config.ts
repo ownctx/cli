@@ -162,7 +162,7 @@ export function definePersist(root: Command, out: Output): void {
       .addArgument(new Argument("[templates...]", "Installed template ids to move")),
   )
     .optionsGroup("Selection:")
-    .option("--all", "Move all templates currently in the opposite persistence mode");
+    .option("--all", "Move all templates currently with the opposite persistence");
 
   writing(cmd)
     .addHelpText(

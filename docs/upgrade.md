@@ -13,7 +13,7 @@ cleanly with `ownctx uninstall`.
   installed with `--gitignored` or moved with `ownctx persist gitignored`.
 - `.ownctx/bases/<id>.json` — each template's clean rendered files from your last write (never your local edits), used
   as the 3-way merge base.
-- `.ownctx/generated.json` — machine-local ownership of `rulesync --global` outputs in `--scope user` scope (keep this
+- `.ownctx/generated.json` — machine-local ownership of `rulesync --global` outputs in user scope (keep this
   file unversioned in dotfiles repositories).
 - `.ownctx/setup/<id>/` — one-time template (`setup.md`) and per-module (`<module>.md`) setup prompts, deleted once
   setup finishes.

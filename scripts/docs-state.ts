@@ -16,7 +16,7 @@ export function recordDoc(): string[] {
     "## The `.ownctx/record.json` and `.ownctx/record.local.json` records",
     "",
     ...wrap(
-      "`.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside `$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed `.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync` settings. ownctx checks each field as it reads the file.",
+      "`.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside `$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed `.ownctx/record.json` governs shared directory-level `channel` (configured via `--rulesync-install` / `managed.json` `rulesyncInstall`), `generated`, and `rulesync` settings. ownctx checks each field as it reads the file.",
     ),
     "",
     ...fieldTable(fields),
@@ -52,7 +52,7 @@ function generatedDoc(): string[] {
     "## The `.ownctx/generated.json` user-scope tracker",
     "",
     ...wrap(
-      "`.ownctx/generated.json` stores machine-local paths, SHA-256 hashes, Rulesync feature names, and owning template IDs (`templates[]`) for `rulesync --global` outputs in `--scope user` scope so upgrading or removing one template deletes only outputs no remaining template owns.",
+      "`.ownctx/generated.json` stores machine-local paths, SHA-256 hashes, Rulesync feature names, and owning template IDs (`templates[]`) for `rulesync --global` outputs in user scope so upgrading or removing one template deletes only outputs no remaining template owns.",
     ),
     "",
     ...fieldTable(fields),

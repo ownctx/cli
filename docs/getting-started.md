@@ -60,7 +60,7 @@ For scripted or non-interactive runs, pass `--yes` (and `--diff` to inspect unif
 command also supports `--json` for scripts and agents. See the [Command guide](commands.md#install) and
 [CLI reference](reference.md#ownctx-install) for the full option list.
 
-## Choose a persistence mode
+## Choose persistence
 
 Decide how `ownctx` stores your rendered files and tracking metadata based on who owns them:
 

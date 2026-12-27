@@ -42,7 +42,7 @@ copies of previously active local targets, leaves `.ownctx/record.json`, `.ownct
 
 Contributors can also install personal templates (including `template-author`) with `--gitignored` inside a team
 repository without dirtying `.ownctx/record.json`, `.rulesync/`, `rulesync.jsonc`, or `git status`. See
-[Choose a persistence mode](getting-started.md#choose-a-persistence-mode).
+[Choose persistence](getting-started.md#choose-persistence).
 
 ### Reconfigure, upgrade, and toggle modules across agents
 
@@ -67,7 +67,7 @@ ownctx status -u
 ownctx uninstall --scope user
 ```
 
-- **Target directory resolution**: `--scope user` resolves its state root in priority order:
+- **State directory resolution**: `--scope user` resolves its state root in priority order:
   `OWNCTX_USER_DIR` > user `config.json` `userDir` > `managed.json` `defaults.userDir` > system `config.json` `userDir` >
   `<userConfigDir>/user` (`~/.config/ownctx/user` on Linux, `~/Library/Application Support/ownctx/user` on macOS,
   `%APPDATA%\ownctx\user` on Windows). Passing `--scope user`, `-u`, or `--user` also bypasses project-local
@@ -75,7 +75,7 @@ ownctx uninstall --scope user
 - **Persistent `scope: "user"`**: `.ownctx/record.json` stores `"scope": "user"`, so commands run directly inside the
   user-scope directory stay in user scope without repeating `--scope user`.
 - **Multi-template and mixed-format support**: install multiple `rulesync` and `native` templates under `--scope user`.
-  Native user templates render directly in Liquid at the target directory (supporting declarative `files[].merge`).
+  Native user templates render directly in Liquid at the user-scope directory (supporting declarative `files[].merge`).
   `rulesync`-format templates (`scope: "user"` or `"both"`) default to channel `global`, set `global: true` and
   `delete: false` in `rulesync.jsonc`, and skip `rulesync gitignore` and `--retire-targets`.
 - **Portable dotfiles vs machine-local `.ownctx/generated.json`**: `.ownctx/bases/<id>.json` stores only post-render

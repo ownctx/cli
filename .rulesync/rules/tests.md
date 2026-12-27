@@ -51,7 +51,7 @@ globs: ["test/**", "src/**/*.test.ts"]
   <!-- evidence: `rowOf`'s `startsWith` (rulesync-kinds.ts:74), 2026-12-09; remove when: path checks share
   one helper -->
 - Use a double only at the terminal boundary (the terminal's streams and `src/core/prompts.ts`); `core` and
-  `commands` share setup in `test/helpers/test-setup.ts` to keep child processes offline and free of Vitest's
+  `commands` share setup in `test/helpers/worker-setup.ts` to keep child processes offline and free of Vitest's
   `NODE_ENV=test` — any other double tests code that does not ship. Leave to e2e only what needs the installed
   tarball: the bin's exit codes and streams, a real terminal, the installed layout.
   <!-- evidence: the developer chose the real rulesync, 2026-12-10; remove when: the CLI has another boundary
