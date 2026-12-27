@@ -1,15 +1,15 @@
 # repo-consistency-and-simplification-refactor — plan
 
-Status: in progress 2026-12-27 · Lane: change
+Status: shipped 2026-12-27 · Lane: change
 Base: `main` @ 6b29ce1 · Branch: `refactor/repo-consistency-and-simplification-refactor`
 Models: stronger = Gemini Neon; faster = Gemini Helium · Approvals: commit, push, PR
 Language: French
 
 ## Resume
 - Read first: `spec.md`, then this file's tasks and decision log.
-- Done: Tasks #1–#12 completed, living `specs/` synced (`specs/install-and-modes/`, `specs/reconcile-and-upgrade/`, `specs/user-configuration/`), docs & local harness context regenerated (`npm run docs:write && npm run context`), and `gate-changed` green (`7 passed`).
-- Next: Final whole-change review (§ 3) and `/oc-ship`.
-- Step: self-hosting fresh-session checkpoint — continue in a fresh session with `/oc-build changes/2026-12-26-repo-consistency-and-simplification-refactor`.
+- Done: Tasks #1–#12 completed, living `specs/` synced (`specs/install-and-modes/`, `specs/reconcile-and-upgrade/`, `specs/user-configuration/`), final whole-change review (`6b29ce1...HEAD`) completed with 2 findings fixed (`okDocument` reuse in `runStatus`, agent wording in public docs), full gate green (`9 passed`), and `digest.md` updated.
+- Next: Human review of draft PR #17, then archive.
+- Step: archive
 
 ## Tasks
 | # | Task | Status | Owned files | Depends on | Check | Implementer |
