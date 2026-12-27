@@ -1,6 +1,6 @@
 // node scripts/gate.ts [--full] [--fresh] [<step> …]
 // Runs `vite.config.ts` `run.tasks` through `vp run <step>` (skipping `standaloneTasks` unless named,
-// and `leftOutOfChanged` unless `--full` or named), writing logs to `.tmp/gate/<step>.log` and failing
+// and `deferredFromChanged` unless `--full` or named), writing logs to `.tmp/gate/<step>.log` and failing
 // fast unless `--full`.
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import spawn, { SubprocessError } from "nano-spawn";
 import { resolveConfigFromFile } from "vite-plus";
-import { leftOutOfChanged, standaloneTasks } from "../config/run.ts";
+import { deferredFromChanged, standaloneTasks } from "../config/run.ts";
 
 const LOG_ROOT = ".tmp";
 const FALLBACK_DIR = "oc-gate";
@@ -55,7 +55,7 @@ const root = process.cwd();
 const callerNodeEnv = process.env["NODE_ENV"];
 const config = await resolveConfigFromFile(resolve(root, "vite.config.ts"));
 if (callerNodeEnv === undefined) delete process.env["NODE_ENV"];
-const leftOut = new Set<string>(leftOutOfChanged);
+const deferred = new Set<string>(deferredFromChanged);
 const standalone = new Set<string>(standaloneTasks);
 const defined = Object.keys(config.run?.tasks ?? {});
 if (defined.length === 0) refuse("vite.config.ts defines no run.tasks");
@@ -72,7 +72,7 @@ if (values.fresh && positionals.length > 0) {
 const steps =
   positionals.length > 0
     ? positionals
-    : defined.filter((step) => !standalone.has(step) && (values.full || !leftOut.has(step)));
+    : defined.filter((step) => !standalone.has(step) && (values.full || !deferred.has(step)));
 
 const logs = await logFolder(root);
 

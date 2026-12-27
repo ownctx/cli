@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { manifestSchema } from "../../core/schemas/manifest-schema.ts";
 import { parseData } from "../../core/schemas/schema-validate.ts";
-import { check } from "../../../test/helpers/template-check.ts";
+import { checkTemplateFixture } from "../../../test/helpers/template-check.ts";
 import { hasCompatibleMerge } from "./template-render-check-collisions.ts";
 import {
   type CheckSeverity,
@@ -14,17 +14,17 @@ import {
 
 describe("an undeclared variable", () => {
   it("is refused in a branch no answer takes, naming the file, the line, and the name", () => {
-    expect(check({ "rules/a.md": "a\n{% if false %}\n{{ nope }}{% endif %}\n" })).toThrow(
-      "files/rules/a.md: undefined variable: nope, line:3, col:4",
-    );
+    expect(
+      checkTemplateFixture({ "rules/a.md": "a\n{% if false %}\n{{ nope }}{% endif %}\n" }),
+    ).toThrow("files/rules/a.md: undefined variable: nope, line:3, col:4");
   });
 
   it("is refused in a file's path, a manifest condition, and a computed value", () => {
-    expect(check({ "rules/{{ slug }}.md": "a\n" })).toThrow(
+    expect(checkTemplateFixture({ "rules/{{ slug }}.md": "a\n" })).toThrow(
       "files/rules/{{ slug }}.md (path): undefined variable: slug, line:1, col:10",
     );
     const files = [{ source: "", when: 'ownctx.mode == "native" and nope' }];
-    expect(check({ "rules/a.md": "a\n" }, { over: { files } })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": "a\n" }, { over: { files } })).toThrow(
       "manifest.json: files.0.when: undefined variable: nope, line:1, col:29",
     );
     const variables = {
@@ -32,7 +32,7 @@ describe("an undeclared variable", () => {
       title: { type: "string", value: "{{ prefix }}-{{ nope }}" },
       shown: { type: "boolean", value: "nope != blank" },
     };
-    const computed = check({ "rules/a.md": "a\n" }, { over: { variables } });
+    const computed = checkTemplateFixture({ "rules/a.md": "a\n" }, { over: { variables } });
     expect(computed).toThrow(
       "manifest.json: variables.title.value: undefined variable: nope, line:1, col:17",
     );
@@ -43,7 +43,7 @@ describe("an undeclared variable", () => {
 
   it("passes the declared variables, the values ownctx provides, and a loop's own names", () => {
     expect(
-      check({
+      checkTemplateFixture({
         "rules/a.md":
           "{{ prefix }}{% for m in ownctx.modules %}{{ m }}{{ forloop.index }}{% endfor %}{% for h in ownctx.harnesses %}{{ h.id }}{% endfor %}{{ ownctx.layout.rootFile }}{{ ownctx.rulesync.channel }}\n",
       }),
@@ -53,7 +53,7 @@ describe("an undeclared variable", () => {
   // ownctx is the one name a template reads undeclared
   it("is refused under ownctx where ownctx provides no such value, including dropped ownctx.rulesync.major", () => {
     expect(
-      check({
+      checkTemplateFixture({
         "rules/a.md": "{{ ownctx.layout.nope }}\n{{ ownctx.tools }}\n{{ ownctx.rulesync.major }}\n",
       }),
     ).toThrow(
@@ -65,11 +65,14 @@ describe("an undeclared variable", () => {
 describe("native-format ownctx.layout refusal", () => {
   it("refuses ownctx.layout.* in native-format templates across files, when, computed values, and setup", () => {
     expect(
-      check({ "SOUL.md": "Root: {{ ownctx.layout.rootFile }}\n" }, { over: { format: "orca" } }),
+      checkTemplateFixture(
+        { "SOUL.md": "Root: {{ ownctx.layout.rootFile }}\n" },
+        { over: { format: "orca" } },
+      ),
     ).toThrow("files/SOUL.md: undefined variable: ownctx.layout, line:1, col:10");
 
     expect(
-      check(
+      checkTemplateFixture(
         { "CLAUDE.md": "ok\n" },
         {
           over: {
@@ -81,7 +84,7 @@ describe("native-format ownctx.layout refusal", () => {
     ).toThrow("manifest.json: files.0.when: undefined variable: ownctx.layout, line:1, col:1");
 
     expect(
-      check(
+      checkTemplateFixture(
         { "CLAUDE.md": "ok\n" },
         {
           over: {
@@ -98,7 +101,7 @@ describe("native-format ownctx.layout refusal", () => {
     );
 
     expect(
-      check(
+      checkTemplateFixture(
         { "SOUL.md": "ok\n" },
         {
           over: { format: "orca", setup: "setup.md" },
@@ -110,7 +113,7 @@ describe("native-format ownctx.layout refusal", () => {
 
   it("passes non-layout ownctx values including ownctx.scope in native-format templates", () => {
     expect(
-      check(
+      checkTemplateFixture(
         {
           "openclaw.json":
             '{"format":"{{ ownctx.format }}","scope":"{{ ownctx.scope }}","mode":"{{ ownctx.mode }}","prefix":"{{ prefix }}"}\n',
@@ -138,7 +141,7 @@ describe("native-format ownctx.layout refusal", () => {
     const variables = {
       prefix: { type: "string", default: "{{ ownctx.scope }}" },
     };
-    expect(check({ "rules/a.md": "a\n" }, { over: { variables } })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": "a\n" }, { over: { variables } })).toThrow(
       "manifest.json: variables.prefix.default: undefined variable: ownctx.scope, line:1, col:4",
     );
   });
@@ -153,7 +156,7 @@ describe("a variable's Liquid default", () => {
       prefix: { type: "string", default: "{{ ownctx.mode }}-{{ title }}-{{ nope }}" },
       folder: { type: "folder", default: "{{ ownctx.project.nam }}" },
     };
-    const defaults = check({ "rules/a.md": "a\n" }, { over: { variables } });
+    const defaults = checkTemplateFixture({ "rules/a.md": "a\n" }, { over: { variables } });
     const reads = ["ownctx.mode, line:1, col:4", "title, line:1, col:22", "nope, line:1, col:34"];
     for (const read of reads)
       expect(defaults).toThrow(
@@ -163,7 +166,9 @@ describe("a variable's Liquid default", () => {
       "manifest.json: variables.folder.default: undefined variable: ownctx.project.nam, line:1, col:4",
     );
     const named = { prefix: { type: "string", default: "{{ ownctx.project.name }}" } };
-    expect(check({ "rules/a.md": "a\n" }, { over: { variables: named } })).not.toThrow();
+    expect(
+      checkTemplateFixture({ "rules/a.md": "a\n" }, { over: { variables: named } }),
+    ).not.toThrow();
   });
 });
 
@@ -188,7 +193,7 @@ describe("standard Liquid without over-engineered static restrictions", () => {
       "{% layout partName %}{% block body %}hi{% endblock %}",
     ].join("\n");
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": `${body}\n` },
         { over: manifest, parts: { "partials/note.md": "{{ who }}" } },
       ),
@@ -196,9 +201,14 @@ describe("standard Liquid without over-engineered static restrictions", () => {
   });
 
   it("still refuses invalid Liquid syntax in files and parts, naming the source", () => {
-    expect(check({ "rules/a.md": "{% if prefix %}unclosed\n" })).toThrow(/^files\/rules\/a\.md: /u);
+    expect(checkTemplateFixture({ "rules/a.md": "{% if prefix %}unclosed\n" })).toThrow(
+      /^files\/rules\/a\.md: /u,
+    );
     expect(
-      check({ "rules/a.md": "ok\n" }, { parts: { "partials/bad.md": "{% if x %}unclosed\n" } }),
+      checkTemplateFixture(
+        { "rules/a.md": "ok\n" },
+        { parts: { "partials/bad.md": "{% if x %}unclosed\n" } },
+      ),
     ).toThrow(/^partials\/bad\.md: /u);
   });
 });
@@ -207,15 +217,15 @@ describe("pure-Liquid front matter", () => {
   it("checks Liquid directly across front matter and body with exact file line numbers", () => {
     const valid =
       '---\ndescription: "{% if ownctx.mode == "native" %}{{ prefix }}{% endif %}"\n---\nbody\n';
-    expect(check({ "rules/a.md": valid })).not.toThrow();
+    expect(checkTemplateFixture({ "rules/a.md": valid })).not.toThrow();
 
     const badFront = '---\ndescription: "{{ nope }}"\n---\nbody\n';
-    expect(check({ "rules/a.md": badFront })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": badFront })).toThrow(
       "files/rules/a.md: undefined variable: nope, line:2, col:18",
     );
 
     const badBody = '---\ndescription: "a"\n---\nok\n{{ nope }}\n';
-    expect(check({ "rules/a.md": badBody })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": badBody })).toThrow(
       "files/rules/a.md: undefined variable: nope, line:5, col:4",
     );
   });
@@ -223,20 +233,20 @@ describe("pure-Liquid front matter", () => {
 
 describe("a manifest's setup prompt", () => {
   it("refuses a declared setup file that does not exist", () => {
-    expect(check({ "rules/a.md": "ok\n" }, { over: { setup: "setup.md" } })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": "ok\n" }, { over: { setup: "setup.md" } })).toThrow(
       "manifest.json: setup: file not found: setup.md",
     );
   });
 
   it("refuses an undeclared variable and invalid syntax in the setup prompt", () => {
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         { over: { setup: "setup.md" }, setup: "Use {{ prefix }}\n{{ nope }}\n" },
       ),
     ).toThrow("setup.md: undefined variable: nope, line:2, col:4");
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         { over: { setup: "setup.md" }, setup: "{% if prefix %}unclosed\n" },
       ),
@@ -245,7 +255,7 @@ describe("a manifest's setup prompt", () => {
 
   it("passes declared variables and ownctx values in the setup prompt", () => {
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         { over: { setup: "setup.md" }, setup: "Run {{ prefix }} in {{ ownctx.mode }}\n" },
       ),
@@ -254,23 +264,23 @@ describe("a manifest's setup prompt", () => {
 
   it("refuses a missing, syntactically invalid, undeclared-variable, or native ownctx.layout module setup prompt", () => {
     const withModuleSetup = { modules: { hooks: { setup: "setup/hooks.md" } } };
-    expect(check({ "rules/a.md": "ok\n" }, { over: withModuleSetup })).toThrow(
+    expect(checkTemplateFixture({ "rules/a.md": "ok\n" }, { over: withModuleSetup })).toThrow(
       "manifest.json: modules.hooks.setup: file not found: setup/hooks.md",
     );
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         { over: withModuleSetup, moduleSetups: { hooks: "Use {{ prefix }}\n{{ nope }}\n" } },
       ),
     ).toThrow("setup/hooks.md: undefined variable: nope, line:2, col:4");
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         { over: withModuleSetup, moduleSetups: { hooks: "{% if prefix %}unclosed\n" } },
       ),
     ).toThrow(/^setup\/hooks\.md: /u);
     expect(
-      check(
+      checkTemplateFixture(
         { "SOUL.md": "ok\n" },
         {
           over: { format: "orca", ...withModuleSetup },
@@ -282,7 +292,7 @@ describe("a manifest's setup prompt", () => {
 
   it("passes declared and module-scoped variables in modules.<name>.setup", () => {
     expect(
-      check(
+      checkTemplateFixture(
         { "rules/a.md": "ok\n" },
         {
           over: {

@@ -2,7 +2,7 @@
 import { createFixture, type FsFixture } from "fs-fixture";
 
 /** Writes `files` under `files/`, a rulesync manifest with `manifest` overrides, and extra `parts`. */
-export const templateFixture = (
+export const createTempTemplate = (
   files: Readonly<Record<string, string>>,
   manifest: Readonly<Record<string, unknown>> = {},
   parts: Readonly<Record<string, string>> = {},

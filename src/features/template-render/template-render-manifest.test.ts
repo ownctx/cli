@@ -3,7 +3,7 @@ import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
 import pkg from "../../../package.json" with { type: "json" };
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
-import { templateFixture } from "../../../test/helpers/template.ts";
+import { createTempTemplate } from "../../../test/helpers/temp-template.ts";
 import { renderLiquid } from "./template-render-liquid.ts";
 import { readManifest } from "./template-render-manifest.ts";
 import { checkVariables, defaultOf, renderContextOf } from "./template-render-variables.ts";
@@ -30,7 +30,7 @@ const ownctx = (
   }),
 });
 const read = (manifest: Readonly<Record<string, unknown>>) => async () => {
-  await using dir = await templateFixture(files, manifest);
+  await using dir = await createTempTemplate(files, manifest);
   return readManifest(dir.path);
 };
 

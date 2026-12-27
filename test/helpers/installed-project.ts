@@ -13,7 +13,7 @@ import { sandbox } from "./sandbox.ts";
 import type { Files, Scratch } from "./scratch.ts";
 
 /** The setup skill's mode overlay, the one source file a switch between the channels changes. */
-export const OVERLAY = ".rulesync/skills/project-setup/rulesync.md";
+export const SETUP_RULESYNC_FILE = ".rulesync/skills/project-setup/rulesync.md";
 
 /** `path` under `root` with `change` applied to its text. */
 export async function edit(
@@ -36,10 +36,7 @@ const hasTemplateArg = (args: readonly string[]): boolean =>
   );
 
 /** A sandbox (see `sandbox`) holding `files` after `ownctx install [fixture] --yes --trust <args>` run in process. */
-export async function initialized(
-  args: readonly string[],
-  files: Files = PROJECT,
-): Promise<Scratch> {
+export async function installed(args: readonly string[], files: Files = PROJECT): Promise<Scratch> {
   const project = await sandbox({ files });
   try {
     const template = hasTemplateArg(args) ? [] : [FIXTURE_TEMPLATE];
@@ -52,7 +49,7 @@ export async function initialized(
 }
 
 /**
- * A project from `once` (see `initializedOnce`) with every file committed, as a team commits after
+ * A project from `once` (see `installedOnce`) with every file committed, as a team commits after
  * install: module commands refuse to write a core file with uncommitted changes.
  */
 export async function committed(once: () => Promise<Scratch>): Promise<Scratch> {
@@ -91,27 +88,27 @@ export const REFUSED = { exitCode: 1, missing: [], unchanged: true } as const;
 
 // A hook's own timeout: the project sets the integration timeout for tests only, and an install
 // resolves rulesync, runs it once per short-list target, and generates.
-const INIT_TIMEOUT = 120_000;
+const INSTALL_TIMEOUT = 120_000;
 
 /**
- * The project of `initialized(args, files)`, made once in `beforeAll`: each call returns a new sandbox
- * holding a copy of it, git repository included, so a file's tests pay for one init.
+ * The project of `installed(args, files)`, made once in `beforeAll`: each call returns a new sandbox
+ * holding a copy of it, git repository included, so a file's tests pay for one install.
  */
-export function initializedOnce(
+export function installedOnce(
   args: readonly string[],
   files: Files = PROJECT,
 ): () => Promise<Scratch> {
   let saved: FsFixture | undefined;
   beforeAll(async () => {
-    await using project = await initialized(args, files);
+    await using project = await installed(args, files);
     saved = await createFixture({});
     await cp(project.project, saved.path, { recursive: true });
-  }, INIT_TIMEOUT);
+  }, INSTALL_TIMEOUT);
   afterAll(async () => {
     await saved?.rm();
   });
   return async () => {
-    if (saved === undefined) throw new Error("initializedOnce: its beforeAll did not run");
+    if (saved === undefined) throw new Error("installedOnce: its beforeAll did not run");
     const project = await sandbox({ git: false });
     await cp(saved.path, project.project, { recursive: true });
     return project;

@@ -7,7 +7,7 @@ import * as v from "valibot";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { bareRepo } from "../../test/helpers/git-repos.ts";
 import { cli } from "../../test/helpers/in-process.ts";
-import { RECORD, RECORDED, v3RecordWith } from "../../test/helpers/record.ts";
+import { RECORD, RECORDED, recordWith } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
 import { withConfigPaths } from "../core/scope.ts";
 import { formatTemplateRow } from "./terminal-style.ts";
@@ -64,8 +64,8 @@ async function catalogs() {
   };
 }
 
-const CLAUDE_RECORD = v3RecordWith({ template: RECORDED.template, harnesses: ["claudecode"] });
-const CODEX_RECORD = v3RecordWith({ template: RECORDED.template, harnesses: ["codexcli"] });
+const CLAUDE_RECORD = recordWith({ template: RECORDED.template, harnesses: ["claudecode"] });
+const CODEX_RECORD = recordWith({ template: RECORDED.template, harnesses: ["codexcli"] });
 
 const Document = v.strictObject({
   ok: v.literal(true),

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import spawn from "nano-spawn";
 import { rcompare } from "semver";
 import * as v from "valibot";
-import { templateFixture } from "./template.ts";
+import { createTempTemplate } from "./temp-template.ts";
 
 /** A package to publish: the files of `dir` under `name` at `version`, with the `bin` of its package.json. */
 export interface Published {
@@ -164,7 +164,7 @@ export async function templateRegistry(
 ): Promise<{ readonly url: string } & AsyncDisposable> {
   const dirs = await Promise.all(
     releases.map(({ files, version, manifest }) =>
-      templateFixture(files, { version, ...manifest }),
+      createTempTemplate(files, { version, ...manifest }),
     ),
   );
   try {

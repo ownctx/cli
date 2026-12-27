@@ -2,7 +2,7 @@
 // runs or widens what the agent may do, classified from the template's `.rulesync/` render, the hooks
 // module's Stop entries among them, and the changes an upgrade brings.
 import { describe, expect, it } from "vite-plus/test";
-import { HOOKED, sourceHooks } from "../../../test/helpers/stop-entries.ts";
+import { HOOKED, sourceHooks } from "../../../test/helpers/hooks-fixture.ts";
 import { isOfficialSource } from "../../core/official.ts";
 import { changedItems, isOfficial, trustItems, trustText } from "./templates-trust.ts";
 import { engineFor } from "../../engines/engines.ts";

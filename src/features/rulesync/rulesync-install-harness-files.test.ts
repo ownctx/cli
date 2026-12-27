@@ -5,7 +5,7 @@ import { createFixture, type FsFixture } from "fs-fixture";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { templateFixture } from "../../../test/helpers/template.ts";
+import { createTempTemplate } from "../../../test/helpers/temp-template.ts";
 import { type HarnessInstallInput, writeHarness } from "./rulesync-install-harness-files.ts";
 import { readJsonc } from "../../core/jsonc.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
@@ -35,7 +35,7 @@ const TEMPLATE_HOOK = { type: "command", command: "echo template" };
 let template: FsFixture | undefined;
 
 async function makeTemplate(): Promise<void> {
-  template = await templateFixture(
+  template = await createTempTemplate(
     {
       "rules/a.md": '---\ntargets: ["*"]\nroot: true\ndescription: "a"\n---\n# A\n',
       "checks/c.md": '---\ndescription: "c"\n---\nCheck it.\n',
@@ -176,7 +176,7 @@ describe("the kinds mode native does not write for the tool", () => {
   });
 
   it("converts an unlisted native template using importTarget into another harness's files", async () => {
-    await using orca = await templateFixture(
+    await using orca = await createTempTemplate(
       { "CLAUDE.md": "# Orca rules\n\nFollow {{ prefix }} conventions.\n" },
       { format: "orca" },
     );

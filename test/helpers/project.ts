@@ -53,13 +53,13 @@ export const TESTED_MAJOR = major(PINNED_RULESYNC);
  * its devDependency's, or the previous major's first release at a pin of x.0.0, which has no older
  * release in its major. Only the install offer reads a recorded major, which these tests never reach.
  */
-export function olderRulesync(): string {
+export function previousRulesyncVersion(): string {
   const pinned = major(PINNED_RULESYNC);
   if (minor(PINNED_RULESYNC) === 0) return `${String(pinned - 1)}.0.0`;
   return `${String(pinned)}.${String(minor(PINNED_RULESYNC) - 1)}.0`;
 }
 
-/** A Go project: no tool of its own, so install proposes the defaults. */
+/** A Go project: no harness of its own, so install proposes the defaults. */
 export const PROJECT: Readonly<Record<string, string>> = {
   "go.mod": "module example.com/app\n\ngo 1.22\n",
 };

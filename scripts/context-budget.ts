@@ -27,7 +27,7 @@ function countLines(files: readonly string[]): number {
   return total;
 }
 
-async function step(file: string, args: readonly string[]): Promise<number> {
+async function runCommand(file: string, args: readonly string[]): Promise<number> {
   try {
     await spawn(file, args, { preferLocal: true, stdio: "inherit" });
     return 0;
@@ -40,7 +40,7 @@ async function step(file: string, args: readonly string[]): Promise<number> {
 const scratch = mkdtempSync(join(tmpdir(), "ownctx-budget-"));
 let code = 0;
 try {
-  code = await step("rulesync", [
+  code = await runCommand("rulesync", [
     "generate",
     "--strict",
     "--targets",
@@ -70,5 +70,5 @@ try {
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
-if (code === 0) code = await step("rulesync", ["doctor", "--strict"]);
+if (code === 0) code = await runCommand("rulesync", ["doctor", "--strict"]);
 process.exitCode = code;

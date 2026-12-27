@@ -8,9 +8,9 @@ import { createFixture } from "fs-fixture";
 import * as v from "valibot";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cli, terminal } from "../../test/helpers/in-process.ts";
-import { edit } from "../../test/helpers/modes-project.ts";
+import { edit } from "../../test/helpers/installed-project.ts";
 import { contents, has, PROJECT, read } from "../../test/helpers/project.ts";
-import { RECORD, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, recordedIn } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
 import { confirm, select } from "../core/prompts.ts";
 
@@ -149,7 +149,7 @@ describe("ownctx module list, add, and multi-template resolution", () => {
     expect(read(root, ".ownctx/setup/kit-a/alpha.md")).toContain("Configure alpha for kit-a.");
     expect(has(root, ".rulesync/skills/a-alpha/SKILL.md")).toBe(true);
     expect(has(root, ".claude/skills/a-alpha/SKILL.md")).toBe(true);
-    expect(v3RecordedIn(root, RECORD).templates["kit-a"]?.modules).toEqual(["alpha"]);
+    expect(recordedIn(root, RECORD).templates["kit-a"]?.modules).toEqual(["alpha"]);
     expect(v.parse(McpSchema, JSON.parse(read(root, ".mcp.json"))).mcpServers).toMatchObject({
       sharedServer: { command: "shared-mcp" },
       betaOnly: { command: "beta-mcp" },
@@ -164,7 +164,7 @@ describe("ownctx module list, add, and multi-template resolution", () => {
     // Explicit `--template kit-b` resolves cleanly.
     await cli(root, ["module", "add", "shared", "--template", "kit-b", "--yes"]);
     expect(has(root, ".claude/rules/b-shared.md")).toBe(true);
-    expect(v3RecordedIn(root, RECORD).templates["kit-b"]?.modules).toEqual(["shared"]);
+    expect(recordedIn(root, RECORD).templates["kit-b"]?.modules).toEqual(["shared"]);
 
     // On a TTY without `--template`, prompts via `select` to pick the template.
     await project.commit("added shared on kit-b");
@@ -223,7 +223,7 @@ describe("ownctx module remove safety and shared JSON preservation", () => {
     expect(has(root, ".rulesync/skills/a-alpha")).toBe(false);
     expect(has(root, ".claude/skills/a-alpha")).toBe(false);
     expect(has(root, ".ownctx/setup/kit-a/alpha.md")).toBe(false);
-    expect(v3RecordedIn(root, RECORD).templates["kit-a"]?.modules).toEqual([]);
+    expect(recordedIn(root, RECORD).templates["kit-a"]?.modules).toEqual([]);
 
     // `sharedServer` and `betaOnly` remain in `.mcp.json` because `kit-b` still owns them!
     expect(v.parse(McpSchema, JSON.parse(read(root, ".mcp.json"))).mcpServers).toMatchObject({

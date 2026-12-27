@@ -2,7 +2,7 @@
 // and layouts it composes from the template's in-memory map.
 // cspell:ignore endunless -- Liquid's own name: the closing tag of unless.
 import { describe, expect, it } from "vite-plus/test";
-import { templateFixture } from "../../../test/helpers/template.ts";
+import { createTempTemplate } from "../../../test/helpers/temp-template.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { render } from "./template-render.ts";
 
@@ -19,7 +19,7 @@ const renderOf = (templateDir: string) => () => render({ templateDir, answers })
 
 describe("the check before the render", () => {
   it("refuses a variable the manifest does not declare in a branch the answers do not take", async () => {
-    await using dir = await templateFixture({
+    await using dir = await createTempTemplate({
       "rules/a.md": "{% if false %}{{ nope }}{% endif %}\n",
     });
     expect(renderOf(dir.path)).toThrow(
@@ -30,7 +30,7 @@ describe("the check before the render", () => {
 
 describe("standard Liquid tags and dynamic partials/layouts", () => {
   it("renders include, or, unless, choice comparisons, and dynamic render/layout with declared variables", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         "rules/a.md": [
           '{% if ownctx.mode == "other" or ownctx.mode == "rulesync" %}{% unless ownctx.mode == "native" %}ok{% endunless %}{% endif %}',
@@ -54,7 +54,7 @@ describe("standard Liquid tags and dynamic partials/layouts", () => {
   });
 
   it("renders YAML front matter directly in pure Liquid including conditional blocks", async () => {
-    await using dir = await templateFixture({
+    await using dir = await createTempTemplate({
       "skills/x/SKILL.md": [
         "---",
         'name: "{{ prefix }}-x"',
@@ -81,7 +81,7 @@ describe("standard Liquid tags and dynamic partials/layouts", () => {
   });
 
   it("reports undefined variables at render time in include and render partials", async () => {
-    await using inc = await templateFixture(
+    await using inc = await createTempTemplate(
       { "rules/a.md": '{% include "partials/bad.md" %}\n' },
       {},
       { "partials/bad.md": "{{ missing }}" },
@@ -89,7 +89,7 @@ describe("standard Liquid tags and dynamic partials/layouts", () => {
     expect(renderOf(inc.path)).toThrow(
       "files/rules/a.md: undefined variable: missing, line:1, col:4",
     );
-    await using ren = await templateFixture(
+    await using ren = await createTempTemplate(
       { "rules/a.md": '{% render "partials/note.md" %}\n' },
       {},
       { "partials/note.md": "Note for {{ who }}." },
@@ -100,18 +100,18 @@ describe("standard Liquid tags and dynamic partials/layouts", () => {
 
 describe("render refusals of the engine", () => {
   it("reads no file outside the template's partials and layouts", async () => {
-    await using dir = await templateFixture({ "rules/a.md": '{% render "package.json" %}\n' });
+    await using dir = await createTempTemplate({ "rules/a.md": '{% render "package.json" %}\n' });
     expect(renderOf(dir.path)).toThrow(
       'files/rules/a.md: ENOENT: Failed to lookup "package.json" in "."',
     );
-    await using output = await templateFixture({
+    await using output = await createTempTemplate({
       "rules/a.md": '{% render "files/rules/b.md" %}\n',
       "rules/b.md": "b\n",
     });
     expect(renderOf(output.path)).toThrow(
       'files/rules/a.md: ENOENT: Failed to lookup "files/rules/b.md" in "."',
     );
-    await using climbing = await templateFixture(
+    await using climbing = await createTempTemplate(
       { "rules/a.md": '{% render "partials/up.md" %}\n' },
       {},
       { "partials/up.md": '{% render "../manifest.json" %}' },
@@ -126,11 +126,11 @@ const PARTS = {
   "partials/note.md": "Note for {{ who }}.",
   "layouts/page.md": "# Page\n{% block body %}{% endblock %}\nEnd.\n",
 };
-const withParts = (text: string) => templateFixture({ "rules/a.md": text }, {}, PARTS);
+const withParts = (text: string) => createTempTemplate({ "rules/a.md": text }, {}, PARTS);
 
 describe("partials and layouts", () => {
   it("renders a partial with what the file passes it and a file through a layout, neither as output", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         "rules/a.md": '{% render "partials/note.md", who: prefix %}\n',
         "rules/b.md":

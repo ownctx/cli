@@ -8,17 +8,17 @@ import { createFixture } from "fs-fixture";
 import * as v from "valibot";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cli, terminal } from "../../test/helpers/in-process.ts";
-import { committed, edit, initializedOnce } from "../../test/helpers/modes-project.ts";
+import { committed, edit, installedOnce } from "../../test/helpers/installed-project.ts";
 import { contents, has, PROJECT, read } from "../../test/helpers/project.ts";
-import { RECORD, RECORD_LOCAL, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, RECORD_LOCAL, recordedIn } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
-import { basePathFor } from "../../test/helpers/upgrade-older.ts";
+import { basePathFor } from "../../test/helpers/upgrade-base.ts";
 import { confirm, select } from "../core/prompts.ts";
 
 vi.mock(import("../core/prompts.ts"));
 
-const ignoreOnce = initializedOnce(["--generated", "ignore", "--harness", "claudecode"]);
-const commitOnce = initializedOnce(["--generated", "commit", "--harness", "claudecode"]);
+const ignoreOnce = installedOnce(["--generated", "ignore", "--harness", "claudecode"]);
+const commitOnce = installedOnce(["--generated", "commit", "--harness", "claudecode"]);
 const FIXTURE_BASE = basePathFor("fixture");
 
 const FeaturesSchema = v.looseObject({ features: v.array(v.string()) });
@@ -374,7 +374,7 @@ describe("multi-template partial uninstall and gitignored exclude cleanup", () =
     expect(v.parse(McpSchema, JSON.parse(read(root, ".mcp.json"))).mcpServers).toEqual({
       serverC: { command: "c-mcp" },
     });
-    expect(Object.keys(v3RecordedIn(root, RECORD).templates).toSorted()).toEqual([
+    expect(Object.keys(recordedIn(root, RECORD).templates).toSorted()).toEqual([
       "native-c",
       "rs-b",
     ]);
@@ -410,7 +410,7 @@ describe("multi-template partial uninstall and gitignored exclude cleanup", () =
 
     await cli(root, ["install", "./git-a", "--gitignored", "--yes"]);
     await cli(root, ["install", "./git-b", "--gitignored", "--yes"]);
-    expect(Object.keys(v3RecordedIn(root, RECORD_LOCAL).templates).toSorted()).toEqual([
+    expect(Object.keys(recordedIn(root, RECORD_LOCAL).templates).toSorted()).toEqual([
       "git-a",
       "git-b",
     ]);

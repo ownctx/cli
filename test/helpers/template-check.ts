@@ -30,7 +30,7 @@ export interface CheckOptions {
  * The check of `files`, each by its id under `files/` and held by the manifest's entry `entries[id]`,
  * the last one by default, beside `parts`.
  */
-export const check =
+export const checkTemplateFixture =
   (files: Readonly<Record<string, string>>, options: CheckOptions = {}) =>
   () => {
     const { over = {}, parts = {}, entries = {}, setup, moduleSetups } = options;

@@ -16,7 +16,7 @@ import { type PrivateRegistry, privateRegistry } from "./helpers/private-registr
 import { TESTED_MAJOR } from "./helpers/project.ts";
 import { RECORDED } from "./helpers/record.ts";
 import { recording } from "./helpers/recording.ts";
-import { templateFixture } from "./helpers/template.ts";
+import { createTempTemplate } from "./helpers/temp-template.ts";
 
 vi.mock(import("../src/core/prompts.ts"));
 
@@ -31,7 +31,7 @@ async function publishedTemplates(): Promise<PrivateRegistry> {
     "manifest.json",
     manifest.replace(/"version": "[^"]*"/u, `"version": "${OFFICIAL_VERSION}"`),
   );
-  const kit = await templateFixture({ "rules/a.md": "kit\n" }, { id: "kit", version: "1.2.0" });
+  const kit = await createTempTemplate({ "rules/a.md": "kit\n" }, { id: "kit", version: "1.2.0" });
   const registry = await privateRegistry([
     { name: OFFICIAL, version: OFFICIAL_VERSION, dir: official.path },
     { name: "@acme/kit", version: "1.2.0", dir: kit.path },

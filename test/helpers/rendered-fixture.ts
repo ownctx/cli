@@ -21,7 +21,7 @@ const ACME: Answers = {
 };
 
 /** The text of each file the template renders for `acme` with `answers` over the defaults, by path. */
-export function shipped(
+export function renderedFixture(
   answers: Readonly<Pick<Answers, "modules"> & { variables?: Answers["variables"] }> = ACME,
 ): (path: string) => string {
   const rendered = render({

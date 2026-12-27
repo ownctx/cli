@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { describe, expect, it } from "vite-plus/test";
 import pkg from "../../../package.json" with { type: "json" };
 import { FIXTURE_TEMPLATE } from "../../../test/helpers/fixture-template.ts";
-import { templateFixture } from "../../../test/helpers/template.ts";
+import { createTempTemplate } from "../../../test/helpers/temp-template.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { DataError } from "../../core/schemas/schema-validate.ts";
 import type { Layout } from "../../engines/engine.ts";
@@ -115,11 +115,11 @@ const renderOf = (templateDir: string) => () =>
 
 describe("render errors", () => {
   it("names the template file and the line of an unknown variable, in a body below front matter too", async () => {
-    await using plain = await templateFixture({ "rules/a.md": "a\n{{ nope }}\n" });
+    await using plain = await createTempTemplate({ "rules/a.md": "a\n{{ nope }}\n" });
     expect(renderOf(plain.path)).toThrow(
       "files/rules/a.md: undefined variable: nope, line:2, col:4",
     );
-    await using skill = await templateFixture({
+    await using skill = await createTempTemplate({
       "skills/x/SKILL.md":
         '---\nname: "x"\ndescription: d\ntargets: ["*"]\n---\nBody\n{{ nope }}\n',
     });
@@ -130,7 +130,7 @@ describe("render errors", () => {
 
   it("checks the answers against the manifest's variables", async () => {
     const variables = { prefix: { type: "string", pattern: "^x$" } };
-    await using dir = await templateFixture({ "rules/a.md": "a\n" }, { variables });
+    await using dir = await createTempTemplate({ "rules/a.md": "a\n" }, { variables });
     expect(renderOf(dir.path)).toThrow(
       "manifest.json (the answers): variables.prefix: expected a value matching ^x$",
     );
@@ -148,7 +148,7 @@ describe("a module's variable in the render", () => {
     };
     // A file whose entry renders only with the module reads its variable freely.
     const files = [{ source: "", module: "notes" }];
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "rules/a.md": "{{ notesFolder }}\n" },
       { ...manifest, files },
     );
@@ -165,7 +165,7 @@ describe("a module's variable in the render", () => {
 
 describe("the values ownctx provides", () => {
   it("gives the files the format, the mode, the channel, and each harness id under ownctx", async () => {
-    await using dir = await templateFixture({
+    await using dir = await createTempTemplate({
       "rules/a.md":
         "{{ ownctx.format }} {{ ownctx.mode }} {{ ownctx.rulesync.channel }}\n{% for h in ownctx.harnesses %}{{ h.id }}\n{% endfor %}",
     });
@@ -183,7 +183,7 @@ describe("the values ownctx provides", () => {
 
 describe("pure-Liquid native rendering with arbitrary harness paths and formats", () => {
   it("renders arbitrary paths for an unlisted lowercase harness without layout or path allowlists", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         ".codex/config.toml": 'model = "{{ prefix }}"\n',
         ".agents/workflows/run.md": "# Run {{ prefix }}\n",
@@ -229,7 +229,7 @@ describe("pure-Liquid native rendering with arbitrary harness paths and formats"
   });
 
   it("refuses ownctx.layout.* in a native-format template before rendering", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "SOUL.md": "{{ ownctx.layout.rootFile }}\n" },
       { format: "orca" },
     );
@@ -244,7 +244,7 @@ describe("pure-Liquid native rendering with arbitrary harness paths and formats"
 
 describe("mergeShapes", () => {
   it("computes declarative merge shapes across active and inactive module entries and skips dropped module-var paths", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         "settings.json": "{}\n",
         "team.json": "{}\n",
@@ -340,7 +340,7 @@ describe("mergeShapes", () => {
 describe("render refusals of the manifest", () => {
   it("refuses a manifest entry that holds no file", async () => {
     const files = [{ source: "skills/typo/", module: "hooks" }, { source: "" }];
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "rules/a.md": "a\n" },
       { modules: { hooks: {} }, files },
     );
@@ -348,7 +348,7 @@ describe("render refusals of the manifest", () => {
   });
 
   it("refuses a template whose ownctx range excludes this version, naming the range", async () => {
-    await using dir = await templateFixture({ "rules/a.md": "a\n" }, { ownctx: "<0.0.1" });
+    await using dir = await createTempTemplate({ "rules/a.md": "a\n" }, { ownctx: "<0.0.1" });
     expect(renderOf(dir.path)).toThrow(DataError);
     expect(renderOf(dir.path)).toThrow(
       `manifest.json: ownctx: the template fixture renders with ownctx <0.0.1; this is ownctx ${pkg.version}`,
@@ -455,7 +455,7 @@ describe("renderSetup", () => {
     'Prefix {{ prefix }}; project={{ ownctx.layout.projectFile }}; skills={{ ownctx.layout.skillsFolder }}; modules={{ ownctx.modules | join: "," }}.\n';
 
   it("renders manifest.setup for both rulesync and native layouts with variables and ownctx.layout.*", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "rules/a.md": "a\n" },
       { setup: "setup.md", modules: { notes: {} } },
       { "setup.md": setupPrompt },
@@ -492,7 +492,7 @@ describe("renderSetup", () => {
   });
 
   it("returns null when manifest omits setup, and throws DataError when the declared setup file is missing", async () => {
-    await using without = await templateFixture({ "rules/a.md": "a\n" });
+    await using without = await createTempTemplate({ "rules/a.md": "a\n" });
     expect(
       renderSetup({
         templateDir: without.path,
@@ -500,7 +500,7 @@ describe("renderSetup", () => {
       }),
     ).toBeNull();
 
-    await using missing = await templateFixture({ "rules/a.md": "a\n" }, { setup: "setup.md" });
+    await using missing = await createTempTemplate({ "rules/a.md": "a\n" }, { setup: "setup.md" });
     expect(() =>
       renderSetup({
         templateDir: missing.path,
@@ -518,7 +518,7 @@ describe("renderSetup", () => {
 
 describe("renderModuleSetups", () => {
   it("renders declared modules.<name>.setup with partials, module variables, and layouts, excluding them from render()", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "rules/a.md": "a\n" },
       {
         modules: {
@@ -578,7 +578,7 @@ describe("renderModuleSetups", () => {
   });
 
   it("refuses a missing or invalid modules.<name>.setup file in both render() and renderModuleSetups()", async () => {
-    await using missing = await templateFixture(
+    await using missing = await createTempTemplate(
       { "rules/a.md": "a\n" },
       { modules: { hooks: { setup: "setup/hooks.md" } } },
     );
@@ -607,7 +607,7 @@ describe("file entries combining module and when", () => {
       },
       { source: "" },
     ];
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         "rules/core.md": "core\n",
         "rules/combined.md": "combined\n",
@@ -636,7 +636,7 @@ describe("file entries combining module and when", () => {
 
   it("checks when statically even when combined with an inactive module", async () => {
     const files = [{ source: "rules/a.md", module: "ci", when: "nope == true" }];
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "rules/a.md": "a\n" },
       { modules: { ci: {} }, files },
     );
@@ -649,7 +649,7 @@ describe("file entries combining module and when", () => {
 
 describe("dual-scope template with ownctx.scope and folder path relocation", () => {
   it("relocates folder entries per scope via files[].when, exposes ownctx.scope across renders and setups, and defaults scope to project", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       {
         "claude-skills/review/SKILL.md": "# Review ({{ ownctx.scope }})\n",
         "claude-skills/ship/SKILL.md": "# Ship ({{ ownctx.scope }})\n",
@@ -781,7 +781,7 @@ describe("dual-scope template with ownctx.scope and folder path relocation", () 
   });
 
   it("refuses a relocated folder path whose rendered Liquid escapes the output root", async () => {
-    await using dir = await templateFixture(
+    await using dir = await createTempTemplate(
       { "claude-skills/review/SKILL.md": "# Review\n" },
       {
         format: "claudecode",

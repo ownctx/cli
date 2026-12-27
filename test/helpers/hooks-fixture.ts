@@ -1,6 +1,6 @@
-// The pinned fixture template's hooks.jsonc rendered for a host named `acme` selecting every hooked tool.
+// The pinned fixture template's hooks.jsonc rendered for a host named `acme` selecting every hooked harness.
 import type { Answers } from "../../src/core/schemas/record-schema.ts";
-import { shipped } from "./host-scripts.ts";
+import { renderedFixture } from "./rendered-fixture.ts";
 
 export const HOOKED: Answers = {
   mode: "rulesync",
@@ -18,4 +18,4 @@ export const HOOKED: Answers = {
 
 /** hooks.jsonc as the fixture template renders it for `answers` (HOOKED by default), the script under `.rulesync/skills`. */
 export const sourceHooks = (answers: Answers = HOOKED): string =>
-  shipped(answers)(".rulesync/hooks.jsonc");
+  renderedFixture(answers)(".rulesync/hooks.jsonc");

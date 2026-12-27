@@ -60,10 +60,10 @@ function notice(
 
 // Shared settings for the CLI projects (`core` and `commands`).
 const cliProject = {
-  setupFiles: ["test/helpers/test-setup.ts"],
+  setupFiles: ["test/helpers/worker-setup.ts"],
   // Provides the repository's own rulesync, its bin started with this Node, to every command run
   // in process.
-  globalSetup: ["test/helpers/integration-setup.ts"],
+  globalSetup: ["test/helpers/rulesync-global-setup.ts"],
   // A command run in process runs rulesync once per short-list target, then generates: an
   // init, or two in a re-run test, under the e2e suite's load.
   testTimeout: 120_000,
@@ -122,7 +122,7 @@ export default defineConfig({
     // Folder-based Vitest projects ensure each `*.test.ts` runs in exactly one project:
     // `core` (core/engines/features, src/cli.test.ts, and root test/), `commands` (src/commands/),
     // and `e2e` (packed tarball under test/e2e/). `core` and `commands` default official catalog
-    // access off via `test/helpers/test-setup.ts`.
+    // access off via `test/helpers/worker-setup.ts`.
     projects: [
       {
         test: {

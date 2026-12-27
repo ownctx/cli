@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { jsoncIn } from "../../../test/helpers/jsonc-tree.ts";
 import { recording } from "../../../test/helpers/recording.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { templateFixture } from "../../../test/helpers/template.ts";
+import { createTempTemplate } from "../../../test/helpers/temp-template.ts";
 import { writeTemplate } from "./rulesync-install-source.ts";
 import { checkedRender } from "./rulesync-render-validate.ts";
 import { openTree } from "../../core/tree.ts";
@@ -32,7 +32,7 @@ const PROJECT = {
 
 describe("init's writes for a template shipping root files", () => {
   it("merges the entries into the project's files, turns the features on, and records them", async () => {
-    await using template = await templateFixture(TEMPLATE);
+    await using template = await createTempTemplate(TEMPLATE);
     await using project = await createFixture(PROJECT);
     const rulesync = await repositoryRulesync();
     const render = await checkedRender(ANSWERS, ["claudecode"], rulesync, {

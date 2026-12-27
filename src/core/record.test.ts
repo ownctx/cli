@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { RECORD, RECORD_LOCAL, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, RECORD_LOCAL, recordedIn } from "../../test/helpers/record.ts";
 import { baseHash, baseOf } from "./schemas/base-schema.ts";
 import {
   baseFile,
@@ -76,10 +76,8 @@ describe("multi-template store (record.json + record.local.json)", () => {
     writeDirectoryRecord(tree, localRecord, "gitignored");
     await tree.flush();
 
-    expect(v3RecordedIn(project.path, RECORD).templates["alpha"]?.harnesses).toBeUndefined();
-    expect(v3RecordedIn(project.path, RECORD_LOCAL).templates["beta"]?.harnesses).toEqual([
-      "cursor",
-    ]);
+    expect(recordedIn(project.path, RECORD).templates["alpha"]?.harnesses).toBeUndefined();
+    expect(recordedIn(project.path, RECORD_LOCAL).templates["beta"]?.harnesses).toEqual(["cursor"]);
 
     const reread = await openTree(project.path);
     writeDirectoryRecord(reread, committedRecord, "committed");
