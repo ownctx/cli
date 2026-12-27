@@ -1,6 +1,6 @@
 ---
 type: refactor
-status: open
+status: approved
 summary: Align Rulesync 56.0.0 harness-home isolation, deduplicate lifecycle helpers, derive generated.json docs from schema, and align codebase, JSON, docs, and specs nomenclature.
 paths: [src/, scripts/, config/, test/, schemas/, docs/, specs/, .github/workflows/, .rulesync/rules/]
 topics: [install-and-modes, reconcile-and-upgrade, user-configuration, rulesync, user-scope, global-config, shared-config, docs, ci, nomenclature]
