@@ -24,7 +24,7 @@ import {
   templateSetupFile,
 } from "../../core/schemas/record-schema.ts";
 import { installTemplate } from "../install/install-template.ts";
-import { type DetachFlags, detachProject } from "./detach-project.ts";
+import { type DetachFlags, detachTemplates } from "./detach-templates.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -58,7 +58,7 @@ function nativeTemplate(
   };
 }
 
-describe("detachProject (ownctx detach)", () => {
+describe("detachTemplates (ownctx detach)", () => {
   it("implicitly detaches the sole installed template, preserving rendered files and .ownctx/templates/", async () => {
     await using tpl = await createFixture(
       nativeTemplate("alpha", { "docs/alpha.md": "# Alpha\n" }, true),
@@ -81,7 +81,7 @@ describe("detachProject (ownctx detach)", () => {
     const out = recording();
     out.setCommand("detach");
     const flags: DetachFlags = { yes: true };
-    const result = await detachProject(env.project, flags, out);
+    const result = await detachTemplates(env.project, flags, out);
     expect(result.applied).toBe(true);
     expect(result.detached).toEqual(["alpha"]);
     expect(result.remaining).toEqual([]);
@@ -114,12 +114,12 @@ describe("detachProject (ownctx detach)", () => {
       SETTINGS,
     );
 
-    await expect(detachProject(env.project, { yes: true }, recording())).rejects.toMatchObject({
+    await expect(detachTemplates(env.project, { yes: true }, recording())).rejects.toMatchObject({
       code: "AMBIGUOUS_TEMPLATE",
       exitCode: EXIT.usage,
     });
 
-    const result = await detachProject(
+    const result = await detachTemplates(
       env.project,
       { templates: ["beta"], yes: true },
       recording(),
@@ -157,7 +157,7 @@ describe("detachProject (ownctx detach)", () => {
       SETTINGS,
     );
 
-    const result = await detachProject(env.project, { all: true, yes: true }, recording());
+    const result = await detachTemplates(env.project, { all: true, yes: true }, recording());
     expect(result.applied).toBe(true);
     expect(result.detached).toEqual(["alpha", "beta"]);
     expect(result.remaining).toEqual([]);
@@ -180,7 +180,7 @@ describe("detachProject (ownctx detach)", () => {
 
     const out = recording(true);
     out.setCommand("detach");
-    const result = await detachProject(env.project, { diff: true, json: true }, out);
+    const result = await detachTemplates(env.project, { diff: true, json: true }, out);
     expect(result.applied).toBe(false);
     expect(existsSync(join(env.project, RECORD_FILE))).toBe(true);
     expect(existsSync(join(env.project, baseFile("alpha")))).toBe(true);
@@ -206,13 +206,13 @@ describe("detachProject (ownctx detach)", () => {
       { generate: null, command: "upgrade" },
     );
 
-    await expect(detachProject(env.project, { yes: true }, recording())).rejects.toMatchObject({
+    await expect(detachTemplates(env.project, { yes: true }, recording())).rejects.toMatchObject({
       code: "PENDING_CONFLICTS",
       exitCode: EXIT.failure,
     });
     expect(existsSync(join(env.project, RECORD_FILE))).toBe(true);
 
-    const forced = await detachProject(env.project, { yes: true, force: true }, recording());
+    const forced = await detachTemplates(env.project, { yes: true, force: true }, recording());
     expect(forced.applied).toBe(true);
     expect(existsSync(join(env.project, RECORD_FILE))).toBe(false);
     expect(existsSync(stagingDir(env.project))).toBe(false);

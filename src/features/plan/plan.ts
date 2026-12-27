@@ -29,8 +29,8 @@ export interface PostWrite {
   /** Warnings emitted before the preview (even when there are no file changes). */
   readonly warnings: () => readonly string[];
   /**
-   * Commands shown under `Then runs:` and in `--json`'s `rulesync` field when there are changes;
-   * may emit warnings to `out`.
+   * Commands shown under `Then runs:` and in `--json`'s `postWriteCommands` field when there are
+   * changes; may emit warnings to `out`.
    */
   readonly commands: (
     out: Pick<Output, "warn" | "warnings">,
@@ -47,7 +47,7 @@ export interface PostWrite {
 export interface PlanResult {
   readonly applied: boolean;
   readonly changes: readonly Change[];
-  readonly rulesync: readonly string[];
+  readonly postWriteCommands: readonly string[];
   readonly diffs?: readonly FileDiff[] | undefined;
   readonly ran: readonly unknown[];
   readonly written: readonly string[];
@@ -154,7 +154,7 @@ interface PlanExecutionContext {
   readonly changes: readonly Change[];
   readonly treeChanges: readonly Change[];
   readonly externalEdits: readonly ExternalFileEdit[];
-  readonly rulesync: readonly string[];
+  readonly postWriteCommands: readonly string[];
   readonly writtenBefore: number;
   readonly warningsBefore: number;
 }
@@ -165,13 +165,13 @@ function buildFinish(
   ctx: PlanExecutionContext,
 ): (applied: boolean, diffs?: readonly FileDiff[]) => PlanResult {
   const { report, postWrite, batch } = options;
-  const { changes, rulesync, writtenBefore, warningsBefore } = ctx;
+  const { changes, postWriteCommands, writtenBefore, warningsBefore } = ctx;
   return (applied: boolean, diffs?: readonly FileDiff[]): PlanResult => {
     const ran = postWrite?.ran(out) ?? [];
     const result: PlanResult = {
       applied,
       changes,
-      rulesync,
+      postWriteCommands,
       ...(diffs === undefined ? {} : { diffs }),
       ran,
       written: out.written().slice(writtenBefore),
@@ -183,7 +183,7 @@ function buildFinish(
         okDocument(out, {
           applied,
           changes,
-          postWriteCommands: rulesync,
+          postWriteCommands,
           ...(diffs === undefined ? {} : { diffs }),
           ran,
           ...(report === undefined ? {} : { report }),
@@ -255,7 +255,7 @@ async function preparePlanContext(
     ...externalChanges,
     ...(options.extraChanges ?? []),
   ];
-  const rulesync =
+  const postWriteCommands =
     changes.length === 0 || postWrite === undefined ? [] : await postWrite.commands(out);
   // Said before the preview, so before any write; kept for a failure's document too.
   if (postWrite !== undefined) out.warn(postWrite.warnings());
@@ -264,7 +264,7 @@ async function preparePlanContext(
     changes,
     treeChanges,
     externalEdits,
-    rulesync,
+    postWriteCommands,
     writtenBefore: out.written().length,
     warningsBefore: out.warnings().length,
   };
@@ -282,10 +282,10 @@ export async function applyPlanDetailed(out: Output, options: PlanOptions): Prom
   const finish = buildFinish(out, options, ctx);
 
   if (ctx.changes.length === 0) {
-    out.say("Nothing to change: the project has every file.");
+    out.say("Nothing to change: all files are up to date.");
     return finish(false, flags.diff === true ? [] : undefined);
   }
-  if (options.skipPreview !== true) out.preview(ctx.changes, ctx.rulesync);
+  if (options.skipPreview !== true) out.preview(ctx.changes, ctx.postWriteCommands);
   if (previewOnly(flags)) {
     const diffs =
       flags.diff === true

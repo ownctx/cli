@@ -40,8 +40,12 @@ import {
 import type { Change, Tree } from "../../core/tree.ts";
 import { applyPlanDetailed } from "../plan/plan.ts";
 import { selectInstalledTemplates } from "../reconcile/reconcile-select.ts";
-import { buildUninstallPlan, type BuiltUninstallPlan, verifyTargets } from "./uninstall-plan.ts";
-import type { TaggedModified, VerifiedTarget } from "./uninstall-reverse.ts";
+import {
+  buildUninstallPlan,
+  type BuiltUninstallPlan,
+  verifyInstalledBases,
+} from "./uninstall-plan.ts";
+import type { TaggedModified, VerifiedTemplate } from "./uninstall-reverse.ts";
 
 /** Flags accepted by `ownctx uninstall [template...]`. */
 export interface UninstallFlags extends Omit<WriteFlags, "trust"> {
@@ -62,18 +66,18 @@ interface UninstallContext {
   readonly records: AllRecords;
   readonly scope: TargetScope;
   readonly selected: readonly InstalledTemplate[];
-  readonly targets: readonly VerifiedTarget[];
+  readonly targets: readonly VerifiedTemplate[];
   readonly remaining: readonly InstalledTemplate[];
   readonly uninstalledIds: readonly string[];
   readonly flags: UninstallFlags;
   readonly out: Output;
 }
 
-function globalChanges(plan: UserOutputCleanPlan): Change[] {
+function userScopeChanges(plan: UserOutputCleanPlan): Change[] {
   return plan.actions.map(({ kind, path }): Change => ({ kind, path }));
 }
 
-function globalDiffs(plan: UserOutputCleanPlan): readonly FileDiff[] {
+function userScopeDiffs(plan: UserOutputCleanPlan): readonly FileDiff[] {
   return buildDiffs(
     plan.actions.map((action) => ({
       path: action.path,
@@ -91,12 +95,12 @@ function discardWarning(modified: readonly TaggedModified[]): string {
 function combinedChanges(
   tree: Readonly<Tree>,
   externalEdits: readonly ExternalFileEdit[],
-  globalPlan: UserOutputCleanPlan,
+  userScopePlan: UserOutputCleanPlan,
 ): Change[] {
   return [
     ...tree.listChanges(),
     ...externalEdits.map((edit): Change => ({ kind: edit.kind, path: edit.displayPath })),
-    ...globalChanges(globalPlan),
+    ...userScopeChanges(userScopePlan),
   ];
 }
 
@@ -186,7 +190,7 @@ async function executeUninstallPlan(
     flags: { ...flags, yes: true },
     skipPreview: true,
     externalEdits: built.externalEdits,
-    extraChanges: globalChanges(built.globalPlan),
+    extraChanges: userScopeChanges(built.userScopePlan),
     pruned: deletedPaths,
     pruneOptions:
       scope === "user"
@@ -206,18 +210,18 @@ async function executeUninstallPlan(
       }
     },
     afterFlush: () => {
-      const globalResult = applyUserOutputCleanPlan(built.globalPlan);
+      const userScopeResult = applyUserOutputCleanPlan(built.userScopePlan);
       const wroteGenerated =
         scope === "user" &&
         remaining.length > 0 &&
-        built.globalPlan.nextTracked.size > 0 &&
-        writeUserOutputs(root, built.globalPlan.nextTracked);
+        built.userScopePlan.nextTracked.size > 0 &&
+        writeUserOutputs(root, built.userScopePlan.nextTracked);
       cleanupEmptyOwnctx(root, uninstalledIds, {
         removeConflicts: built.staged.length === 0 && remaining.length === 0,
       });
       return [
-        ...globalResult.deleted,
-        ...globalResult.updated,
+        ...userScopeResult.deleted,
+        ...userScopeResult.updated,
         ...(wroteGenerated ? [GENERATED_FILE] : []),
         ...stagedWritten,
       ];
@@ -272,7 +276,7 @@ function reportNothingToUninstall(
  * `.ownctx/conflicts/` with one batch uninstall `PROCEDURE.md` (exiting 1 via `CliError("CONFLICTS")`)
  * unless `--discard-edits` or `--force` is passed.
  */
-export async function uninstallProject(
+export async function uninstallTemplates(
   root: string,
   flags: UninstallFlags,
   out: Output,
@@ -292,7 +296,7 @@ export async function uninstallProject(
   if (selected.length === 0) return reportNothingToUninstall(scope, records, flags, out);
 
   checkNoConflicts(root, { force: flags.force === true, onWarn });
-  const targets = verifyTargets(root, selected, flags.force === true, out);
+  const targets = verifyInstalledBases(root, selected, flags.force === true, out);
   const selectedIds = new Set(selected.map((entry) => entry.id));
   const remaining = records.templates.filter((entry) => !selectedIds.has(entry.id));
   const uninstalledIds = selected.map((entry) => entry.id);
@@ -328,8 +332,8 @@ export async function uninstallProject(
       tree: built.tree,
       flags,
       externalEdits: built.externalEdits,
-      extraChanges: globalChanges(built.globalPlan),
-      extraDiffs: () => globalDiffs(built.globalPlan),
+      extraChanges: userScopeChanges(built.userScopePlan),
+      extraDiffs: () => userScopeDiffs(built.userScopePlan),
       dryRunMessage: "Dry run: nothing was deleted.",
       postWrite: built.postWrite ?? undefined,
       batch: { skipConflictChecks: true },
@@ -339,7 +343,7 @@ export async function uninstallProject(
   }
 
   const rulesyncCommands = built.postWrite === null ? [] : await built.postWrite.commands(out);
-  const changes = combinedChanges(built.tree, built.externalEdits, built.globalPlan);
+  const changes = combinedChanges(built.tree, built.externalEdits, built.userScopePlan);
   out.preview(changes, rulesyncCommands);
   sayStagedNotice(out, discardEdits, built.staged);
 

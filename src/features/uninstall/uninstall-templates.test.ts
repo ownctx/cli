@@ -20,7 +20,7 @@ import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { installTemplate } from "../install/install-template.ts";
-import { uninstallProject } from "./uninstall-project.ts";
+import { uninstallTemplates } from "./uninstall-templates.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -69,7 +69,7 @@ function rulesyncTemplate(id: string, files: Record<string, string>): Record<str
   };
 }
 
-describe("uninstallProject (safe default, --discard-edits, base verification)", () => {
+describe("uninstallTemplates (safe default, --discard-edits, base verification)", () => {
   it("preserves locally modified template files by default on --yes, stages them in .ownctx/conflicts/, and exits 1", async () => {
     await using tpl = await createFixture(
       nativeTemplate("alpha", {
@@ -89,7 +89,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
 
     let caught: unknown;
     try {
-      await uninstallProject(env.project, { yes: true }, recording());
+      await uninstallTemplates(env.project, { yes: true }, recording());
     } catch (error) {
       caught = error;
     }
@@ -171,14 +171,16 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
     );
 
     // Off-TTY without template or --all refuses with AMBIGUOUS_TEMPLATE (exit 2).
-    await expect(uninstallProject(env.project, { yes: true }, recording())).rejects.toMatchObject({
-      code: "AMBIGUOUS_TEMPLATE",
-      exitCode: EXIT.usage,
-    });
+    await expect(uninstallTemplates(env.project, { yes: true }, recording())).rejects.toMatchObject(
+      {
+        code: "AMBIGUOUS_TEMPLATE",
+        exitCode: EXIT.usage,
+      },
+    );
 
     const out = recording();
     out.setCommand("uninstall");
-    const applied = await uninstallProject(
+    const applied = await uninstallTemplates(
       env.project,
       { templates: ["alpha"], yes: true, discardEdits: true },
       out,
@@ -213,15 +215,17 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
 
     unlinkSync(join(env.project, baseFile("alpha")));
 
-    await expect(uninstallProject(env.project, { yes: true }, recording())).rejects.toMatchObject({
-      code: "INVALID_BASE",
-      exitCode: EXIT.failure,
-    });
+    await expect(uninstallTemplates(env.project, { yes: true }, recording())).rejects.toMatchObject(
+      {
+        code: "INVALID_BASE",
+        exitCode: EXIT.failure,
+      },
+    );
     expect(existsSync(join(env.project, "docs/alpha.md"))).toBe(true);
     expect(existsSync(join(env.project, RECORD_FILE))).toBe(true);
 
     const out = recording();
-    const applied = await uninstallProject(env.project, { yes: true, force: true }, out);
+    const applied = await uninstallTemplates(env.project, { yes: true, force: true }, out);
     expect(applied).toBe(true);
     expect(out.warnings().some((line) => line.includes("--force"))).toBe(true);
     expect(existsSync(join(env.project, "docs/alpha.md"))).toBe(true);
@@ -242,7 +246,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
 
     const out = recording(true);
     out.setCommand("uninstall");
-    const applied = await uninstallProject(env.project, { diff: true, json: true }, out);
+    const applied = await uninstallTemplates(env.project, { diff: true, json: true }, out);
     expect(applied).toBe(false);
     expect(existsSync(join(env.project, "docs/alpha.md"))).toBe(true);
     const doc = v.parse(diffDocSchema, out.document());
@@ -250,7 +254,7 @@ describe("uninstallProject (safe default, --discard-edits, base verification)", 
   });
 });
 
-describe("uninstallProject (partial vs last rulesync removal, gitignored exclude, user scope)", () => {
+describe("uninstallTemplates (partial vs last rulesync removal, gitignored exclude, user scope)", () => {
   it("keeps remaining rulesync template's fences/config and recomputes features on partial removal, then tears down on last removal", async () => {
     await using tplA = await createFixture(
       rulesyncTemplate("pack-a", {
@@ -297,7 +301,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     expect(existsSync(join(env.project, "AGENTS.md"))).toBe(true);
 
     // 1. Uninstall pack-b while pack-a remains: rulesync.jsonc stays with "hooks" dropped, AGENTS.md regenerated for pack-a!
-    const appliedB = await uninstallProject(
+    const appliedB = await uninstallTemplates(
       env.project,
       { templates: ["pack-b"], yes: true },
       recording(),
@@ -312,7 +316,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
     expect(readFileSync(join(env.project, "AGENTS.md"), "utf8")).toContain("# Pack A");
 
     // 2. Uninstall the LAST rulesync template (pack-a): rulesync.jsonc, rulesync.local.jsonc, and generated copies tear down cleanly!
-    const appliedA = await uninstallProject(
+    const appliedA = await uninstallTemplates(
       env.project,
       { templates: ["pack-a"], yes: true },
       recording(),
@@ -346,7 +350,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       SETTINGS,
     );
 
-    await uninstallProject(env.project, { templates: ["personal-a"], yes: true }, recording());
+    await uninstallTemplates(env.project, { templates: ["personal-a"], yes: true }, recording());
 
     expect(existsSync(join(env.project, "docs/personal-a.md"))).toBe(false);
     expect(existsSync(join(env.project, "docs/personal-b.md"))).toBe(true);
@@ -390,7 +394,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       SETTINGS,
     );
 
-    const applied = await uninstallProject(userRoot, { user: true, yes: true }, recording());
+    const applied = await uninstallTemplates(userRoot, { user: true, yes: true }, recording());
     expect(applied).toBe(true);
     // Non-shared nested file removed and its empty subdir pruned, while shared user config and ~/.claude root survive!
     expect(existsSync(join(userRoot, ".claude/sub/note.md"))).toBe(false);
@@ -422,7 +426,7 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       SETTINGS,
     );
 
-    const applied = await uninstallProject(userRoot, { user: true, yes: true }, recording());
+    const applied = await uninstallTemplates(userRoot, { user: true, yes: true }, recording());
     expect(applied).toBe(true);
     expect(existsSync(join(userRoot, ".freehand/sub/note.md"))).toBe(false);
     expect(existsSync(join(userRoot, ".freehand/sub"))).toBe(false);
@@ -450,7 +454,11 @@ describe("uninstallProject (partial vs last rulesync removal, gitignored exclude
       SETTINGS,
     );
 
-    const applied = await uninstallProject(env.home, { scope: "project", yes: true }, recording());
+    const applied = await uninstallTemplates(
+      env.home,
+      { scope: "project", yes: true },
+      recording(),
+    );
     expect(applied).toBe(true);
     expect(existsSync(join(env.home, ".freehand/sub/note.md"))).toBe(false);
     expect(existsSync(join(env.home, ".freehand/sub"))).toBe(false);

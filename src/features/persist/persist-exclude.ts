@@ -27,19 +27,19 @@ const formatGitCommand = (subcommand: string, paths: readonly string[]): string 
   `git ${subcommand} ${[...new Set(paths)].toSorted(byCodePoint).map(shellQuote).join(" ")}`;
 
 /** Plans `$GIT_COMMON_DIR/info/exclude` edits for `ownctx persist` and returns owned path maps. */
-export async function planPersistExclude(options: {
+export async function planGitignoredExcludeForPersist(options: {
   readonly root: string;
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly selected: readonly InstalledTemplate[];
-  readonly localTemplates: Readonly<Record<string, InstalledTemplateRecord>>;
+  readonly gitignoredTemplates: Readonly<Record<string, InstalledTemplateRecord>>;
   readonly tree: Pick<Tree, "read">;
   readonly out: Pick<Output, "warn">;
 }): Promise<{
   readonly selectedOwned: ReadonlyMap<string, TemplateOwnedPaths>;
   readonly externalEdits: readonly ExternalFileEdit[];
 }> {
-  const { root, target, selected, localTemplates, tree, out } = options;
-  const remainingLocal = Object.entries(localTemplates).map(([id, record]) => ({
+  const { root, persistence, selected, gitignoredTemplates, tree, out } = options;
+  const remainingGitignored = Object.entries(gitignoredTemplates).map(([id, record]) => ({
     id,
     persistence: "gitignored" as const,
     record,
@@ -51,11 +51,11 @@ export async function planPersistExclude(options: {
   } = await collectExcludeRemovalSets({
     root,
     removed: selected.map((entry) => ({ entry })),
-    remaining: target === "committed" ? remainingLocal : [],
+    remaining: persistence === "committed" ? remainingGitignored : [],
     tree,
   });
 
-  if (target === "committed") {
+  if (persistence === "committed") {
     const externalEdits = await planGitExcludeUpdate(root, {
       remove: removedPaths,
       keep: remainingPaths,
@@ -80,13 +80,13 @@ export async function planPersistExclude(options: {
 /** Builds explicit, non-destructive `git add` / `git rm --cached` next-step commands. */
 export async function buildPersistNextSteps(options: {
   readonly root: string;
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly selected: readonly InstalledTemplate[];
   readonly selectedOwned: ReadonlyMap<string, TemplateOwnedPaths>;
   readonly committedTemplates: Readonly<Record<string, InstalledTemplateRecord>>;
 }): Promise<readonly string[]> {
-  const { root, target, selected, selectedOwned, committedTemplates } = options;
-  if (target === "committed") {
+  const { root, persistence, selected, selectedOwned, committedTemplates } = options;
+  if (persistence === "committed") {
     const addPaths: string[] = [RECORD_FILE];
     if (selected.some((entry) => entry.record.mode === "rulesync")) {
       addPaths.push(RULESYNC_CONFIG_FILE);

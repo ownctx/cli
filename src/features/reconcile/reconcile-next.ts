@@ -23,18 +23,19 @@ interface GeneratedFile {
 }
 
 // The rulesync a conversion runs, which the command found once the answers were known.
-function needed(rulesync: Rulesync | null): Rulesync {
+function requireRulesync(rulesync: Rulesync | null): Rulesync {
   if (rulesync === null) throw new Error("a conversion through rulesync, with no rulesync found");
   return rulesync;
 }
 
 /**
  * The render of `answers` from the template in `templateDir`: the `.rulesync/`
- * sources with their template id and module in mode rulesync, in mode native the tool's files; and in
- * mode native what rulesync warns of for a kind the tool does not take, which only the preview shows. A
- * template in a harness's own format converts through `rulesync` where the answers leave its harness.
+ * sources with their template id and module in mode rulesync, in mode native the harness's files;
+ * and in mode native what rulesync warns of for a kind the harness does not take, which only the
+ * preview shows. A template in a harness's own format converts through `rulesync` where the
+ * answers leave its harness.
  */
-export async function generated(
+export async function renderNextFiles(
   answers: Answers,
   rulesync: Rulesync | null,
   context: {
@@ -66,7 +67,7 @@ export async function generated(
     // Another one converts through rulesync's import.
     const files = engine.runsRulesync
       ? render({ answers, templateDir, ...scopeOption })
-      : await templateSources(answers, needed(rulesync), options);
+      : await templateSources(answers, requireRulesync(rulesync), options);
     return { doc: { files }, warnings: [], hooks: null };
   }
   const { files, warnings, hooks } = await generateNativeNext(answers, rulesync, options);
@@ -74,12 +75,11 @@ export async function generated(
 }
 
 /**
- * The installed rulesync an upgrade runs, offered for install on a terminal under `flags`, its tools
- * checked against it; the upgrade records its version. None for a template in a harness's own `format`
- * rendered as that harness's files: null; one where the
- * recorded answers convert it.
+ * The installed rulesync an upgrade runs, offered for install on a terminal under `flags`, its
+ * harnesses checked against it; the upgrade records its version. None for a template in a harness's
+ * own `format` rendered as that harness's files: null; one where the recorded answers convert it.
  */
-export async function resolveFor(
+export async function resolveRulesyncForUpgrade(
   root: string,
   state: TemplateRecordView,
   context: {

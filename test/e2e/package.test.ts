@@ -156,7 +156,7 @@ describe("the installed tarball runs alone", () => {
       command: "status",
       report: {
         ok: true,
-        initialized: true,
+        installed: true,
         templates: [expect.objectContaining({ id: "fixture", persistence: "committed" })],
         issues: [],
       },

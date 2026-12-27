@@ -131,7 +131,7 @@ export function carryConfig(options: {
 }
 
 /**
- * Synchronizes gitignored `rulesync.local.jsonc` after `checkReviewable` on an upgrade in
+ * Synchronizes gitignored `rulesync.local.jsonc` after `warnIfUnreviewable` on an upgrade in
  * `rulesync` + `ignore` project scope when `rulesync.local.jsonc` already existed or existing
  * `record.json`/`rulesync.jsonc` targets existed (migrating repositories with committed targets
  * and syncing features without creating `rulesync.local.jsonc` on a fresh clone with none).

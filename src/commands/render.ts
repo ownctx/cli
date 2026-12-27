@@ -9,7 +9,7 @@ import { type ScopeFlags, scopeFlagOf } from "./scoped-command.ts";
 export interface RenderCommandFlags extends RenderFlags, ScopeFlags {}
 
 /** Runs `ownctx render <template> --out <dir>` in `cwd`. */
-export async function renderCommand(
+export async function render(
   cwd: string,
   template: string,
   flags: RenderCommandFlags,

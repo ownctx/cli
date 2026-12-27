@@ -11,7 +11,7 @@ import { declaredMergeShapes } from "./reconcile-entries.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { harnessHooks, sayKinds } from "../rulesync/rulesync-install-native.ts";
 import { type ConvertedSides, convertModeSides } from "../rulesync/rulesync-reconcile-convert.ts";
-import { generated } from "./reconcile-next.ts";
+import { renderNextFiles } from "./reconcile-next.ts";
 
 export interface Renders {
   /** The base in next's form. */
@@ -118,7 +118,7 @@ export async function rendersOf(
           },
         }).files;
   // A conversion into rulesync sources runs rulesync in mode rulesync too.
-  const next = await generated(answers, resolved, { templateDir, importTarget, scope });
+  const next = await renderNextFiles(answers, resolved, { templateDir, importTarget, scope });
   const shapes = declaredMergeShapes({ answers, templateDir, scope });
   const files = new Map(next.doc.files.map((file) => [file.path, file.content]));
   const converted = await resolveConvertedSides({

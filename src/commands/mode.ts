@@ -8,10 +8,10 @@ import { openWriteCommand, outroFor, printNoOp } from "./scoped-command.ts";
 
 /** Runs `ownctx mode <mode> [template]` in `cwd` (or user scope when `--scope user` / `-u` is passed). */
 export async function mode(cwd: string, to: Mode, flags: ModeFlags, out: Output): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx mode", flags, out);
+  const { root } = openWriteCommand(cwd, "ownctx mode", flags, out);
   if (
     await switchMode({
-      root: target,
+      root,
       to,
       flags,
       out,
@@ -21,8 +21,8 @@ export async function mode(cwd: string, to: Mode, flags: ModeFlags, out: Output)
     out.outro("Done.");
     return;
   }
-  const channel =
+  const channelSuffix =
     flags.rulesyncInstall === undefined ? "" : ` with --rulesync-install ${flags.rulesyncInstall}`;
-  printNoOp(out, `Already in mode ${to}${channel}: nothing to change.`, { diff: flags.diff });
+  printNoOp(out, `Already in mode ${to}${channelSuffix}: nothing to change.`, { diff: flags.diff });
   out.outro(outroFor(false, flags, { applied: "Done.", noop: "Already in that mode." }));
 }

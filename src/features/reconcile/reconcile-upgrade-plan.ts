@@ -39,10 +39,10 @@ import {
   upgradeTargetContext,
 } from "../rulesync/rulesync-reconcile-sources.ts";
 import { planUpgrade } from "./reconcile-files.ts";
-import { resolveFor } from "./reconcile-next.ts";
+import { resolveRulesyncForUpgrade } from "./reconcile-next.ts";
 import type { Plan } from "./reconcile-plan.ts";
 import { type RecordedSide, type Renders, rendersOf } from "./reconcile-renders.ts";
-import { checkReviewable } from "./reconcile-review.ts";
+import { warnIfUnreviewable } from "./reconcile-review.ts";
 import { upgradeAnswers } from "./reconcile-upgrade-answers.ts";
 
 /** Subset of upgrade CLI flags required for planning one template's upgrade. */
@@ -53,7 +53,7 @@ export interface UpgradePlanFlags extends WriteFlags {
   readonly user?: boolean;
 }
 
-export interface Upgrade {
+export interface PlannedUpgrade {
   /** The installed rulesync; null for a template in a harness's own format, which runs none. */
   readonly rulesync: Rulesync | null;
   readonly tree: Tree;
@@ -88,7 +88,7 @@ interface NextTemplate {
 function droppedCopies(options: {
   readonly root: string;
   readonly answers: Answers;
-  readonly targets: readonly string[];
+  readonly rulesyncTargets: readonly string[];
   readonly rulesync: Rulesync | null;
   readonly removed: readonly string[];
   readonly renders: Pick<Renders, "base" | "next">;
@@ -99,7 +99,7 @@ function droppedCopies(options: {
   const {
     root,
     answers,
-    targets,
+    rulesyncTargets,
     rulesync,
     removed,
     renders,
@@ -115,7 +115,7 @@ function droppedCopies(options: {
     root,
     removed,
     base: renders.base,
-    targets,
+    targets: rulesyncTargets,
     rulesync,
     tree,
     remaining,
@@ -123,19 +123,23 @@ function droppedCopies(options: {
   });
 }
 
-function collectOtherLocalPaths(root: string, records: AllRecords, excludeId: string): Set<string> {
-  const otherLocal = records.templates.filter(
+function collectOtherGitignoredPaths(
+  root: string,
+  records: AllRecords,
+  excludeId: string,
+): Set<string> {
+  const otherGitignored = records.templates.filter(
     (entry) => entry.id !== excludeId && entry.persistence === "gitignored",
   );
-  const paths = new Set<string>(otherLocal.map((entry) => baseFile(entry.id)));
-  for (const base of otherTemplateBases(root, { templates: otherLocal })) {
+  const paths = new Set<string>(otherGitignored.map((entry) => baseFile(entry.id)));
+  for (const base of otherTemplateBases(root, { templates: otherGitignored })) {
     for (const path of base.keys()) paths.add(path);
   }
   return paths;
 }
 
 // Plans updated `$GIT_COMMON_DIR/info/exclude` entries when upgrading a personal gitignored template.
-async function planGitignoredUpgradeExclude(options: {
+async function planGitignoredExcludeForUpgrade(options: {
   readonly root: string;
   readonly installed: InstalledTemplate;
   readonly records: AllRecords;
@@ -153,11 +157,11 @@ async function planGitignoredUpgradeExclude(options: {
       : [];
   const nextOwned = [...next.keys(), ...generatedNext];
   const { tracked } = await checkTrackedCollisions({ root, paths: nextOwned, force, out });
-  const otherLocalPaths = collectOtherLocalPaths(root, records, installed.id);
+  const otherGitignoredPaths = collectOtherGitignoredPaths(root, records, installed.id);
 
   const droppedPaths = new Set<string>();
   for (const path of base.keys()) {
-    if (!next.has(path) && !otherLocalPaths.has(path)) droppedPaths.add(path);
+    if (!next.has(path) && !otherGitignoredPaths.has(path)) droppedPaths.add(path);
   }
 
   const additions = new Set<string>([RECORD_LOCAL_FILE, baseFile(installed.id)]);
@@ -192,7 +196,7 @@ async function prepareUpgradeContext(options: PlannedOptions) {
       ? { ...rawState, answers: { ...rawState.answers, channel: "global" } }
       : rawState;
   const scope = effectiveScope({ scope: flags.scope, user: flags.user }, records);
-  const rulesync = await resolveFor(root, state, {
+  const rulesync = await resolveRulesyncForUpgrade(root, state, {
     flags,
     format: next.manifest.format,
     range: next.manifest.rulesync,
@@ -206,8 +210,10 @@ async function prepareUpgradeContext(options: PlannedOptions) {
   const resolvedAnswers = await upgradeAnswers(root, state.answers, next.manifest, flags.var);
   // Keep `.rulesync/` and `.ownctx/bases/<id>.json` harness-invariant in `ignore` mode across
   // contributors with different local harnesses.
-  const isIgnoreMode = scope !== "user" && ignoresGenerated(resolvedAnswers);
-  const answers: Answers = isIgnoreMode ? { ...resolvedAnswers, harnesses: [] } : resolvedAnswers;
+  const usesLocalHarnesses = scope !== "user" && ignoresGenerated(resolvedAnswers);
+  const answers: Answers = usesLocalHarnesses
+    ? { ...resolvedAnswers, harnesses: [] }
+    : resolvedAnswers;
   return { state, scope, rulesync, tree, targetCtx, answers };
 }
 
@@ -218,7 +224,7 @@ async function finalizeUpgradePlan(
   prepared: PreparedContext,
   renders: Renders,
   plan: Plan,
-): Promise<Upgrade> {
+): Promise<PlannedUpgrade> {
   const { root, installed, records, next, flags, out } = options;
   const { state, scope, rulesync, tree, targetCtx, answers } = prepared;
   const { persistence } = installed;
@@ -228,7 +234,7 @@ async function finalizeUpgradePlan(
       : await droppedCopies({
           root,
           answers,
-          targets: targetCtx.stored.length > 0 ? targetCtx.stored : targetCtx.active,
+          rulesyncTargets: targetCtx.stored.length > 0 ? targetCtx.stored : targetCtx.active,
           rulesync,
           removed: plan.removed,
           renders,
@@ -250,9 +256,9 @@ async function finalizeUpgradePlan(
     records,
     existingBase: installed.record.base,
   });
-  // Write the updated base into the tree before review so checkReviewable sees every metadata change.
+  // Write the updated base into the tree before review so warnIfUnreviewable sees every metadata change.
   writeTemplateBase(tree, installed.id, renders.next, persistence);
-  await checkReviewable({
+  await warnIfUnreviewable({
     root,
     paths: tree.listChanges().map((change) => change.path),
     flags,
@@ -264,7 +270,7 @@ async function finalizeUpgradePlan(
 
   const externalEdits =
     persistence === "gitignored" && scope !== "user"
-      ? await planGitignoredUpgradeExclude({
+      ? await planGitignoredExcludeForUpgrade({
           root,
           installed,
           records,
@@ -297,7 +303,7 @@ async function finalizeUpgradePlan(
  * Plans the upgrade of one installed template `installed` in `root` to `next`, recorded in a Tree
  * with multi-template metadata, ownership, and base protection.
  */
-export async function planned(options: PlannedOptions): Promise<Upgrade> {
+export async function planSingleUpgrade(options: PlannedOptions): Promise<PlannedUpgrade> {
   const { root, installed, records, next, flags, out } = options;
   const prepared = await prepareUpgradeContext(options);
   const { state, scope, rulesync, tree, targetCtx, answers } = prepared;

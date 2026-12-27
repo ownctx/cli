@@ -66,7 +66,7 @@ function updateGeneratedForDetach(options: {
   tree.write(GENERATED_FILE, serializeUserOutputs(nextGenerated));
 }
 
-async function planGitignoredDetachExclude(options: {
+async function planGitignoredExcludeForDetach(options: {
   readonly root: string;
   readonly detachedGitignored: readonly InstalledTemplate[];
   readonly remainingGitignored: readonly InstalledTemplate[];
@@ -107,7 +107,7 @@ function reportNothingToDetach(
  * Detaches one, several, or all installed templates from `ownctx` tracking while keeping all
  * rendered context files and `.ownctx/templates/` untouched.
  */
-export async function detachProject(
+export async function detachTemplates(
   root: string,
   flags: DetachFlags,
   out: Output,
@@ -149,7 +149,7 @@ export async function detachProject(
   const externalEdits =
     scope === "user"
       ? []
-      : await planGitignoredDetachExclude({
+      : await planGitignoredExcludeForDetach({
           root,
           detachedGitignored: selected.filter((entry) => entry.persistence === "gitignored"),
           remainingGitignored: remaining.filter((entry) => entry.persistence === "gitignored"),

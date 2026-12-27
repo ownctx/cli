@@ -1,6 +1,6 @@
 // Plans a switch from mode rulesync to mode native: runs plan refusals, reconciles retired
 // `.rulesync/` and `rulesync.jsonc` files, and cleans up ignore lines and stale hooks locks.
-import { generated } from "../reconcile/reconcile-next.ts";
+import { renderNextFiles } from "../reconcile/reconcile-next.ts";
 import type { HarnessInstallInput } from "./rulesync-install-harness-files.ts";
 import { planInstall } from "../install/install-reconcile.ts";
 import type { InstallRunContext } from "../install/install-types.ts";
@@ -26,7 +26,7 @@ export async function switchPlan(
     state === null
       ? []
       : (
-          await generated(state.answers, init.rulesync, {
+          await renderNextFiles(state.answers, init.rulesync, {
             templateDir: init.templateDir,
             importTarget: init.importTarget ?? state.importTarget,
           })

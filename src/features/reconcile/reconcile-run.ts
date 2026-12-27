@@ -14,7 +14,7 @@ import { type RetiredTargets, rulesyncPostWrite } from "../rulesync/rulesync-pla
 import { checkStaged, stage } from "./reconcile-conflicts.ts";
 import type { Plan } from "./reconcile-plan.ts";
 
-export interface Reconciled {
+export interface ApplyReconcileOptions {
   readonly root: string;
   readonly tree: Tree;
   readonly flags: WriteFlags;
@@ -51,7 +51,7 @@ export interface Reconciled {
 }
 
 /** Applies the reconciled tree through `out`; returns whether it wrote. */
-export function applyReconcile(out: Output, reconciled: Reconciled): Promise<boolean> {
+export function applyReconcile(out: Output, reconciled: ApplyReconcileOptions): Promise<boolean> {
   const { root, answers, plan } = reconciled;
   const staged: string[] = [];
   const conversion = conversionOf(templateManifest(reconciled.templateDir).format, answers);

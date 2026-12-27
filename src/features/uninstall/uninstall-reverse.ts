@@ -62,7 +62,7 @@ interface ReverseOptions {
   readonly readFile?: ((path: string) => Buffer | null) | undefined;
 }
 
-interface UninstallShapeTarget {
+interface ShapeLookupInput {
   readonly template: TemplatePin;
   readonly format: string;
   readonly answers: Answers;
@@ -77,7 +77,7 @@ interface MutableReversePlan {
 
 function loadUninstallShapes(
   root: string,
-  state: UninstallShapeTarget,
+  state: ShapeLookupInput,
   scope: TargetScope,
 ): { readonly shapes: ReadonlyMap<string, Shape>; readonly rulesyncShared: boolean } {
   const { template, answers, format } = state;
@@ -259,7 +259,7 @@ export function planReverse(options: ReverseOptions): ReversePlan {
 }
 
 /** Verified uninstall target with its loaded `.ownctx/bases/<id>.json` map. */
-export interface VerifiedTarget {
+export interface VerifiedTemplate {
   readonly entry: InstalledTemplate;
   readonly metadataOnly: boolean;
   readonly base: ReadonlyMap<string, string>;
@@ -274,7 +274,7 @@ export interface TaggedModified extends ModifiedTemplateFile {
 export function planReverseTargets(options: {
   readonly root: string;
   readonly records: AllRecords;
-  readonly targets: readonly VerifiedTarget[];
+  readonly targets: readonly VerifiedTemplate[];
   readonly remainingBases: readonly ReadonlyMap<string, string>[];
   readonly hasRemainingRulesync: boolean;
   readonly scope: TargetScope;

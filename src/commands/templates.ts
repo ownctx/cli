@@ -28,19 +28,15 @@ export async function templates(
   out: Output,
 ): Promise<void> {
   const scopeFilter = scopeFlagOf(flags);
-  const { root: target } = resolveScope(cwd, { scope: scopeFilter, user: flags.user });
-  const harnesses = installedHarnesses(target, pkg.version, (message) => {
+  const { root } = resolveScope(cwd, { scope: scopeFilter, user: flags.user });
+  const harnesses = installedHarnesses(root, pkg.version, (message) => {
     out.warn([message]);
   });
   const settings = loadSettings();
   if (settings.warnings.length > 0) out.warn(settings.warnings);
   const { refresh = false, user: _user, ...filters } = flags;
   const listed = await out.spin("Fetching templates", () =>
-    listTemplates(
-      target,
-      { ...filters, scope: scopeFilter, word },
-      { settings, harnesses, refresh },
-    ),
+    listTemplates(root, { ...filters, scope: scopeFilter, word }, { settings, harnesses, refresh }),
   );
   if (out.json) {
     printReport(out, {

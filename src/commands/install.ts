@@ -65,11 +65,11 @@ function sayNextSteps(
 }
 
 async function warnOutsideGitIfLocal(
-  target: string,
+  root: string,
   template: InstallResult["template"],
   out: Output,
 ): Promise<void> {
-  if (template.source === "local" && (await outsideGit(resolve(target, template.path))))
+  if (template.source === "local" && (await outsideGit(resolve(root, template.path))))
     out.warn([
       `${template.path} is outside a git repository: once its files change, an upgrade has no base to merge from and refuses; keep the folder in a git repository.`,
     ]);
@@ -88,7 +88,7 @@ export async function install(
     from: flags.from,
   });
   checkFlags(flags);
-  const { root: target, scope } = openWriteCommand(cwd, "ownctx install", flags, out);
+  const { root, scope } = openWriteCommand(cwd, "ownctx install", flags, out);
   const userScope = scope === "user";
   const resolveRelative = (spec: string): string =>
     userScope && RELATIVE_FOLDER.test(spec) ? resolve(cwd, spec) : spec;
@@ -97,7 +97,7 @@ export async function install(
 
   if (resolvedTemplates.length > 1) {
     await installTemplates({
-      root: target,
+      root,
       templates: resolvedTemplates,
       flags,
       out,
@@ -109,12 +109,12 @@ export async function install(
 
   const effectiveFlags =
     resolvedTemplates[0] === undefined ? flags : { ...flags, template: resolvedTemplates[0] };
-  const done = await installTemplate(target, effectiveFlags, out, loadSettings());
+  const done = await installTemplate(root, effectiveFlags, out, loadSettings());
   if (done === null) {
     out.outro(outroFor(false, flags, { applied: "Done.", noop: "Already up to date." }));
     return;
   }
-  await warnOutsideGitIfLocal(target, done.template, out);
+  await warnOutsideGitIfLocal(root, done.template, out);
   sayNextSteps(done, { userScope, noMetadata }, out);
   out.outro("Done.");
 }

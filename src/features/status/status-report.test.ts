@@ -15,7 +15,7 @@ import { withConfigPaths } from "../../core/scope.ts";
 import { baseFile, OWNCTX_DIR, RECORD_FILE } from "../../core/schemas/record-schema.ts";
 import { GITIGNORED_WARNINGS } from "../install/install-gitignored.ts";
 import { installTemplate } from "../install/install-template.ts";
-import { inspectStatus, runStatus, type StatusFlags, type StatusReport } from "./status.ts";
+import { inspectStatus, runStatus, type StatusFlags, type StatusReport } from "./status-report.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -30,7 +30,7 @@ const statusDocSchema = v.object({
   warnings: v.optional(v.array(v.string())),
   report: v.object({
     ok: v.boolean(),
-    initialized: v.boolean(),
+    installed: v.boolean(),
     scope: v.picklist(["project", "user"]),
     templates: v.array(
       v.object({
@@ -105,7 +105,7 @@ describe("runStatus / inspectStatus", () => {
     const report: StatusReport = await runStatus(dir.path, flags, out);
 
     expect(report.ok).toBe(true);
-    expect(report.initialized).toBe(false);
+    expect(report.installed).toBe(false);
     expect(report.templates).toEqual([]);
     expect(report.managed).toEqual({ active: false });
     expect(existsSync(join(dir.path, OWNCTX_DIR))).toBe(false);
@@ -113,7 +113,7 @@ describe("runStatus / inspectStatus", () => {
 
     const doc = v.parse(statusDocSchema, out.document());
     expect(doc.ok).toBe(true);
-    expect(doc.report.initialized).toBe(false);
+    expect(doc.report.installed).toBe(false);
     expect(doc.report.managed).toEqual({ active: false });
   });
 
@@ -154,7 +154,7 @@ describe("runStatus / inspectStatus", () => {
     const report = await runStatus(env.project, { json: true }, jsonOut);
 
     expect(report.ok).toBe(true);
-    expect(report.initialized).toBe(true);
+    expect(report.installed).toBe(true);
     expect(report.localHarnesses).toEqual(["cursor"]);
     expect(report.rulesync.needed).toBe(true);
     expect(report.rulesync.installed).toBe(true);
@@ -375,5 +375,16 @@ describe("runStatus / inspectStatus", () => {
     });
 
     expect(readdirSync(join(env.project, OWNCTX_DIR))).toEqual(before);
+  });
+
+  it("reports INVALID_RULESYNC_LOCAL_CONFIG warning when rulesync.local.jsonc is malformed", async () => {
+    await using dir = await createFixture({ "rulesync.local.jsonc": "{ broken jsonc" });
+    const report = await inspectStatus(dir.path);
+    expect(report.installed).toBe(false);
+    expect(report.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ severity: "warning", code: "INVALID_RULESYNC_LOCAL_CONFIG" }),
+      ]),
+    );
   });
 });

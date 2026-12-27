@@ -17,7 +17,7 @@ import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
 import { CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { installTemplate } from "../install/install-template.ts";
-import { persistTemplates } from "./persist.ts";
+import { persistTemplates } from "./persist-templates.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -80,7 +80,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
     diffOut.setCommand("persist");
     const dry = await persistTemplates({
       root: env.project,
-      target: "committed",
+      persistence: "committed",
       flags: { diff: true, json: true },
       out: diffOut,
     });
@@ -98,7 +98,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
     out.setCommand("persist");
     const result = await persistTemplates({
       root: env.project,
-      target: "committed",
+      persistence: "committed",
       flags: { yes: true },
       out,
     });
@@ -146,7 +146,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
     await expect(
       persistTemplates({
         root: env.project,
-        target: "committed",
+        persistence: "committed",
         flags: { yes: true },
         out: recording(),
       }),
@@ -158,7 +158,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
 
     const res = await persistTemplates({
       root: env.project,
-      target: "committed",
+      persistence: "committed",
       templates: ["alpha"],
       flags: { yes: true },
       out: recording(),
@@ -197,7 +197,7 @@ describe("persistTemplates (ownctx persist committed)", () => {
     await expect(
       persistTemplates({
         root: env.project,
-        target: "committed",
+        persistence: "committed",
         templates: ["alpha"],
         flags: { yes: true },
         out: recording(),
@@ -230,7 +230,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     out.setCommand("persist");
     const result = await persistTemplates({
       root: env.project,
-      target: "gitignored",
+      persistence: "gitignored",
       flags: { yes: true },
       out,
     });
@@ -293,7 +293,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await expect(
       persistTemplates({
         root: env.project,
-        target: "gitignored",
+        persistence: "gitignored",
         templates: ["rs-a"],
         flags: { yes: true },
         out: recording(),
@@ -307,7 +307,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     // Demoting all committed rulesync templates together succeeds and coerces local channel/generated cleanly.
     const allResult = await persistTemplates({
       root: env.project,
-      target: "gitignored",
+      persistence: "gitignored",
       flags: { all: true, yes: true },
       out: recording(),
     });
@@ -345,7 +345,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await expect(
       persistTemplates({
         root: env.project,
-        target: "gitignored",
+        persistence: "gitignored",
         templates: ["rs-commit"],
         flags: { yes: true },
         out: recording(),
@@ -368,7 +368,7 @@ describe("persistTemplates (ownctx persist gitignored)", () => {
     await expect(
       persistTemplates({
         root: sub,
-        target: "gitignored",
+        persistence: "gitignored",
         templates: ["sub-nat"],
         flags: { yes: true },
         out: recording(),

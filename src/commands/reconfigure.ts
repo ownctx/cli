@@ -13,8 +13,8 @@ export async function reconfigure(
   flags: InstallFlags,
   out: Output,
 ): Promise<void> {
-  const { root: target } = openScopedCommand(cwd, "ownctx reconfigure", flags, out);
+  const { root } = openScopedCommand(cwd, "ownctx reconfigure", flags, out);
   const effectiveFlags = template === undefined ? flags : { ...flags, template };
-  const done = await reconfigureTemplate(target, effectiveFlags, out, loadSettings());
+  const done = await reconfigureTemplate(root, effectiveFlags, out, loadSettings());
   out.outro(outroFor(done !== null, flags, { applied: "Done.", noop: "Already up to date." }));
 }

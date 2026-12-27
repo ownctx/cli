@@ -14,7 +14,7 @@ function formatDiagnostic(item: TemplateDiagnostic): string {
 }
 
 /** Runs `ownctx validate [path]` in `cwd`, setting exit code 1 when validation fails. */
-export function validateCommand(
+export function validate(
   cwd: string,
   path: string | undefined,
   options: ValidateOptions,

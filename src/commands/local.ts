@@ -11,9 +11,9 @@ export async function local(
   flags: LocalFlags,
   out: Output,
 ): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx local", flags, out);
+  const { root } = openWriteCommand(cwd, "ownctx local", flags, out);
   const effectiveFlags = harnesses.length > 0 ? { ...flags, harnesses } : flags;
-  const result = await configureLocal(target, effectiveFlags, out);
+  const result = await configureLocal(root, effectiveFlags, out);
   if (result.applied) {
     out.say(`Configured local harnesses: ${result.targets.join(", ")}.`);
     out.outro("Done.");

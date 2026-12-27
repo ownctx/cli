@@ -294,11 +294,11 @@ Usage: `ownctx local [options] [harnesses...]`
 
 Promote or demote templates between committed and gitignored
 
-Usage: `ownctx persist [options] <target> [templates...]`
+Usage: `ownctx persist [options] <persistence> [templates...]`
 
 | Argument | Description |
 | --- | --- |
-| `target` | Target persistence mode (choices: "committed", "gitignored") |
+| `persistence` | Target persistence (choices: "committed", "gitignored") |
 | `templates` | Installed template ids to move |
 
 | Option | Description |

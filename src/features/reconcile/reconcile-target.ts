@@ -19,7 +19,7 @@ interface Versions {
   readonly latest: string | null;
 }
 
-type Target =
+type UpgradeTarget =
   | { readonly template: ResolvedTemplate; readonly versions: Versions }
   | {
       readonly template: null;
@@ -100,7 +100,7 @@ export async function upgradeTarget(
   pin: Pin,
   to: string | undefined,
   out: Pick<Output, "note" | "spin">,
-): Promise<Target> {
+): Promise<UpgradeTarget> {
   if (pin.source === "git" || pin.source === "local") return headOf(root, pin, out, to);
   const name = pin.package;
   const official = isOfficialPin(pin);

@@ -55,7 +55,7 @@ export interface InstallTemplatesOptions {
 
 interface BatchAccumulator {
   readonly changes: Change[];
-  readonly rulesync: string[];
+  readonly postWriteCommands: string[];
   readonly diffs: FileDiff[];
   readonly ran: unknown[];
   anyApplied: boolean;
@@ -113,7 +113,7 @@ async function runSingleBatchInstall(options: {
     });
     if (lastPlan !== undefined) {
       acc.changes.push(...lastPlan.changes);
-      acc.rulesync.push(...lastPlan.rulesync);
+      acc.postWriteCommands.push(...lastPlan.postWriteCommands);
       if (lastPlan.diffs !== undefined) acc.diffs.push(...lastPlan.diffs);
       acc.ran.push(...lastPlan.ran);
       if (lastPlan.applied) acc.anyApplied = true;
@@ -211,7 +211,7 @@ export async function installTemplates(
   const results: BatchInstallItem[] = [];
   const acc: BatchAccumulator = {
     changes: [],
-    rulesync: [],
+    postWriteCommands: [],
     diffs: [],
     ran: [],
     anyApplied: false,
@@ -247,7 +247,7 @@ export async function installTemplates(
     okDocument(out, {
       applied: acc.anyApplied,
       changes: acc.changes,
-      postWriteCommands: acc.rulesync,
+      postWriteCommands: acc.postWriteCommands,
       ...(flags.diff === true ? { diffs: acc.diffs } : {}),
       ran: acc.ran,
       results: formattedResults,

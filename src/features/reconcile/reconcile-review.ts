@@ -75,7 +75,7 @@ async function reviewWarning(options: {
  * proceeds without refusing. `unignored`: paths whose ignore lines the same write removes, so git
  * ignoring them now emits no warning (a switch to mode native).
  */
-export async function checkReviewable(options: {
+export async function warnIfUnreviewable(options: {
   readonly root: string;
   readonly paths: readonly string[];
   readonly flags: WriteFlags;

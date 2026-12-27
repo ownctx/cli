@@ -80,9 +80,9 @@ export function defineModule(root: Command, out: Output): void {
     .optionsGroup("Output:")
     .option("--json", JSON_DESC)
     .action(async (options) => {
-      const { moduleListCommand } = await import("./module.ts");
+      const { moduleList } = await import("./module.ts");
       const { json: _json, ...rest } = options;
-      await moduleListCommand(process.cwd(), rest, out);
+      await moduleList(process.cwd(), rest, out);
     });
 }
 
@@ -158,7 +158,7 @@ export function definePersist(root: Command, out: Output): void {
     root
       .command("persist")
       .description("Promote or demote templates between committed and gitignored")
-      .addArgument(new Argument("<target>", "Target persistence mode").choices(PERSISTENCES))
+      .addArgument(new Argument("<persistence>", "Target persistence").choices(PERSISTENCES))
       .addArgument(new Argument("[templates...]", "Installed template ids to move")),
   )
     .optionsGroup("Selection:")

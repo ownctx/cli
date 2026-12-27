@@ -53,7 +53,7 @@ export interface Reconcile {
   readonly ours?: ReadonlyMap<string, string | null>;
 }
 
-function projectFile(path: string, inputs: Reconcile): Buffer | null {
+function currentFile(path: string, inputs: Reconcile): Buffer | null {
   const ours = inputs.ours?.get(path);
   if (ours === undefined) return onDisk(inputs.root, path);
   return ours === null ? null : Buffer.from(ours);
@@ -181,7 +181,7 @@ async function planCarry(
   if (merge !== null) return () => carryEntries({ path, merge, inputs, tree, plan });
   const next = inputs.next.get(path) ?? "";
   const old = inputs.base.get(path);
-  const raw = projectFile(path, inputs);
+  const raw = currentFile(path, inputs);
   if (raw === null) {
     return () => {
       if (old === undefined) tree.write(path, next);
@@ -208,7 +208,7 @@ function dropped(inputs: Reconcile, tree: Tree, plan: Plan): Set<string> {
   const going = new Set<string>();
   for (const [path, old] of inputs.base) {
     if (inputs.next.has(path)) continue;
-    const raw = projectFile(path, inputs);
+    const raw = currentFile(path, inputs);
     if (raw === null) continue;
     const merge = inputs.entries(path);
     const edited = isBinary(raw) || lf(raw.toString("utf8")) !== old;

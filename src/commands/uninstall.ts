@@ -2,7 +2,10 @@
 // shared JSON/JSONC and preserving locally modified template files by default unless `--discard-edits`
 // or `--force` is passed.
 import type { Output } from "../core/output.ts";
-import { type UninstallFlags, uninstallProject } from "../features/uninstall/uninstall-project.ts";
+import {
+  type UninstallFlags,
+  uninstallTemplates,
+} from "../features/uninstall/uninstall-templates.ts";
 import { openWriteCommand, outroFor } from "./scoped-command.ts";
 
 /** Runs `ownctx uninstall [templates...]` in `cwd` (or the user-scope directory when `--scope user` / `-u` is passed). */
@@ -12,9 +15,9 @@ export async function uninstall(
   flags: UninstallFlags,
   out: Output,
 ): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx uninstall", flags, out);
-  const applied = await uninstallProject(
-    target,
+  const { root } = openWriteCommand(cwd, "ownctx uninstall", flags, out);
+  const applied = await uninstallTemplates(
+    root,
     templates.length > 0 ? { ...flags, templates } : flags,
     out,
   );

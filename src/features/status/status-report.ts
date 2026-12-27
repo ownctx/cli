@@ -33,7 +33,7 @@ import {
 /** Full structured status and integrity report returned by `inspectStatus` / `runStatus`. */
 export interface StatusReport {
   readonly ok: boolean;
-  readonly initialized: boolean;
+  readonly installed: boolean;
   readonly scope: TargetScope;
   readonly root: string;
   readonly templates: readonly TemplateStatus[];
@@ -92,7 +92,11 @@ async function readLocalHarnesses(root: string, issues: StatusIssue[]): Promise<
     return readRulesyncConfigs(await openTree(root)).localTargets;
   } catch (error) {
     if (error instanceof DataError) {
-      issues.push({ severity: "warning", code: "INVALID_LOCAL_CONFIG", message: error.message });
+      issues.push({
+        severity: "warning",
+        code: "INVALID_RULESYNC_LOCAL_CONFIG",
+        message: error.message,
+      });
       return [];
     }
     throw error;
@@ -168,7 +172,7 @@ export async function inspectStatus(
 
   return {
     ok: !issues.some((issue) => issue.severity === "error"),
-    initialized: templates.length > 0,
+    installed: templates.length > 0,
     scope,
     root,
     templates,
@@ -185,7 +189,7 @@ export async function inspectStatus(
 }
 
 function formatTemplatesSection(templates: readonly TemplateStatus[]): string[] {
-  if (templates.length === 0) return ["Status: not initialized (no installed templates)."];
+  if (templates.length === 0) return ["Status: no templates installed."];
   const lines = [`Installed templates (${String(templates.length)}):`];
   for (const tpl of templates) {
     const mods = tpl.modules.length === 0 ? "none" : tpl.modules.join(", ");
@@ -197,8 +201,8 @@ function formatTemplatesSection(templates: readonly TemplateStatus[]): string[] 
   return lines;
 }
 
-function formatIssuesSection(issues: readonly StatusIssue[], initialized: boolean): string[] {
-  if (issues.length === 0) return initialized ? ["Integrity: ok"] : [];
+function formatIssuesSection(issues: readonly StatusIssue[], installed: boolean): string[] {
+  if (issues.length === 0) return installed ? ["Integrity: ok"] : [];
   const lines = ["Integrity diagnostics:"];
   for (const issue of issues) {
     const tag = issue.templateId === undefined ? issue.code : `${issue.code} (${issue.templateId})`;
@@ -231,7 +235,7 @@ function formatStatusLines(report: StatusReport): string[] {
   if (report.pendingConflicts.length > 0) {
     lines.push(`Pending conflicts: ${report.pendingConflicts.join(", ")}`);
   }
-  lines.push(...formatIssuesSection(report.issues, report.initialized));
+  lines.push(...formatIssuesSection(report.issues, report.installed));
   return lines;
 }
 

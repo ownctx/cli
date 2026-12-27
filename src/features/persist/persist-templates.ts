@@ -36,11 +36,11 @@ import {
   checkSourceAllowed,
   pinToSource,
 } from "../templates/templates-policy.ts";
-import { buildPersistNextSteps, planPersistExclude } from "./persist-exclude.ts";
+import { buildPersistNextSteps, planGitignoredExcludeForPersist } from "./persist-exclude.ts";
 
 /** Flags accepted by `ownctx persist <committed|gitignored> [template...]`. */
 export interface PersistFlags extends WriteFlags {
-  /** Select all templates currently in the opposite persistence mode. */
+  /** Select all templates currently in the opposite persistence. */
   readonly all?: boolean | undefined;
   readonly scope?: TargetScope | undefined;
   readonly user?: boolean | undefined;
@@ -48,7 +48,7 @@ export interface PersistFlags extends WriteFlags {
 
 /** Structured result returned by `persistTemplates`. */
 export interface PersistResult {
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly applied: boolean;
   readonly moved: readonly string[];
   readonly skipped: readonly string[];
@@ -57,26 +57,26 @@ export interface PersistResult {
 
 function resolveExplicitPersist(
   records: AllRecords,
-  target: Persistence,
+  persistence: Persistence,
   explicit: readonly string[],
 ): { readonly selected: readonly InstalledTemplate[]; readonly skipped: readonly string[] } {
   const found = resolveExplicitTemplates(records, explicit);
   return {
-    selected: found.filter((entry) => entry.persistence !== target),
-    skipped: found.filter((entry) => entry.persistence === target).map((entry) => entry.id),
+    selected: found.filter((entry) => entry.persistence !== persistence),
+    skipped: found.filter((entry) => entry.persistence === persistence).map((entry) => entry.id),
   };
 }
 
 async function resolvePersistTargets(
   records: AllRecords,
-  target: Persistence,
+  persistence: Persistence,
   templates: readonly string[] | undefined,
   flags: PersistFlags,
 ): Promise<{
   readonly selected: readonly InstalledTemplate[];
   readonly skipped: readonly string[];
 }> {
-  const opposite: Persistence = target === "committed" ? "gitignored" : "committed";
+  const opposite: Persistence = persistence === "committed" ? "gitignored" : "committed";
   const candidates = listInstalled(records, opposite);
   const explicit = templates?.filter((id) => id.trim() !== "") ?? [];
 
@@ -88,16 +88,16 @@ async function resolvePersistTargets(
     );
   }
   if (flags.all === true) {
-    return { selected: candidates, skipped: listInstalled(records, target).map((e) => e.id) };
+    return { selected: candidates, skipped: listInstalled(records, persistence).map((e) => e.id) };
   }
-  if (explicit.length > 0) return resolveExplicitPersist(records, target, explicit);
+  if (explicit.length > 0) return resolveExplicitPersist(records, persistence, explicit);
   if (candidates.length === 0) {
-    return { selected: [], skipped: listInstalled(records, target).map((e) => e.id) };
+    return { selected: [], skipped: listInstalled(records, persistence).map((e) => e.id) };
   }
   if (candidates.length === 1) return { selected: candidates, skipped: [] };
   if (canAsk(flags)) {
     const picked = await multiselect(
-      `Templates — which ${opposite} templates to move to ${target}`,
+      `Templates — which ${opposite} templates to move to ${persistence}`,
       candidates.map((entry) => ({
         value: entry.id,
         label: entry.id,
@@ -141,24 +141,26 @@ function validateDemoteRulesync(records: AllRecords, selected: readonly Installe
 function moveTemplateEntries(options: {
   readonly records: AllRecords;
   readonly selected: readonly InstalledTemplate[];
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly tree: Pick<Tree, "read">;
 }): {
   readonly committedTemplates: Record<string, InstalledTemplateRecord>;
-  readonly localTemplates: Record<string, InstalledTemplateRecord>;
+  readonly gitignoredTemplates: Record<string, InstalledTemplateRecord>;
 } {
-  const { records, selected, target, tree } = options;
+  const { records, selected, persistence, tree } = options;
   const committedTemplates: Record<string, InstalledTemplateRecord> = {
     ...records.committed?.templates,
   };
-  const localTemplates: Record<string, InstalledTemplateRecord> = { ...records.local?.templates };
+  const gitignoredTemplates: Record<string, InstalledTemplateRecord> = {
+    ...records.local?.templates,
+  };
 
-  if (target === "gitignored") {
+  if (persistence === "gitignored") {
     for (const entry of selected) {
       delete committedTemplates[entry.id];
-      localTemplates[entry.id] = entry.record;
+      gitignoredTemplates[entry.id] = entry.record;
     }
-    return { committedTemplates, localTemplates };
+    return { committedTemplates, gitignoredTemplates };
   }
 
   const { localTargets, own } = readRulesyncConfigs(tree);
@@ -179,15 +181,15 @@ function moveTemplateEntries(options: {
       }
       movedEntry = { ...movedEntry, harnesses: fallbackHarnesses };
     }
-    delete localTemplates[entry.id];
+    delete gitignoredTemplates[entry.id];
     committedTemplates[entry.id] = movedEntry;
   }
-  return { committedTemplates, localTemplates };
+  return { committedTemplates, gitignoredTemplates };
 }
 
 async function validatePersistContext(options: {
   readonly root: string;
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly flags: PersistFlags;
   readonly out: Output;
   readonly settings: EffectiveSettings | undefined;
@@ -195,7 +197,7 @@ async function validatePersistContext(options: {
   readonly records: AllRecords;
   readonly policy: NonNullable<EffectiveSettings["policy"]>;
 }> {
-  const { root, target, flags, out, settings } = options;
+  const { root, persistence, flags, out, settings } = options;
   const policy = (settings ?? loadSettings()).policy ?? {};
   const { records } = loadInstalledRecords({
     root,
@@ -206,11 +208,11 @@ async function validatePersistContext(options: {
       if (flags.scope === "user" || flags.user === true || scope === "user") {
         throw new CliError(
           "USER_SCOPE_PERSIST",
-          "ownctx persist applies only to project-scope repositories (user-scope templates have no Git persistence mode); nothing was written",
+          "ownctx persist applies only to project-scope repositories (user-scope templates have no Git persistence); nothing was written",
           "usage",
         );
       }
-      checkPolicyPersistence(target, policy);
+      checkPolicyPersistence(persistence, policy);
     },
     emptyMessage: `no ${RECORD_FILE} or ${RECORD_LOCAL_FILE} here: run ownctx install first; nothing was written`,
   });
@@ -220,38 +222,38 @@ async function validatePersistContext(options: {
       out.warn([message]);
     },
   });
-  if (target === "gitignored") await requireGitRepoRoot(root);
+  if (persistence === "gitignored") await requireGitRepoRoot(root);
   else await checkNotSplitMode(root);
   return { records, policy };
 }
 
 function reportNothingToPersist(
-  target: Persistence,
+  persistence: Persistence,
   skipped: readonly string[],
   flags: PersistFlags,
   out: Output,
 ): PersistResult {
   const message =
     skipped.length === 0
-      ? `Nothing to change: no templates to move to ${target}.`
-      : `Nothing to change: ${skipped.join(", ")} already ${target}.`;
+      ? `Nothing to change: no templates to move to ${persistence}.`
+      : `Nothing to change: ${skipped.join(", ")} already ${persistence}.`;
   out.say(message);
   out.print(
     okDocument(out, {
       applied: false,
       changes: [],
       ...(flags.diff === true ? { diffs: [] } : {}),
-      report: { target, moved: [], skipped, nextSteps: [] },
+      report: { persistence, moved: [], skipped, nextSteps: [] },
     }),
   );
-  return { target, applied: false, moved: [], skipped, nextSteps: [] };
+  return { persistence, applied: false, moved: [], skipped, nextSteps: [] };
 }
 
 function writePersistedRecords(
   tree: Pick<Tree, "read" | "write" | "delete">,
   records: AllRecords,
   committedTemplates: Readonly<Record<string, InstalledTemplateRecord>>,
-  localTemplates: Readonly<Record<string, InstalledTemplateRecord>>,
+  gitignoredTemplates: Readonly<Record<string, InstalledTemplateRecord>>,
 ): void {
   writeDirectoryRecord(
     tree,
@@ -273,7 +275,7 @@ function writePersistedRecords(
       rulesync: records.local?.rulesync ?? records.committed?.rulesync,
       channel: "global",
       generated: "ignore",
-      templates: localTemplates,
+      templates: gitignoredTemplates,
     }),
     "gitignored",
   );
@@ -286,17 +288,23 @@ function writePersistedRecords(
  */
 export async function persistTemplates(options: {
   readonly root: string;
-  readonly target: Persistence;
+  readonly persistence: Persistence;
   readonly templates?: readonly string[] | undefined;
   readonly flags: PersistFlags;
   readonly out: Output;
   readonly settings?: EffectiveSettings | undefined;
 }): Promise<PersistResult> {
-  const { root, target, templates, flags, out, settings } = options;
-  const { records, policy } = await validatePersistContext({ root, target, flags, out, settings });
+  const { root, persistence, templates, flags, out, settings } = options;
+  const { records, policy } = await validatePersistContext({
+    root,
+    persistence,
+    flags,
+    out,
+    settings,
+  });
 
-  const { selected, skipped } = await resolvePersistTargets(records, target, templates, flags);
-  if (selected.length === 0) return reportNothingToPersist(target, skipped, flags, out);
+  const { selected, skipped } = await resolvePersistTargets(records, persistence, templates, flags);
+  if (selected.length === 0) return reportNothingToPersist(persistence, skipped, flags, out);
 
   for (const entry of selected) {
     checkSourceAllowed(pinToSource(entry.record.template, root), policy, root);
@@ -304,26 +312,26 @@ export async function persistTemplates(options: {
   checkCanConfirm(flags);
 
   const tree = await openTree(root);
-  if (target === "gitignored") validateDemoteRulesync(records, selected);
-  const { committedTemplates, localTemplates } = moveTemplateEntries({
+  if (persistence === "gitignored") validateDemoteRulesync(records, selected);
+  const { committedTemplates, gitignoredTemplates } = moveTemplateEntries({
     records,
     selected,
-    target,
+    persistence,
     tree,
   });
-  writePersistedRecords(tree, records, committedTemplates, localTemplates);
+  writePersistedRecords(tree, records, committedTemplates, gitignoredTemplates);
 
-  const { selectedOwned, externalEdits } = await planPersistExclude({
+  const { selectedOwned, externalEdits } = await planGitignoredExcludeForPersist({
     root,
-    target,
+    persistence,
     selected,
-    localTemplates,
+    gitignoredTemplates,
     tree,
     out,
   });
   const nextSteps = await buildPersistNextSteps({
     root,
-    target,
+    persistence,
     selected,
     selectedOwned,
     committedTemplates,
@@ -334,7 +342,7 @@ export async function persistTemplates(options: {
     tree,
     flags,
     externalEdits,
-    report: { target, moved, skipped, nextSteps },
+    report: { persistence, moved, skipped, nextSteps },
   });
 
   if (planResult.applied && !previewOnly(flags)) {
@@ -346,5 +354,5 @@ export async function persistTemplates(options: {
       ].join("\n"),
     );
   }
-  return { target, applied: planResult.applied, moved, skipped, nextSteps };
+  return { persistence, applied: planResult.applied, moved, skipped, nextSteps };
 }

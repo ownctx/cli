@@ -31,7 +31,7 @@ describe("ownctx persist", () => {
       ok: true,
       command: "persist",
       applied: false,
-      report: { target: "committed", moved: ["pack"] },
+      report: { persistence: "committed", moved: ["pack"] },
     });
     expect(has(project.project, RECORD_LOCAL)).toBe(true);
 

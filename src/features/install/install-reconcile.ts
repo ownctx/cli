@@ -25,8 +25,8 @@ import {
 import type { Tree } from "../../core/tree.ts";
 import { planFiles } from "../reconcile/reconcile-files.ts";
 import { type RecordedSide, rendersOf } from "../reconcile/reconcile-renders.ts";
-import { checkReviewable, sayPlan } from "../reconcile/reconcile-review.ts";
-import { applyReconcile, type Reconciled } from "../reconcile/reconcile-run.ts";
+import { warnIfUnreviewable, sayPlan } from "../reconcile/reconcile-review.ts";
+import { applyReconcile, type ApplyReconcileOptions } from "../reconcile/reconcile-run.ts";
 import { retiredOf } from "../rulesync/rulesync-install-retire.ts";
 import { droppedIn, otherRulesyncBasePaths } from "../rulesync/rulesync-reconcile-sources.ts";
 import type { InstallPlan, InstallRunContext } from "./install-types.ts";
@@ -190,7 +190,7 @@ export async function planInstall(
 
 /**
  * Writes `next` into the tree as the template's base (`.ownctx/bases/<id>.json`), then on re-runs
- * warns without `--force` about writes Git could not review (`checkReviewable`).
+ * warns without `--force` about writes Git could not review (`warnIfUnreviewable`).
  */
 export async function checkRerun(
   init: Pick<
@@ -204,7 +204,7 @@ export async function checkRerun(
   const isRerun = init.installed !== undefined ? init.installed !== null : init.state !== null;
   if (!isRerun) return;
   const paths = init.tree.listChanges().map((change) => change.path);
-  await checkReviewable({
+  await warnIfUnreviewable({
     root: init.root,
     paths,
     flags: init.flags,
@@ -221,7 +221,7 @@ export function applyInstall(
   out: Output,
   init: InstallRunContext,
   planned: InstallPlan,
-  options: Pick<Reconciled, "before"> & { readonly report: object },
+  options: Pick<ApplyReconcileOptions, "before"> & { readonly report: object },
 ): Promise<boolean> {
   const { plan } = planned;
   const { root, tree, flags, answers, rulesync } = init;
