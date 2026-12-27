@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/ownctx/cli/compare/v1.1.0...v1.2.0) (2026-12-27)
+
+
+### Features
+
+* upgrade rulesync 56.0.0, vite-plus 1.12.0, diff 10.0.1, and DSH/Kimchi tool homes ([#15](https://github.com/ownctx/cli/issues/15)) ([6b29ce1](https://github.com/ownctx/cli/commit/6b29ce1503ef19ffd600329cc5aa038a84cb4172))
+
 ## [1.1.0](https://github.com/ownctx/cli/compare/v1.0.0...v1.1.0) (2026-12-23)
 
 
