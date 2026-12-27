@@ -5,14 +5,14 @@ import {
   BUILTIN_CATALOG,
   isOfficialSource,
   OFFICIAL_GH_ORG,
-  OFFICIAL_SCOPE,
+  OFFICIAL_NPM_SCOPE,
 } from "../../core/official.ts";
-import { ENTRIES_FOLDER } from "../../core/schemas/catalog-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
-import type { UserSettings } from "../templates/templates-config.ts";
+import { CATALOG_ENTRIES_DIR } from "../../core/schemas/catalog-schema.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
+import type { EffectiveSettings } from "../templates/templates-config.ts";
 import { isCatalogBlocked, normalizeGitIdentity } from "../templates/templates-policy-source.ts";
 import { parseSource } from "../templates/templates-source.ts";
-import { readSnapshot, type Snapshot, writeSnapshot } from "./catalogs-cache.ts";
+import { type CatalogSnapshot, readSnapshot, writeSnapshot } from "./catalogs-cache.ts";
 import { CatalogFetchError, fetchCatalog } from "./catalogs-fetch.ts";
 import type { CatalogEntry, SkippedFile } from "./catalogs-read.ts";
 
@@ -36,7 +36,7 @@ interface UnreachableCatalog {
 }
 
 /** What the catalogs hold, and those that could not be fetched. */
-export interface CatalogsRead {
+export interface CatalogsResult {
   readonly catalogs: readonly Catalog[];
   readonly unreachable: readonly UnreachableCatalog[];
 }
@@ -54,7 +54,7 @@ export type OfficialCatalogRead =
 
 /** The settings that name the catalogs and policy constraints on catalog URLs. */
 export type CatalogSettings = Pick<
-  UserSettings,
+  EffectiveSettings,
   | "catalogs"
   | "official"
   | "officialCatalog"
@@ -75,7 +75,7 @@ interface CatalogPlan {
 const DAY = 24 * 3_600_000;
 const BUILTIN_IDENTITY = normalizeGitIdentity(BUILTIN_CATALOG, false);
 
-const fresh = (snapshot: Snapshot, now: number): boolean =>
+const fresh = (snapshot: CatalogSnapshot, now: number): boolean =>
   now - Math.max(Date.parse(snapshot.fetchedAt), Date.parse(snapshot.attemptedAt)) < DAY;
 
 function reasonOf(error: unknown): string {
@@ -83,7 +83,7 @@ function reasonOf(error: unknown): string {
   throw error;
 }
 
-function applyRoleFilter(snapshot: Snapshot, plan: CatalogPlan): Catalog {
+function applyRoleFilter(snapshot: CatalogSnapshot, plan: CatalogPlan): Catalog {
   if (!plan.isBuiltin) {
     return {
       location: snapshot.location,
@@ -100,8 +100,8 @@ function applyRoleFilter(snapshot: Snapshot, plan: CatalogPlan): Catalog {
       if (!plan.includeOfficial) continue;
       if (!isOfficialSource(entry.source)) {
         skipped.push({
-          file: `${ENTRIES_FOLDER}/${entry.namespace}/${entry.format}/${entry.id}.json`,
-          reason: `official namespace entry source "${entry.source}" must originate from gh:${OFFICIAL_GH_ORG}/* or ${OFFICIAL_SCOPE}/*`,
+          file: `${CATALOG_ENTRIES_DIR}/${entry.namespace}/${entry.format}/${entry.id}.json`,
+          reason: `official namespace entry source "${entry.source}" must originate from gh:${OFFICIAL_GH_ORG}/* or ${OFFICIAL_NPM_SCOPE}/*`,
         });
         continue;
       }
@@ -120,7 +120,7 @@ function applyRoleFilter(snapshot: Snapshot, plan: CatalogPlan): Catalog {
 }
 
 type RawOutcome =
-  | { readonly snapshot: Snapshot; readonly unreachable?: UnreachableCatalog }
+  | { readonly snapshot: CatalogSnapshot; readonly unreachable?: UnreachableCatalog }
   | { readonly unreachable: UnreachableCatalog };
 
 async function readSnapshotOf(
@@ -301,7 +301,7 @@ function buildCatalogPlans(settings: CatalogSettings): readonly CatalogPlan[] {
 export async function readCatalogs(
   settings: CatalogSettings,
   { refresh = false }: { readonly refresh?: boolean } = {},
-): Promise<CatalogsRead> {
+): Promise<CatalogsResult> {
   const plans = buildCatalogPlans(settings);
   const outcomes = await Promise.all(
     plans.map(async (plan) => ({

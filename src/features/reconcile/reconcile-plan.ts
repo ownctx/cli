@@ -2,7 +2,7 @@
 // Only paths in `base`, `next`, or mode-converted `ours` are touched; shared config files merge
 // entry by entry (`src/core/entries.ts`) while unresolvable text/binary conflicts stage for review.
 import { dirname } from "node:path";
-import type { Staged } from "../../core/conflicts.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
 import { endingsOf, isBinary, mergeFile } from "../../core/merge.ts";
 import { filesUnder } from "../../core/files.ts";
 import { lf } from "../../core/text.ts";
@@ -11,7 +11,7 @@ import { onDisk, type Tree } from "../../core/tree.ts";
 export interface Plan {
   /** Merged in place. */
   readonly merged: string[];
-  readonly conflicts: Staged[];
+  readonly conflicts: StagedConflict[];
   /** Edited by the project and no longer rendered, or kept by the caller: kept. */
   readonly kept: string[];
   /** Deleted by the project: left deleted. */
@@ -53,7 +53,7 @@ export interface Reconcile {
   readonly ours?: ReadonlyMap<string, string | null>;
 }
 
-function projectFile(path: string, inputs: Reconcile): Buffer | null {
+function currentFile(path: string, inputs: Reconcile): Buffer | null {
   const ours = inputs.ours?.get(path);
   if (ours === undefined) return onDisk(inputs.root, path);
   return ours === null ? null : Buffer.from(ours);
@@ -181,7 +181,7 @@ async function planCarry(
   if (merge !== null) return () => carryEntries({ path, merge, inputs, tree, plan });
   const next = inputs.next.get(path) ?? "";
   const old = inputs.base.get(path);
-  const raw = projectFile(path, inputs);
+  const raw = currentFile(path, inputs);
   if (raw === null) {
     return () => {
       if (old === undefined) tree.write(path, next);
@@ -208,7 +208,7 @@ function dropped(inputs: Reconcile, tree: Tree, plan: Plan): Set<string> {
   const going = new Set<string>();
   for (const [path, old] of inputs.base) {
     if (inputs.next.has(path)) continue;
-    const raw = projectFile(path, inputs);
+    const raw = currentFile(path, inputs);
     if (raw === null) continue;
     const merge = inputs.entries(path);
     const edited = isBinary(raw) || lf(raw.toString("utf8")) !== old;

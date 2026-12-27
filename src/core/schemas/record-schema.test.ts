@@ -6,7 +6,7 @@ import {
   BASES_DIR,
   directoryRecordSchema,
   installedTemplateRecordSchema,
-  PERSISTENCE_MODES,
+  PERSISTENCES,
   RECORD_FILE,
   RECORD_LOCAL_FILE,
   recordFileFor,
@@ -14,7 +14,7 @@ import {
   templateSetupDir,
   templateSetupFile,
 } from "./record-schema.ts";
-import { parseData } from "./validate.ts";
+import { parseData } from "./schema-validate.ts";
 
 const parseV3 =
   (value: unknown, file = RECORD_FILE) =>
@@ -61,7 +61,7 @@ describe("directoryRecordSchema", () => {
   };
 
   it("exposes record paths and persistence helpers", () => {
-    expect(PERSISTENCE_MODES).toEqual(["committed", "gitignored"]);
+    expect(PERSISTENCES).toEqual(["committed", "gitignored"]);
     expect(recordFileFor("committed")).toBe(RECORD_FILE);
     expect(recordFileFor("gitignored")).toBe(RECORD_LOCAL_FILE);
     expect(BASES_DIR).toBe(".ownctx/bases");

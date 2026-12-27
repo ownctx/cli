@@ -1,5 +1,5 @@
 // node scripts/docs.ts [--check]: generates `docs/reference.md`, `docs/templates/manifest.md`,
-// and `src/core/harnesses.generated.ts` from CLI/schema/rulesync sources.
+// and `src/core/rulesync-targets.generated.ts` from CLI/schema/rulesync sources.
 // With `--check`, validates every generated file without writing and exits 1 on drift.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,14 +9,14 @@ import { listed } from "../src/core/text.ts";
 import { readOrUndefined } from "./docs-files.ts";
 import { type Docs, generate } from "./docs-generate.ts";
 import { stale } from "./docs-stale.ts";
-import { HARNESSES_TABLE, harnessesTable } from "./rulesync-tables.ts";
+import { RULESYNC_TARGETS_FILE, rulesyncTargetsTable } from "./rulesync-tables.ts";
 
 function run(check: boolean): number {
   let docs: Docs;
   try {
     docs = {
       ...generate(program()),
-      [HARNESSES_TABLE]: harnessesTable(),
+      [RULESYNC_TARGETS_FILE]: rulesyncTargetsTable(),
     };
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

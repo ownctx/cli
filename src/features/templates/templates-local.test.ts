@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import { unitFixture } from "../../../test/helpers/unit-fixture.ts";
-import { detectTemplates } from "./templates-local.ts";
+import { scanLocalTemplates } from "./templates-local.ts";
 import { resolveTemplate } from "./templates-resolve.ts";
 
 const MANIFEST = JSON.stringify({
@@ -30,7 +30,7 @@ describe("templates kept in .ownctx/templates/", () => {
       },
     });
     const before = readdirSync(fixture.project, { recursive: true });
-    const detected = detectTemplates(fixture.project);
+    const detected = scanLocalTemplates(fixture.project);
     expect(detected.found).toEqual([
       { id: "house", source: "./.ownctx/templates/house", version: "2.1.0" },
     ]);
@@ -42,7 +42,7 @@ describe("templates kept in .ownctx/templates/", () => {
 
   it("lists nothing when the folder is absent", async () => {
     await using fixture = await unitFixture();
-    expect(detectTemplates(fixture.project)).toEqual({ found: [], skipped: [] });
+    expect(scanLocalTemplates(fixture.project)).toEqual({ found: [], skipped: [] });
   });
 });
 

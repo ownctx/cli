@@ -14,12 +14,8 @@ export async function upgrade(
   out: Output,
 ): Promise<void> {
   checkMultiTemplateFlags(templates, { to: flags.to, var: flags.var });
-  const { root: target } = openWriteCommand(cwd, "ownctx upgrade", flags, out);
-  const from = await runUpgrade(
-    target,
-    templates.length > 0 ? { ...flags, templates } : flags,
-    out,
-  );
+  const { root } = openWriteCommand(cwd, "ownctx upgrade", flags, out);
+  const from = await runUpgrade(root, templates.length > 0 ? { ...flags, templates } : flags, out);
   if (from === null) {
     out.outro(outroFor(false, flags, { applied: "Done.", noop: "Already up to date." }));
     return;

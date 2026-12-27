@@ -19,8 +19,8 @@ import { BatchError, CliError } from "../../core/output.ts";
 import { run } from "../../core/process.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { baseFile, RECORD_FILE, RECORD_LOCAL_FILE } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
-import { initProject } from "../init/init-project.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
+import { installTemplate } from "../install/install-template.ts";
 import { runUpgrade } from "./reconcile-upgrade.ts";
 
 const SETTINGS = { template: undefined, catalogs: [] as const, community: "" };
@@ -106,13 +106,13 @@ describe("multi-template runUpgrade", () => {
     await using tplB = await createFixture(nativeTemplate("beta", "1.0.0", { "beta.md": "b\n" }));
     await using env = await sandbox();
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -145,13 +145,13 @@ describe("multi-template runUpgrade", () => {
     await gitCommitAll(tplB.path);
     await using env = await sandbox({ files: { "README.md": "# Repo\n" } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, gitignored: true, yes: true, trust: true },
       recording(),
@@ -225,13 +225,13 @@ describe("multi-template runUpgrade", () => {
     await gitCommitAll(tplB.path);
     await using env = await sandbox();
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -307,13 +307,13 @@ describe("multi-template runUpgrade", () => {
     await gitCommitAll(tplB.path);
     await using env = await sandbox();
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -356,13 +356,13 @@ describe("multi-template runUpgrade", () => {
     await gitCommitAll(tplB.path);
     await using env = await sandbox();
 
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplA.path, yes: true, trust: true },
       recording(),
       SETTINGS,
     );
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tplB.path, yes: true, trust: true },
       recording(),
@@ -399,12 +399,12 @@ describe("multi-template runUpgrade", () => {
     const trackedGitignore = "node_modules/\n# team custom line\n";
     await using env = await sandbox({ files: { ".gitignore": trackedGitignore } });
 
-    await initProject(
+    await installTemplate(
       env.project,
       {
         template: tpl.path,
         mode: "rulesync",
-        rulesync: "global",
+        rulesyncInstall: "global",
         generated: "ignore",
         harness: ["cursor"],
         yes: true,
@@ -413,7 +413,7 @@ describe("multi-template runUpgrade", () => {
       recording(),
       SETTINGS,
     );
-    expect(existsSync(join(env.project, LOCAL_CONFIG))).toBe(true);
+    expect(existsSync(join(env.project, LOCAL_CONFIG_FILE))).toBe(true);
     expect(readFileSync(join(env.project, ".gitignore"), "utf8")).toBe(trackedGitignore);
 
     // Template v2 updates core rule AND adds a hooks.jsonc (adding "hooks" feature to rulesync.jsonc).
@@ -452,7 +452,7 @@ describe("multi-template runUpgrade", () => {
     const mainConfig = readFileSync(join(env.project, CONFIG_FILE), "utf8");
     expect(mainConfig).toContain('"hooks"');
     expect(mainConfig).not.toContain('"targets"');
-    const localConfig = readFileSync(join(env.project, LOCAL_CONFIG), "utf8");
+    const localConfig = readFileSync(join(env.project, LOCAL_CONFIG_FILE), "utf8");
     expect(localConfig).toContain('"cursor"');
     expect(localConfig).toContain('"gitignoreDestination": "gitexclude"');
   });
@@ -460,7 +460,7 @@ describe("multi-template runUpgrade", () => {
   it("refuses unknown explicit template ID without writing", async () => {
     await using tpl = await createFixture(nativeTemplate("alpha", "1.0.0", { "alpha.md": "a\n" }));
     await using env = await sandbox();
-    await initProject(
+    await installTemplate(
       env.project,
       { template: tpl.path, yes: true, trust: true },
       recording(),

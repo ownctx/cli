@@ -13,6 +13,8 @@ const EXIT_MEANINGS: Readonly<Record<keyof typeof EXIT, string>> = {
   canceled: "canceled: the developer said no, or interrupted a question; nothing was written",
 };
 
+const isExitName = (name: string): name is keyof typeof EXIT => Object.hasOwn(EXIT_MEANINGS, name);
+
 function commandName(command: Command): string {
   const parts: string[] = [];
   let current: Command | null = command;
@@ -85,7 +87,7 @@ export function commandsDoc(root: Command): string[] {
       ["Code", "Meaning"],
       Object.entries(EXIT).map(([name, code]) => [
         `\`${String(code)}\``,
-        new Map(Object.entries(EXIT_MEANINGS)).get(name) ?? "",
+        isExitName(name) ? EXIT_MEANINGS[name] : "",
       ]),
     ),
     "",
@@ -101,7 +103,7 @@ export function commandsDoc(root: Command): string[] {
     "",
     '- Success: `ok: true`, `command` (the active subcommand chain, such as `"install"` or',
     '  `"module add"`), `applied` (whether files were written), `changes` (each `kind` and `path`),',
-    "  `rulesync` (commands run after writing files), `diffs` (when `--diff` is passed: list of",
+    "  `postWriteCommands` (commands run after writing files), `diffs` (when `--diff` is passed: list of",
     "  `{ path, patch }`), `warnings` (any warnings emitted on `stderr`, such as conversion notices or",
     "  gitignored risks; absent when none), `ran` (each rulesync `name` and exact `version` that ran;",
     "  absent when none did), `written`, `report` (command-specific data when present, such as",

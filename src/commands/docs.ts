@@ -3,17 +3,19 @@
 import type { Output } from "../core/output.ts";
 import {
   listDocTopics,
-  listSchemaTopics,
+  listSchemas,
   readDocTopic,
-  readSchemaTopic,
-} from "../features/docs/docs.ts";
+  readSchema,
+} from "../features/docs/docs-topics.ts";
 import { printReport } from "./scoped-command.ts";
 
+const stripTrailingNewline = (text: string): string => text.replace(/\n$/u, "");
+
 /** Runs `ownctx docs [topic]`, listing all topics or printing raw Markdown for `topic`. */
-export function docsCommand(topic: string | undefined, out: Output): void {
+export function docs(topic: string | undefined, out: Output): void {
   if (topic === undefined) {
     const topics = listDocTopics();
-    const schemas = listSchemaTopics();
+    const schemas = listSchemas();
     if (out.json) {
       printReport(out, { topics, schemas });
       return;
@@ -33,15 +35,15 @@ export function docsCommand(topic: string | undefined, out: Output): void {
     printReport(out, doc);
     return;
   }
-  out.say(doc.content.replace(/\n$/u, ""));
+  out.say(stripTrailingNewline(doc.content));
 }
 
 /** Runs `ownctx docs schema [name]` (default `"manifest"`), printing raw JSON Schema or JSON envelope. */
-export function docsSchemaCommand(name: string | undefined, out: Output): void {
-  const schema = readSchemaTopic(name);
+export function docsSchema(name: string | undefined, out: Output): void {
+  const schema = readSchema(name);
   if (out.json) {
     printReport(out, schema);
     return;
   }
-  out.say(schema.content.replace(/\n$/u, ""));
+  out.say(stripTrailingNewline(schema.content));
 }

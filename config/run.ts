@@ -63,8 +63,8 @@ const e2eReads = [
 // reporter replaces the default one, and with it the `::error` annotations a GitHub Actions run shows
 // under a failing step (scripts/gate.ts), so that reporter is named too.
 const REPORTERS = "--reporter=agent --reporter=github-actions";
-const testLevel = (level: string, input: readonly string[]) => ({
-  command: `${nodeEnv} vp test run --project ${level} ${REPORTERS}`,
+const testProject = (project: string, input: readonly string[]) => ({
+  command: `${nodeEnv} vp test run --project ${project} ${REPORTERS}`,
   cache: { ...gateCache, input: [...input], output: [] },
 });
 
@@ -94,10 +94,10 @@ export const run = {
     // tracing its thousands of child processes filled /tmp with `vite-task-fspy-*.shm` (exit 135), and
     // a traced task cannot start the cached `vp run` that the tests of `scripts/gate.ts`
     // and the shipped gate contract run ("Failed to spawn process: Invalid argument").
-    "test:core": testLevel("core", coreReads),
-    // Deferred out of gate:changed (`leftOutOfChanged`), run by `npm run gate` and CI.
-    "test:commands": testLevel("commands", commandsReads),
-    "test:e2e": testLevel("e2e", e2eReads),
+    "test:core": testProject("core", coreReads),
+    // Deferred out of gate:changed (`deferredFromChanged`), run by `npm run gate` and CI.
+    "test:commands": testProject("commands", commandsReads),
+    "test:e2e": testProject("e2e", e2eReads),
     // Standalone tasks excluded from `gate:changed` and `gate` unless explicitly named.
     pack: { command: `${nodeEnv} vp pack`, cache: gateCache },
     test: { command: ["vp run test:core", "vp run test:commands", "vp run test:e2e"] },
@@ -107,7 +107,10 @@ export const run = {
 // Steps left out of `gate:changed` unless named, which `scripts/gate.ts` reads: heavier test
 // suites stay deferred to `npm run gate` and CI so the inner loop remains fast without losing
 // pre-push coverage.
-export const leftOutOfChanged: readonly (keyof typeof run.tasks)[] = ["test:commands", "test:e2e"];
+export const deferredFromChanged: readonly (keyof typeof run.tasks)[] = [
+  "test:commands",
+  "test:e2e",
+];
 
 // Standalone tasks skipped by both `gate:changed` and `gate` (`--full`) unless explicitly named.
 export const standaloneTasks: readonly (keyof typeof run.tasks)[] = ["pack", "test"];

@@ -15,7 +15,7 @@ import {
   checkPolicyUntrusted,
   checkSourceAllowed,
   evaluateInstalledPolicyCompliance,
-  filterAllowedChannels,
+  filterAllowedRulesyncInstall,
   filterAllowedGenerated,
   filterAllowedHarnesses,
   filterAllowedModes,
@@ -200,7 +200,7 @@ describe("policy enforcement guards and choice filters", () => {
     expect(filterAllowedHarnesses(["agentsmd", "copilot", "cursor"], policy)).toEqual(["copilot"]);
     expect(filterAllowedModes(["rulesync", "native"], policy)).toEqual(["native"]);
     expect(filterAllowedGenerated(["ignore", "commit"], policy)).toEqual(["commit"]);
-    expect(filterAllowedChannels(["repo", "global"], policy)).toEqual(["global"]);
+    expect(filterAllowedRulesyncInstall(["repo", "global"], policy)).toEqual(["global"]);
   });
 });
 
@@ -239,7 +239,7 @@ describe("evaluateInstalledPolicyCompliance", () => {
     const issues = evaluateInstalledPolicyCompliance({
       root: "/work/app",
       records,
-      localTargets: ["cursor"],
+      localHarnesses: ["cursor"],
       scope: "user",
       policy: {
         allowedScopes: ["project"],

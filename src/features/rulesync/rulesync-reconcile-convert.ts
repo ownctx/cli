@@ -3,15 +3,15 @@
 import { filesUnder, textOf } from "../../core/files.ts";
 import { lf } from "../../core/text.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
-import { CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
-import { generation } from "../../engines/rulesync/rulesync-native.ts";
+import { CONFIG_FILE, generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
+import { runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isRootRule } from "../../engines/rulesync/rulesync-rules.ts";
 import { isShared } from "../../engines/rulesync/rulesync-shared.ts";
-import { harnessFeatures, harnessHooks, harnessTarget } from "./rulesync-init-native.ts";
+import { harnessHooks, harnessTarget } from "./rulesync-install-native.ts";
 import { importedSources } from "./rulesync-reconcile-imported.ts";
 
-export interface Converted {
+export interface ConvertedSides {
   /** The stored base in next's form. */
   readonly base: ReadonlyMap<string, string>;
   /**
@@ -22,7 +22,7 @@ export interface Converted {
 }
 
 /** What a conversion reads: the stored base, next's render, its answers, and the rulesync that runs. */
-export interface Conversion {
+export interface ModeConversion {
   readonly root: string;
   readonly stored: ReadonlyMap<string, string>;
   readonly next: ReadonlyMap<string, string>;
@@ -30,19 +30,20 @@ export interface Conversion {
   readonly rulesync: Rulesync;
 }
 
-// The tool's files rulesync generates from `sources` for every feature those sources ship.
-async function toolFiles(
+// The target's files rulesync generates from `sources` for every feature those sources ship.
+async function generateTargetFiles(
   sources: Readonly<Record<string, string>>,
-  tool: string,
+  target: string,
   rulesync: Rulesync,
 ): Promise<ReadonlyMap<string, string>> {
   const paths = Object.keys(sources);
   if (paths.length === 0) return new Map();
-  return (await generation({ ...sources }, [tool], rulesync, harnessFeatures(paths))).files;
+  return (await runNativeGenerate({ ...sources }, [target], rulesync, generationFeatures(paths)))
+    .files;
 }
 
-// `files` with its root rule at `path`, next's: the import names the rule it makes from the tool's root
-// file after the project rule.
+// `files` with its root rule at `path`, next's: the import names the rule it makes from the harness's
+// root file after the project rule.
 function withRoot(files: Map<string, string>, path: string | undefined): Map<string, string> {
   const found = [...files].find(([, content]) => isRootRule(content));
   if (path === undefined || found === undefined || found[0] === path || files.has(path))
@@ -64,9 +65,9 @@ function oursOf(
 }
 
 async function toNativeSides(
-  c: Pick<Conversion, "root" | "stored" | "next" | "rulesync">,
-  tool: string,
-): Promise<Converted> {
+  c: Pick<ModeConversion, "root" | "stored" | "next" | "rulesync">,
+  target: string,
+): Promise<ConvertedSides> {
   const { root, stored, next, rulesync } = c;
   const own = filesUnder(root, ".rulesync").map((rel) => `.rulesync/${rel}`);
   const sources = [...own, CONFIG_FILE].flatMap((path) => {
@@ -75,14 +76,14 @@ async function toNativeSides(
   });
   const project = Object.fromEntries(sources.filter(([path]) => path !== CONFIG_FILE));
   const [baseGenerated, oursGenerated] = await Promise.all([
-    toolFiles(Object.fromEntries(stored), tool, rulesync),
-    toolFiles(project, tool, rulesync),
+    generateTargetFiles(Object.fromEntries(stored), target, rulesync),
+    generateTargetFiles(project, target, rulesync),
   ]);
-  // The project's sources and config, carried into the tool's files: base holds them as the project
-  // does, so they go as unedited files next drops, unless the caller keeps them.
+  // The project's sources and config, carried into the harness's files: base holds them as the
+  // project does, so they go as unedited files next drops, unless the caller keeps them.
   const base = new Map([...baseGenerated, ...sources]);
   const ours = oursOf(oursGenerated, baseGenerated, next);
-  // If a non-shared tool file on disk holds content matching neither base nor `.rulesync/`'s
+  // If a non-shared harness file on disk holds content matching neither base nor `.rulesync/`'s
   // generated output, let reconcile read disk against an empty base so 3-way merge stages the
   // collision under `.ownctx/conflicts/` with `PROCEDURE.md` instead of overwriting it.
   for (const path of new Set([...baseGenerated.keys(), ...next.keys()])) {
@@ -103,14 +104,14 @@ async function toNativeSides(
 }
 
 /** Converts the stored base and the project's files into next's form (`c.answers.mode`). */
-export async function convertedSides(c: Conversion): Promise<Converted> {
+export async function convertModeSides(c: ModeConversion): Promise<ConvertedSides> {
   const { root, stored, next, answers, rulesync } = c;
-  const tool = harnessTarget(answers);
-  if (answers.mode === "native") return toNativeSides(c, tool);
+  const target = harnessTarget(answers);
+  if (answers.mode === "native") return toNativeSides(c, target);
   const hooks = await harnessHooks(answers, rulesync);
   const [base, ours] = await Promise.all([
-    importedSources(rulesync, tool, { files: stored }, hooks),
-    importedSources(rulesync, tool, { root }, hooks),
+    importedSources(rulesync, target, { files: stored }, hooks),
+    importedSources(rulesync, target, { root }, hooks),
   ]);
   const rule = [...next].find(
     ([path, content]) => path.startsWith(".rulesync/rules/") && isRootRule(content),

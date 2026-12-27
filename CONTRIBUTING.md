@@ -27,7 +27,7 @@ npx vp check               # standalone format + lint + type-check
 Task-specific commands (run when your change needs them):
 
 ```sh
-npm run context            # regenerate local tool files from .rulesync/ after pulls or context edits
+npm run context            # regenerate local harness files from .rulesync/ after pulls or context edits
 npm run docs:write         # regenerate docs/reference.md, docs/templates/manifest.md, and generated tables
 npx vp run pack            # build dist/ (cache-restorable)
 node dist/cli.mjs --help   # run the packed CLI locally
@@ -97,7 +97,7 @@ Every request, task, or question names its target with one of two labels.
 Where the two meet:
 
 - **Generated package files**: `scripts/docs.ts` generates `docs/reference.md`, `docs/templates/manifest.md`,
-  and `src/core/harnesses.generated.ts`; run `npm run docs:write` instead of editing them by hand.
+  and `src/core/rulesync-targets.generated.ts`; run `npm run docs:write` instead of editing them by hand.
 - **Rendered `oc-*` files**: see `.rulesync/rules/template-practices.md` for syncing `oc-*` copies from
   `ownctx/templates` (`spec-driven`) and applying clean in-place `[repository]` customizations. Hand-written rules in
   `.rulesync/rules/` (`project.md`, `cli.md`, `docs.md`, `tests.md`, `template-practices.md`, and `lib-*.md`)
@@ -111,14 +111,17 @@ Where the two meet:
 ### Terms
 
 - **harness**: the lowercase agent product ID (`claudecode`, `antigravity-cli`, `codexcli`, `cursor`, `windsurf`,
-  `orca`, etc.) passed to `--harness` without any `rulesync:` prefix and stored in `.ownctx/record.json`.
+  `orca`, etc.) passed to `--harness` without any `rulesync:` prefix and stored in `.ownctx/record.json` (in
+  user-facing prose, write `"AI coding agent"`).
 - **target**: Rulesync's canonical destination id (`claudecode`, `codexcli`, `antigravity-cli`, etc.) accepted directly
   by `--harness` and `--from`; in a task runner, a named task (`gate:changed`, `gate`).
-- **tool**: an agent tool class or CLI program (`npm`, `git`), never a harness.
+- **tool**: an agent tool class or CLI program (`npm`, `git`, `rulesync`), never a harness.
 - **format / engine**: a template's file format (`rulesync` or any lowercase native harness id) and its renderer in
   `src/engines/`.
-- **mode / channel**: what a host project keeps (`rulesync` sources vs `native` harness files) and where mode `rulesync`
-  installs `rulesync` (`repo` or `global`).
+- **mode / channel (`rulesyncInstall`)**: what a host project keeps (`rulesync` sources vs `native` harness files) and
+  where mode `rulesync` installs Rulesync (`repo` or `global`) — stored as `channel` in `.ownctx/record.json` and
+  exposed as `ownctx.rulesync.channel` in Liquid, configured via `--rulesync-install` on the CLI or `rulesyncInstall`
+  in `managed.json`.
 - **template / catalog / module**: a LiquidJS template folder (`manifest.json` + `files/`), a git repository listing
   templates (`ownctx templates`), and an optional template feature toggled with `ownctx module add` and
   `ownctx module remove`.

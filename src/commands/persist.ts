@@ -2,28 +2,28 @@
 // into committed `.ownctx/record.json` or demotes committed templates into `.ownctx/record.local.json`.
 import type { Output } from "../core/output.ts";
 import type { Persistence } from "../core/schemas/record-schema.ts";
-import { type PersistFlags, persistTemplates } from "../features/persist/persist.ts";
+import { type PersistFlags, persistTemplates } from "../features/persist/persist-templates.ts";
 import { openWriteCommand, outroFor } from "./scoped-command.ts";
 
 /** Runs `ownctx persist <committed|gitignored> [templates...]` in `cwd`. */
 export async function persist(
   cwd: string,
-  targetPersistence: Persistence,
+  persistence: Persistence,
   flags: PersistFlags & { readonly templates?: readonly string[] | undefined },
   out: Output,
 ): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx persist", flags, out);
+  const { root } = openWriteCommand(cwd, "ownctx persist", flags, out);
   const { templates, ...persistFlags } = flags;
   const result = await persistTemplates({
-    root: target,
-    target: targetPersistence,
+    root,
+    persistence,
     templates: templates !== undefined && templates.length > 0 ? templates : undefined,
     flags: persistFlags,
     out,
   });
   out.outro(
     outroFor(result.applied, flags, {
-      applied: `Moved ${result.moved.join(", ")} to ${targetPersistence}.`,
+      applied: `Moved ${result.moved.join(", ")} to ${persistence}.`,
       noop: "Nothing to change.",
     }),
   );

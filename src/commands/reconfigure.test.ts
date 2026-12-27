@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cli, terminal } from "../../test/helpers/in-process.ts";
 import { read } from "../../test/helpers/project.ts";
-import { RECORD, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, recordedIn } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
 import { confirm, multiselect, select, text } from "../core/prompts.ts";
 
@@ -68,7 +68,7 @@ describe("ownctx reconfigure", () => {
     expect(out.exitCode()).toBe(0);
     expect(read(project.project, "CLAUDE.md")).toBe("# Team: platform\n");
     expect(read(project.project, ".claude/rules/extra.md")).toBe("# Extra for platform\n");
-    const rec = v3RecordedIn(project.project, RECORD);
+    const rec = recordedIn(project.project, RECORD);
     expect(rec.templates["alpha"]?.modules).toEqual(["extra"]);
     expect(rec.templates["alpha"]?.variables["team"]).toBe("platform");
     // Unselected template beta stays untouched.

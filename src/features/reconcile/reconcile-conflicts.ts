@@ -1,7 +1,7 @@
 // The conflicts a reconcile leaves to the agent:
 // staged after the yes and before the flush, so a staging failure writes nothing, and the failure naming
 // them, exit 1, raised only once rulesync ran on the consistent tree.
-import { type ConflictBatch, type Staged, stageConflicts } from "../../core/conflicts.ts";
+import { type ConflictBatch, type StagedConflict, stageConflicts } from "../../core/conflicts.ts";
 import { CliError, type Output } from "../../core/output.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 
@@ -9,7 +9,7 @@ import type { Answers } from "../../core/schemas/record-schema.ts";
 export async function stage(options: {
   readonly root: string;
   readonly answers: Answers;
-  readonly conflicts: readonly Staged[];
+  readonly conflicts: readonly StagedConflict[];
   readonly out: Output;
   readonly templateId?: string | undefined;
   readonly batch?: ConflictBatch | undefined;
@@ -19,7 +19,7 @@ export async function stage(options: {
   const tagged =
     templateId === undefined
       ? conflicts
-      : conflicts.map((entry): Staged => ({
+      : conflicts.map((entry): StagedConflict => ({
           path: entry.path,
           content: entry.content,
           binary: entry.binary,
@@ -38,7 +38,7 @@ export async function stage(options: {
 /** Once rulesync ran: exit 1 while a conflict is left, `done` saying what was written. */
 export function checkStaged(
   done: string,
-  conflicts: readonly Staged[],
+  conflicts: readonly StagedConflict[],
   staged: readonly string[],
 ): void {
   const procedure = staged.at(-1);

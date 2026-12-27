@@ -29,10 +29,12 @@ export interface PostWrite {
   /** Warnings emitted before the preview (even when there are no file changes). */
   readonly warnings: () => readonly string[];
   /**
-   * Commands shown under `Then runs:` and in `--json`'s `rulesync` field when there are changes;
-   * may emit warnings to `out`.
+   * Commands shown under `Then runs:` and in `--json`'s `postWriteCommands` field when there are
+   * changes; may emit warnings to `out`.
    */
-  readonly commands: (out: Pick<Output, "warn">) => Promise<readonly string[]> | readonly string[];
+  readonly commands: (
+    out: Pick<Output, "warn" | "warnings">,
+  ) => Promise<readonly string[]> | readonly string[];
   /** Runs the post-write commands after files are flushed and empty folders pruned. */
   readonly run: (out: Pick<Output, "spin" | "warn" | "wrote">) => Promise<void>;
   /**
@@ -45,7 +47,7 @@ export interface PostWrite {
 export interface PlanResult {
   readonly applied: boolean;
   readonly changes: readonly Change[];
-  readonly rulesync: readonly string[];
+  readonly postWriteCommands: readonly string[];
   readonly diffs?: readonly FileDiff[] | undefined;
   readonly ran: readonly unknown[];
   readonly written: readonly string[];
@@ -86,6 +88,13 @@ export interface PlanOptions {
    * skill folder left without its SKILL.md, even an empty one.
    */
   readonly pruned?: readonly string[];
+  /** Optional directory-pruning guard options forwarded to `pruneFolders`. */
+  readonly pruneOptions?: Parameters<typeof pruneFolders>[2] | undefined;
+  /**
+   * Runs after `tree.flush()`, `applyExternalFileEdits()`, and `pruneFolders()`, and before
+   * `postWrite.run(out)`. Returns extra written paths included in `out.wrote(...)`.
+   */
+  readonly afterFlush?: (() => readonly string[]) | undefined;
   /** Runs last, once post-write ran. */
   readonly after?: () => void;
   /**
@@ -94,12 +103,20 @@ export interface PlanOptions {
    * none is stored without it.
    */
   readonly next?: ReadonlyMap<string, string>;
-  /** Owning template ID for format-3 `.ownctx/bases/<id>.json` storage. */
+  /** Owning template ID for `.ownctx/bases/<id>.json` storage. */
   readonly templateId?: string | undefined;
   /** Target persistence file for `templateId`'s record hash (default `"committed"`). */
   readonly persistence?: Persistence | undefined;
   /** Planned external-to-`Tree` edits (such as `$GIT_COMMON_DIR/info/exclude` in linked worktrees). */
   readonly externalEdits?: readonly ExternalFileEdit[] | undefined;
+  /** Extra planned changes outside `Tree` and `externalEdits` (such as user-scope global cleanups). */
+  readonly extraChanges?: readonly Change[] | undefined;
+  /** Lazy unified diffs for `extraChanges`, evaluated only when `flags.diff === true`. */
+  readonly extraDiffs?: (() => readonly FileDiff[]) | undefined;
+  /** Custom dry-run completion message (defaults to `"Dry run: nothing was written."`). */
+  readonly dryRunMessage?: string | undefined;
+  /** Skip calling `out.preview` when the caller already displayed the preview before confirming. */
+  readonly skipPreview?: boolean | undefined;
   /** Optional post-write commands, pre-preview warnings, and run reporting (`rulesync-plan.ts`). */
   readonly postWrite?: PostWrite | undefined;
   /** Multi-template batch mode options (hoisted conflict handling and deferred JSON printing). */
@@ -118,11 +135,26 @@ export function sayDiffs(
   return diffs;
 }
 
+function sayPlanDiffs(
+  out: Pick<Output, "diff">,
+  options: {
+    readonly root: string;
+    readonly tree: Readonly<Tree>;
+    readonly externalEdits: readonly ExternalFileEdit[];
+    readonly extraDiffs: readonly FileDiff[];
+  },
+): readonly FileDiff[] {
+  const { root, tree, externalEdits, extraDiffs } = options;
+  const diffs = [...sayDiffs(root, tree, out, externalEdits), ...extraDiffs];
+  for (const diff of extraDiffs) out.diff(formatDiffBlock(diff));
+  return diffs;
+}
+
 interface PlanExecutionContext {
   readonly changes: readonly Change[];
   readonly treeChanges: readonly Change[];
   readonly externalEdits: readonly ExternalFileEdit[];
-  readonly rulesync: readonly string[];
+  readonly postWriteCommands: readonly string[];
   readonly writtenBefore: number;
   readonly warningsBefore: number;
 }
@@ -133,13 +165,13 @@ function buildFinish(
   ctx: PlanExecutionContext,
 ): (applied: boolean, diffs?: readonly FileDiff[]) => PlanResult {
   const { report, postWrite, batch } = options;
-  const { changes, rulesync, writtenBefore, warningsBefore } = ctx;
+  const { changes, postWriteCommands, writtenBefore, warningsBefore } = ctx;
   return (applied: boolean, diffs?: readonly FileDiff[]): PlanResult => {
     const ran = postWrite?.ran(out) ?? [];
     const result: PlanResult = {
       applied,
       changes,
-      rulesync,
+      postWriteCommands,
       ...(diffs === undefined ? {} : { diffs }),
       ran,
       written: out.written().slice(writtenBefore),
@@ -151,7 +183,7 @@ function buildFinish(
         okDocument(out, {
           applied,
           changes,
-          rulesync,
+          postWriteCommands,
           ...(diffs === undefined ? {} : { diffs }),
           ran,
           ...(report === undefined ? {} : { report }),
@@ -183,19 +215,19 @@ async function confirmAndFlush(
   if (ctx.externalEdits.length > 0) {
     wrotePaths.push(...applyExternalFileEdits(ctx.externalEdits));
   }
+  pruneFolders(root, options.pruned ?? [], options.pruneOptions);
+  if (options.afterFlush !== undefined) {
+    wrotePaths.push(...options.afterFlush());
+  }
   out.wrote(wrotePaths);
-  pruneFolders(root, options.pruned ?? []);
   await postWrite?.run(out);
   options.after?.();
 }
 
-/**
- * Shows the plan (each create, update, and delete, including any external-to-`Tree` edits and
- * post-write commands), then writes it on `--yes` or the developer's yes; `--dry-run` only shows
- * it, and `--diff` shows it with unified diffs (and emits `diffs` under `--json`). Returns the
- * structured `PlanResult`.
- */
-export async function applyPlanDetailed(out: Output, options: PlanOptions): Promise<PlanResult> {
+async function preparePlanContext(
+  out: Output,
+  options: PlanOptions,
+): Promise<PlanExecutionContext> {
   const { root, tree, flags, postWrite, batch } = options;
   const externalEdits = options.externalEdits ?? [];
   // No write while conflicts are staged, unless --force bypasses them or a batch caller hoisted it.
@@ -218,30 +250,53 @@ export async function applyPlanDetailed(out: Output, options: PlanOptions): Prom
     kind: edit.kind,
     path: edit.displayPath,
   }));
-  const changes: readonly Change[] = [...treeChanges, ...externalChanges];
-  const rulesync =
+  const changes: readonly Change[] = [
+    ...treeChanges,
+    ...externalChanges,
+    ...(options.extraChanges ?? []),
+  ];
+  const postWriteCommands =
     changes.length === 0 || postWrite === undefined ? [] : await postWrite.commands(out);
   // Said before the preview, so before any write; kept for a failure's document too.
   if (postWrite !== undefined) out.warn(postWrite.warnings());
 
-  const ctx: PlanExecutionContext = {
+  return {
     changes,
     treeChanges,
     externalEdits,
-    rulesync,
+    postWriteCommands,
     writtenBefore: out.written().length,
     warningsBefore: out.warnings().length,
   };
+}
+
+/**
+ * Shows the plan (each create, update, and delete, including any external-to-`Tree` edits, extra
+ * changes, and post-write commands), then writes it on `--yes` or the developer's yes; `--dry-run`
+ * only shows it, and `--diff` shows it with unified diffs (and emits `diffs` under `--json`).
+ * Returns the structured `PlanResult`.
+ */
+export async function applyPlanDetailed(out: Output, options: PlanOptions): Promise<PlanResult> {
+  const { root, tree, flags } = options;
+  const ctx = await preparePlanContext(out, options);
   const finish = buildFinish(out, options, ctx);
 
-  if (changes.length === 0) {
-    out.say("Nothing to change: the project has every file.");
+  if (ctx.changes.length === 0) {
+    out.say("Nothing to change: all files are up to date.");
     return finish(false, flags.diff === true ? [] : undefined);
   }
-  out.preview(changes, rulesync);
+  if (options.skipPreview !== true) out.preview(ctx.changes, ctx.postWriteCommands);
   if (previewOnly(flags)) {
-    const diffs = flags.diff === true ? sayDiffs(root, tree, out, externalEdits) : undefined;
-    out.say("Dry run: nothing was written.");
+    const diffs =
+      flags.diff === true
+        ? sayPlanDiffs(out, {
+            root,
+            tree,
+            externalEdits: ctx.externalEdits,
+            extraDiffs: options.extraDiffs?.() ?? [],
+          })
+        : undefined;
+    out.say(options.dryRunMessage ?? "Dry run: nothing was written.");
     return finish(false, diffs);
   }
   await confirmAndFlush(out, options, ctx);

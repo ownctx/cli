@@ -2,8 +2,8 @@
 // lists available and active modules per installed template read-only.
 import type { Output } from "../core/output.ts";
 import { resolveScope } from "../core/scope.ts";
-import { changeModule, listModules, type ModuleFlags } from "../features/init/init-module.ts";
-import { userSettings } from "../features/templates/templates-config.ts";
+import { changeModule, listModules, type ModuleFlags } from "../features/install/install-module.ts";
+import { loadSettings } from "../features/templates/templates-config.ts";
 import {
   openWriteCommand,
   outroFor,
@@ -19,13 +19,13 @@ export async function moduleAdd(
   flags: ModuleFlags,
   out: Output,
 ): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx module add", flags, out);
+  const { root } = openWriteCommand(cwd, "ownctx module add", flags, out);
   const changed = await changeModule({
-    root: target,
+    root,
     change: { module, on: true },
     flags,
     out,
-    settings: userSettings(),
+    settings: loadSettings(),
   });
   if (changed?.applied === true) {
     out.say(`${module} is on.`);
@@ -44,13 +44,13 @@ export async function moduleRemove(
   flags: ModuleFlags,
   out: Output,
 ): Promise<void> {
-  const { root: target } = openWriteCommand(cwd, "ownctx module remove", flags, out);
+  const { root } = openWriteCommand(cwd, "ownctx module remove", flags, out);
   const changed = await changeModule({
-    root: target,
+    root,
     change: { module, on: false },
     flags,
     out,
-    settings: userSettings(),
+    settings: loadSettings(),
   });
   if (changed === null) {
     printNoOp(out, `${module} is not on: nothing to remove.`, { diff: flags.diff });
@@ -66,13 +66,13 @@ export async function moduleRemove(
 }
 
 /** Runs `ownctx module list` in `cwd` (or user scope when `--scope user` / `-u` is passed). */
-export async function moduleListCommand(
+export async function moduleList(
   cwd: string,
   flags: ScopeFlags & { readonly template?: string | undefined },
   out: Output,
 ): Promise<void> {
-  const { root: target } = resolveScope(cwd, { scope: flags.scope, user: flags.user });
-  const listed = await listModules(target, { template: flags.template }, out);
+  const { root } = resolveScope(cwd, { scope: flags.scope, user: flags.user });
+  const listed = await listModules(root, { template: flags.template }, out);
   if (out.json) {
     printReport(out, { templates: listed });
     return;

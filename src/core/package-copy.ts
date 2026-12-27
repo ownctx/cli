@@ -6,7 +6,7 @@ import { findPackageJSON } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as v from "valibot";
-import { isTable } from "./jsonc.ts";
+import { isJsonRecord } from "./jsonc.ts";
 
 /**
  * Whether `dir` is a workspace root: it declares workspaces (npm, yarn, pnpm), and its members share its
@@ -16,7 +16,7 @@ export function workspaceRoot(dir: string): boolean {
   if (existsSync(join(dir, "pnpm-workspace.yaml"))) return true;
   try {
     const manifest: unknown = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-    return isTable(manifest) && manifest["workspaces"] !== undefined;
+    return isJsonRecord(manifest) && manifest["workspaces"] !== undefined;
   } catch {
     return false;
   }
@@ -79,10 +79,10 @@ export function projectCopy(name: string, root: string): PackageCopy | null {
 export function declares(name: string, root: string): boolean {
   try {
     const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-    if (!isTable(manifest)) return false;
+    if (!isJsonRecord(manifest)) return false;
     return ["dependencies", "devDependencies"].some((field) => {
       const deps = manifest[field];
-      return isTable(deps) && Object.hasOwn(deps, name);
+      return isJsonRecord(deps) && Object.hasOwn(deps, name);
     });
   } catch {
     return false;

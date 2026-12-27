@@ -26,7 +26,7 @@ export const RECORDED = {
 /** The pin of a template this version renders only once it fetches npm sources. */
 export const NPM_PIN = { ...RECORDED.template, source: "npm", package: "@acme/template" } as const;
 
-const V3Template = v.object({
+const RecordTemplate = v.object({
   template: v.looseObject({ id: v.string(), version: v.string(), source: v.string() }),
   format: v.string(),
   mode: v.string(),
@@ -37,20 +37,20 @@ const V3Template = v.object({
   base: v.optional(v.string()),
 });
 
-const V3Recorded = v.strictObject({
+const RecordedState = v.strictObject({
   ownctx: v.string(),
   scope: v.optional(v.string()),
   rulesync: v.optional(v.string()),
   channel: v.optional(v.string()),
   generated: v.optional(v.string()),
-  templates: v.record(v.string(), V3Template),
+  templates: v.record(v.string(), RecordTemplate),
 });
 
-/** Reads a format-3 multi-template record (`RECORD` or `RECORD_LOCAL`) independently of `src/` schemas. */
-export const v3RecordedIn = (root: string, file: string = RECORD) =>
-  v.parse(V3Recorded, JSON.parse(read(root, file)));
+/** Reads a multi-template record (`RECORD` or `RECORD_LOCAL`) independently of `src/` schemas. */
+export const recordedIn = (root: string, file: string = RECORD) =>
+  v.parse(RecordedState, JSON.parse(read(root, file)));
 
-interface V3RecordOptions {
+interface RecordOptions {
   readonly id?: string;
   readonly template?: Readonly<Record<string, unknown>>;
   readonly format?: string;
@@ -63,7 +63,7 @@ interface V3RecordOptions {
   readonly scope?: "project" | "user";
 }
 
-const rulesyncFields = (mode: "rulesync" | "native", options: V3RecordOptions) =>
+const rulesyncFields = (mode: "rulesync" | "native", options: RecordOptions) =>
   mode === "rulesync"
     ? {
         rulesync: pkg.devDependencies.rulesync,
@@ -72,8 +72,8 @@ const rulesyncFields = (mode: "rulesync" | "native", options: V3RecordOptions) =
       }
     : {};
 
-/** Builds a format-3 `.ownctx/record.json` string with one template entry for fixture tests. */
-export const v3RecordWith = (options: V3RecordOptions = {}): string => {
+/** Builds a multi-template `.ownctx/record.json` string with one template entry for fixture tests. */
+export const recordWith = (options: RecordOptions = {}): string => {
   const id = options.id ?? manifest.id;
   const mode = options.mode ?? "rulesync";
   return `${JSON.stringify(

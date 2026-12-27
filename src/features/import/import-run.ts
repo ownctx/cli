@@ -3,7 +3,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { isTable } from "../../core/jsonc.ts";
+import { isJsonRecord } from "../../core/jsonc.ts";
 import type { Config } from "../../engines/rulesync/rulesync-config.ts";
 import { filesUnder, writeFiles } from "../../core/files.ts";
 import { splitFrontMatter, YAML_READ } from "../../core/front-matter.ts";
@@ -32,7 +32,7 @@ export function dataOf(text: string): Config | null {
   try {
     const data: unknown = parseYaml(split.yaml, YAML_READ);
     if (data === null || data === undefined) return {};
-    return isTable(data) ? data : null;
+    return isJsonRecord(data) ? data : null;
   } catch {
     return null;
   }
@@ -45,18 +45,18 @@ export async function isFile(path: string): Promise<boolean> {
 }
 
 /** What `rulesync import` gave for one target: the `.rulesync/` files and its warnings, as it wrote them. */
-export interface Imported {
+export interface ImportResult {
   readonly files: readonly (readonly [string, string])[];
   readonly warnings: readonly string[];
 }
 
 /** The project files one import reads; its root files are copied without their own front matter. */
-export interface Copy {
+export interface ImportFileSet {
   readonly paths: readonly string[];
   readonly roots: readonly string[];
 }
 
-async function copyInto(root: string, dir: string, sources: Copy): Promise<void> {
+async function copyInto(root: string, dir: string, sources: ImportFileSet): Promise<void> {
   const texts = await Promise.all(sources.paths.map((path) => readFile(join(root, path), "utf8")));
   await writeFiles(
     dir,
@@ -76,7 +76,7 @@ interface Attempt {
 
 // One import, refused with rulesync's output when its --json document does not say `success`; what it
 // skipped is read from no message: its warnings are passed on as they are.
-async function attempt(job: Attempt): Promise<Imported> {
+async function attempt(job: Attempt): Promise<ImportResult> {
   const result = await startImport(job.rulesync, job.dir, job.target);
   checkImported(result);
   const paths = filesUnder(job.dir, ".rulesync").map((path) => `.rulesync/${path}`);
@@ -118,7 +118,7 @@ export async function untrack(
   if (!result.ok)
     throw new CliError(
       "GIT_FAILED",
-      `untracking the imported originals failed (${failureLine(result)}); nothing was written: untrack them by hand with git --literal-pathspecs rm --cached -- ${paths.map((p) => quoted(p)).join(" ")}, then run init again`,
+      `untracking the imported originals failed (${failureLine(result)}); nothing was written: untrack them by hand with git --literal-pathspecs rm --cached -- ${paths.map((p) => quoted(p)).join(" ")}, then run ownctx install again`,
     );
 }
 
@@ -126,9 +126,9 @@ export async function untrack(
 export async function importIn(
   rulesync: Rulesync,
   paths: { readonly root: string; readonly dir: string },
-  sources: Copy,
+  sources: ImportFileSet,
   target: string,
-): Promise<Imported> {
+): Promise<ImportResult> {
   await copyInto(paths.root, paths.dir, sources);
   return attempt({ rulesync, dir: paths.dir, target });
 }

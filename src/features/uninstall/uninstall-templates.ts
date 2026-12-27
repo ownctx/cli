@@ -1,0 +1,353 @@
+// `ownctx uninstall [template...]` use case: safe-by-default multi-template uninstall across
+// project and user scopes. Verifies `.ownctx/bases/<id>.json`, preserves user and sibling shared
+// JSONC entries, and stages modified template files in `.ownctx/conflicts/` unless `--discard-edits`/`--force`.
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import pkg from "../../../package.json" with { type: "json" };
+import {
+  checkNoConflicts,
+  clearConflicts,
+  type StagedConflict,
+  stageConflicts,
+  stagingDir,
+} from "../../core/conflicts.ts";
+import { buildDiffs, type FileDiff } from "../../core/diff.ts";
+import {
+  applyUserOutputCleanPlan,
+  type UserOutputCleanPlan,
+  isProtectedUserRoot,
+} from "../../core/user-outputs-clean.ts";
+import { writeUserOutputs } from "../../core/user-outputs.ts";
+import type { ExternalFileEdit } from "../../core/ignore-block.ts";
+import {
+  canAsk,
+  canceled,
+  checkCanConfirm,
+  CliError,
+  okDocument,
+  type Output,
+  previewOnly,
+  type WriteFlags,
+} from "../../core/output.ts";
+import { cleanupEmptyOwnctx, readAllRecords } from "../../core/record.ts";
+import { effectiveScope } from "../../core/scope.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
+import {
+  type AllRecords,
+  GENERATED_FILE,
+  type InstalledTemplate,
+} from "../../core/schemas/record-schema.ts";
+import type { Change, Tree } from "../../core/tree.ts";
+import { applyPlanDetailed } from "../plan/plan.ts";
+import { selectInstalledTemplates } from "../reconcile/reconcile-select.ts";
+import {
+  buildUninstallPlan,
+  type BuiltUninstallPlan,
+  verifyInstalledBases,
+} from "./uninstall-plan.ts";
+import type { TaggedModified, VerifiedTemplate } from "./uninstall-reverse.ts";
+
+/** Flags accepted by `ownctx uninstall [template...]`. */
+export interface UninstallFlags extends Omit<WriteFlags, "trust"> {
+  /** Explicit template IDs to uninstall. */
+  readonly templates?: readonly string[] | undefined;
+  /** Uninstall all installed templates. */
+  readonly all?: boolean | undefined;
+  /** Delete locally modified template-owned files instead of preserving and staging them. */
+  readonly discardEdits?: boolean | undefined;
+  /** Target scope (`"project"` or `"user"`). */
+  readonly scope?: TargetScope | undefined;
+  /** Target user scope. */
+  readonly user?: boolean | undefined;
+}
+
+interface UninstallContext {
+  readonly root: string;
+  readonly records: AllRecords;
+  readonly scope: TargetScope;
+  readonly selected: readonly InstalledTemplate[];
+  readonly targets: readonly VerifiedTemplate[];
+  readonly remaining: readonly InstalledTemplate[];
+  readonly uninstalledIds: readonly string[];
+  readonly flags: UninstallFlags;
+  readonly out: Output;
+}
+
+function userScopeChanges(plan: UserOutputCleanPlan): Change[] {
+  return plan.actions.map(({ kind, path }): Change => ({ kind, path }));
+}
+
+function userScopeDiffs(plan: UserOutputCleanPlan): readonly FileDiff[] {
+  return buildDiffs(
+    plan.actions.map((action) => ({
+      path: action.path,
+      before: existsSync(action.path) ? readFileSync(action.path, "utf8") : "",
+      after: action.kind === "delete" ? "" : action.content,
+    })),
+  );
+}
+
+function discardWarning(modified: readonly TaggedModified[]): string {
+  const noun = modified.length === 1 ? "file" : "files";
+  return `Warning: ${String(modified.length)} template-owned ${noun} modified locally will be deleted: ${modified.map((entry) => entry.path).join(", ")}.`;
+}
+
+function combinedChanges(
+  tree: Readonly<Tree>,
+  externalEdits: readonly ExternalFileEdit[],
+  userScopePlan: UserOutputCleanPlan,
+): Change[] {
+  return [
+    ...tree.listChanges(),
+    ...externalEdits.map((edit): Change => ({ kind: edit.kind, path: edit.displayPath })),
+    ...userScopeChanges(userScopePlan),
+  ];
+}
+
+function buildUninstallReport(
+  ctx: UninstallContext,
+  built: BuiltUninstallPlan,
+  staged: readonly StagedConflict[],
+): Record<string, unknown> {
+  const { scope, selected, remaining, targets, uninstalledIds } = ctx;
+  const metadataOnlyIds = targets.filter((target) => target.metadataOnly).map((t) => t.entry.id);
+  return {
+    scope,
+    templates: uninstalledIds,
+    remaining: remaining.map((entry) => entry.id),
+    ...(uninstalledIds.length === 1 && selected[0] !== undefined
+      ? { template: selected[0].id, mode: selected[0].record.mode }
+      : {}),
+    modified: built.modified.map((entry) => entry.path),
+    ...(staged.length === 0 ? {} : { staged: staged.map((entry) => entry.path) }),
+    ...(built.kept.length === 0 ? {} : { kept: [...new Set(built.kept)] }),
+    ...(metadataOnlyIds.length === 0 ? {} : { metadataOnly: metadataOnlyIds }),
+  };
+}
+
+async function confirmUninstall(
+  ctx: UninstallContext,
+  discardEdits: boolean,
+  built: BuiltUninstallPlan,
+): Promise<BuiltUninstallPlan> {
+  const { root, records, targets, remaining, scope, flags, out, uninstalledIds } = ctx;
+  if (flags.yes === true || !canAsk(flags)) return built;
+
+  if (!discardEdits && built.modified.length > 0) {
+    const { select } = await import("../../core/prompts.ts");
+    const noun = built.modified.length === 1 ? "file" : "files";
+    const choice = await select(
+      `Uninstall ${uninstalledIds.join(", ")} (${String(built.modified.length)} modified ${noun})?`,
+      [
+        {
+          value: "keep-edits",
+          label: "Keep local edits (stage in .ownctx/conflicts/)",
+          hint: "default: leaves modified files intact with PROCEDURE.md",
+        },
+        {
+          value: "discard",
+          label: "Discard local edits and delete modified template files",
+          hint: "permanently deletes locally modified template files",
+        },
+        { value: "cancel", label: "Cancel", hint: "delete nothing" },
+      ],
+      "keep-edits",
+    );
+    if (choice === "cancel") throw canceled();
+    if (choice === "discard") {
+      out.warn([discardWarning(built.modified)]);
+      return buildUninstallPlan({
+        root,
+        records,
+        targets,
+        remaining,
+        scope,
+        discardEdits: true,
+      });
+    }
+    return built;
+  }
+
+  const { confirm } = await import("../../core/prompts.ts");
+  if (!(await confirm(`Uninstall ${uninstalledIds.join(", ")}?`, true))) throw canceled();
+  return built;
+}
+
+async function executeUninstallPlan(
+  ctx: UninstallContext,
+  built: BuiltUninstallPlan,
+): Promise<boolean> {
+  const { root, scope, flags, out, uninstalledIds, remaining } = ctx;
+  let stagedWritten: string[] = [];
+  const deletedPaths = built.tree
+    .listChanges()
+    .filter((change) => change.kind === "delete")
+    .map((change) => change.path);
+
+  const result = await applyPlanDetailed(out, {
+    root,
+    tree: built.tree,
+    flags: { ...flags, yes: true },
+    skipPreview: true,
+    externalEdits: built.externalEdits,
+    extraChanges: userScopeChanges(built.userScopePlan),
+    pruned: deletedPaths,
+    pruneOptions:
+      scope === "user"
+        ? { isProtected: (dir) => dir !== resolve(root, ".rulesync") && isProtectedUserRoot(dir) }
+        : undefined,
+    postWrite: built.postWrite ?? undefined,
+    batch: { skipConflictChecks: true },
+    report: buildUninstallReport(ctx, built, []),
+    before: async () => {
+      if (flags.force === true) await clearConflicts(root);
+      if (built.staged.length > 0) {
+        stagedWritten = await stageConflicts(root, built.staged, {
+          generate: null,
+          command: "uninstall",
+          kind: "uninstall",
+        });
+      }
+    },
+    afterFlush: () => {
+      const userScopeResult = applyUserOutputCleanPlan(built.userScopePlan);
+      const wroteGenerated =
+        scope === "user" &&
+        remaining.length > 0 &&
+        built.userScopePlan.nextTracked.size > 0 &&
+        writeUserOutputs(root, built.userScopePlan.nextTracked);
+      cleanupEmptyOwnctx(root, uninstalledIds, {
+        removeConflicts: built.staged.length === 0 && remaining.length === 0,
+      });
+      return [
+        ...userScopeResult.deleted,
+        ...userScopeResult.updated,
+        ...(wroteGenerated ? [GENERATED_FILE] : []),
+        ...stagedWritten,
+      ];
+    },
+    after: () => {
+      if (built.staged.length > 0) {
+        const procedure = stagedWritten.at(-1) ?? join(stagingDir(root), "PROCEDURE.md");
+        throw new CliError(
+          "CONFLICTS",
+          `uninstalled ${uninstalledIds.join(", ")}, but kept locally modified template files in ${built.staged.map((s) => s.path).join(", ")}: ask your agent to follow ${procedure}`,
+        );
+      }
+      out.say(`Uninstalled ${uninstalledIds.join(", ")}.`);
+    },
+  });
+  return result.applied;
+}
+
+function sayStagedNotice(
+  out: Pick<Output, "say">,
+  discardEdits: boolean,
+  staged: readonly StagedConflict[],
+): void {
+  if (!discardEdits && staged.length > 0) {
+    out.say(
+      `Modified template files kept on disk and staged under .ownctx/conflicts/files/: ${staged.map((s) => s.path).join(", ")}`,
+    );
+  }
+}
+
+function reportNothingToUninstall(
+  scope: TargetScope,
+  records: AllRecords,
+  flags: UninstallFlags,
+  out: Output,
+): false {
+  out.say("Nothing to uninstall.");
+  out.print(
+    okDocument(out, {
+      applied: false,
+      changes: [],
+      ...(flags.diff === true ? { diffs: [] } : {}),
+      report: { scope, templates: [], remaining: records.templates.map((entry) => entry.id) },
+    }),
+  );
+  return false;
+}
+
+/**
+ * Runs `ownctx uninstall` in `root`, returning true when changes were applied and false on dry-run.
+ * Safe by default: preserves locally modified template files and stages them under
+ * `.ownctx/conflicts/` with one batch uninstall `PROCEDURE.md` (exiting 1 via `CliError("CONFLICTS")`)
+ * unless `--discard-edits` or `--force` is passed.
+ */
+export async function uninstallTemplates(
+  root: string,
+  flags: UninstallFlags,
+  out: Output,
+): Promise<boolean> {
+  const onWarn = (message: string) => {
+    out.warn([message]);
+  };
+  const records = readAllRecords(root, pkg.version, { onWarn });
+  const scope = effectiveScope({ scope: flags.scope, user: flags.user }, records);
+  const selected = await selectInstalledTemplates({
+    records,
+    templates: flags.templates,
+    all: flags.all,
+    flags,
+    verb: "uninstall",
+  });
+  if (selected.length === 0) return reportNothingToUninstall(scope, records, flags, out);
+
+  checkNoConflicts(root, { force: flags.force === true, onWarn });
+  const targets = verifyInstalledBases(root, selected, flags.force === true, out);
+  const selectedIds = new Set(selected.map((entry) => entry.id));
+  const remaining = records.templates.filter((entry) => !selectedIds.has(entry.id));
+  const uninstalledIds = selected.map((entry) => entry.id);
+  const ctx: UninstallContext = {
+    root,
+    records,
+    scope,
+    selected,
+    targets,
+    remaining,
+    uninstalledIds,
+    flags,
+    out,
+  };
+
+  // Safe by default: preserve locally modified files and stage them unless `--discard-edits` or `--force`.
+  const discardEdits = flags.discardEdits === true || flags.force === true;
+  const built = await buildUninstallPlan({
+    root,
+    records,
+    targets,
+    remaining,
+    scope,
+    discardEdits,
+  });
+  if (built.warnings.length > 0) out.warn(built.warnings);
+  if (discardEdits && built.modified.length > 0) out.warn([discardWarning(built.modified)]);
+
+  if (previewOnly(flags)) {
+    sayStagedNotice(out, discardEdits, built.staged);
+    const result = await applyPlanDetailed(out, {
+      root,
+      tree: built.tree,
+      flags,
+      externalEdits: built.externalEdits,
+      extraChanges: userScopeChanges(built.userScopePlan),
+      extraDiffs: () => userScopeDiffs(built.userScopePlan),
+      dryRunMessage: "Dry run: nothing was deleted.",
+      postWrite: built.postWrite ?? undefined,
+      batch: { skipConflictChecks: true },
+      report: buildUninstallReport(ctx, built, built.staged),
+    });
+    return result.applied;
+  }
+
+  const rulesyncCommands = built.postWrite === null ? [] : await built.postWrite.commands(out);
+  const changes = combinedChanges(built.tree, built.externalEdits, built.userScopePlan);
+  out.preview(changes, rulesyncCommands);
+  sayStagedNotice(out, discardEdits, built.staged);
+
+  checkCanConfirm(flags);
+  const finalBuilt = await confirmUninstall(ctx, discardEdits, built);
+  return executeUninstallPlan(ctx, finalBuilt);
+}

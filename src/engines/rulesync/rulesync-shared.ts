@@ -1,12 +1,14 @@
 // Shared JSON/JSONC config merging for rulesync outputs via `src/core/entries.ts`, inferring
 // container shapes without a hardcoded path table.
 import { isDeepStrictEqual } from "node:util";
-import { isTable, readJsonc, tableOf } from "../../core/jsonc.ts";
+import { isJsonRecord, readJsonc, asJsonRecord } from "../../core/jsonc.ts";
 import { entriesOf, mergeEntries, type Shape } from "../../core/entries.ts";
-import { EXCLUDED_SHARED_BASENAMES, SHARED_FEATURES } from "../../core/generated-clean.ts";
+import {
+  EXCLUDED_SHARED_BASENAMES,
+  JSON_EXT,
+  SHARED_FEATURES,
+} from "../../core/user-outputs-clean.ts";
 import { forwardSlashes } from "../../core/text.ts";
-
-const JSON_FILE = /\.(?:json|jsonc)$/iu;
 
 // Non-config per-entity folders (skills, subagents, commands) excluded when classifying a generated
 // path without feature metadata.
@@ -25,7 +27,7 @@ const NON_SHARED_SEGMENTS = new Set([
  */
 export function isShared(path: string, feature?: string): boolean {
   const normalized = forwardSlashes(path);
-  if (!JSON_FILE.test(normalized)) return false;
+  if (!JSON_EXT.test(normalized)) return false;
   const segments = normalized.split("/");
   const base = segments.at(-1) ?? "";
   if (EXCLUDED_SHARED_BASENAMES.has(base)) return false;
@@ -37,7 +39,7 @@ export function isShared(path: string, feature?: string): boolean {
 // The template's part of a generated shared file: without rulesync's schema pointer, which the project
 // or user file need not take.
 function templatePart(text: string, file: string): string {
-  const { $schema: _schema, ...value } = tableOf(readJsonc(text, file)) ?? {};
+  const { $schema: _schema, ...value } = asJsonRecord(readJsonc(text, file)) ?? {};
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
@@ -56,13 +58,13 @@ function shapeFor(base: string | null, next: string | null, file: string): Shape
   };
   for (const text of [base, next]) {
     if (text === null) continue;
-    const table = tableOf(readJsonc(text, file));
+    const table = asJsonRecord(readJsonc(text, file));
     if (table === null) continue;
     for (const [key, value] of Object.entries(table)) {
       if (key === "$schema") continue;
       if (Array.isArray(value)) {
         shape[key] = "items";
-      } else if (isTable(value) && !Object.hasOwn(shape, key)) {
+      } else if (isJsonRecord(value) && !Object.hasOwn(shape, key)) {
         const values = Object.values(value);
         shape[key] =
           values.length > 0 && values.every((item) => Array.isArray(item))
@@ -120,7 +122,7 @@ function entriesSubset(entries: ReturnType<typeof entriesOf>): string {
     let node: Record<string, unknown> = subset;
     for (const segment of entry.at.slice(0, -1)) {
       const next = node[segment];
-      if (isTable(next)) {
+      if (isJsonRecord(next)) {
         node = next;
       } else {
         const created: Record<string, unknown> = {};

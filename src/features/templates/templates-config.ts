@@ -5,13 +5,13 @@ import * as v from "valibot";
 import { BUILTIN_CATALOG } from "../../core/official.ts";
 import { CliError } from "../../core/output.ts";
 import type { ManagedDefaults, ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { VALUE_FLOOR } from "../../core/schemas/variable-schema.ts";
 import { readLayeredConfig } from "../../core/scope.ts";
 import { parseOfficialShorthand, parseSource } from "./templates-source.ts";
 
 /** Effective merged settings across system, managed, user, and environment layers. */
-export interface UserSettings {
+export interface EffectiveSettings {
   readonly template: string | undefined;
   /** Effective organization catalogs (soft/env plus `policy.catalogs`), deduplicated. */
   readonly catalogs: readonly string[];
@@ -42,8 +42,8 @@ export interface UserSettings {
   readonly managedFile?: string | undefined;
 }
 
-/** Fully resolved settings returned by `userSettings()`. */
-export interface ResolvedUserSettings extends UserSettings {
+/** Fully resolved settings returned by `loadSettings()`. */
+export interface ResolvedSettings extends EffectiveSettings {
   readonly official: string;
   readonly officialCatalog: boolean;
   readonly communityCatalog: boolean;
@@ -153,7 +153,7 @@ function resolveBuiltinSlot(input: BuiltinSlotInput): {
  * `config.json` < `OWNCTX_*` environment variables, with `managed.json` `policy` always enforced
  * on top. Re-read live on every call (zero policy caching).
  */
-export function userSettings(): ResolvedUserSettings {
+export function loadSettings(): ResolvedSettings {
   const layered = readLayeredConfig();
   const defaults: ManagedDefaults = layered.managed.defaults ?? {};
   const policy: ManagedPolicy = layered.managed.policy ?? {};

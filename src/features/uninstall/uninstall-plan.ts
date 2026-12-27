@@ -2,21 +2,17 @@
 // and `$GIT_COMMON_DIR/info/exclude` pruning for personal gitignored templates.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Staged } from "../../core/conflicts.ts";
-import type { StoredGeneratedEntry } from "../../core/generated.ts";
-import {
-  type ExternalFileEdit,
-  OWNCTX_IGNORE_MARKERS,
-  planGitExcludeStrip,
-  planGitExcludeUpsert,
-  readGitExclude,
-  readIgnoreBlockEntries,
-  stripIgnoreBlock,
-  upsertIgnoreBlock,
-} from "../../core/ignore-block.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
+import type { StoredUserOutputEntry } from "../../core/user-outputs.ts";
+import { type ExternalFileEdit, planGitExcludeUpdate } from "../../core/ignore-block.ts";
 import { CliError, type Output } from "../../core/output.ts";
-import { installedToAnswers, readVerifiedBase, removeTemplateMetadata } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import {
+  installedToAnswers,
+  otherTemplateBases,
+  readVerifiedBase,
+  removeTemplateMetadata,
+} from "../../core/record.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   baseFile,
@@ -24,13 +20,13 @@ import {
   type InstalledTemplate,
 } from "../../core/schemas/record-schema.ts";
 import { openTree, type Tree } from "../../core/tree.ts";
-import { collectExcludeRemovalSets, normalizeExcludePattern } from "../init/init-gitignored.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { collectExcludeRemovalSets } from "../install/install-gitignored.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
 import type { PostWrite } from "../plan/plan.ts";
 import {
   planProjectRulesyncCopies,
-  planUserRulesyncGlobalUninstall,
-  type UserGlobalUninstallPlan,
+  planUserScopeUninstall,
+  type UserScopeUninstallPlan,
 } from "../rulesync/rulesync-uninstall-copies.ts";
 import {
   planRemainingRulesyncPostWrite,
@@ -41,35 +37,35 @@ import {
 import {
   planReverseTargets,
   type TaggedModified,
-  type VerifiedTarget,
+  type VerifiedTemplate,
 } from "./uninstall-reverse.ts";
 
 export interface BuiltUninstallPlan {
   readonly tree: Tree;
-  readonly staged: readonly Staged[];
+  readonly staged: readonly StagedConflict[];
   readonly modified: readonly TaggedModified[];
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly userScopePlan: UserScopeUninstallPlan;
   readonly externalEdits: readonly ExternalFileEdit[];
   readonly postWrite: PostWrite | null;
   readonly kept: readonly string[];
   readonly warnings: readonly string[];
 }
 
-const EMPTY_USER_GLOBAL: UserGlobalUninstallPlan = {
+const EMPTY_USER_SCOPE_PLAN: UserScopeUninstallPlan = {
   actions: [],
   kept: [],
   warnings: [],
-  nextTracked: new Map<string, StoredGeneratedEntry>(),
+  nextTracked: new Map<string, StoredUserOutputEntry>(),
 };
 
 /** Verifies each selected template's `.ownctx/bases/<id>.json` before any deletion is planned. */
-export function verifyTargets(
+export function verifyInstalledBases(
   root: string,
   selected: readonly InstalledTemplate[],
   force: boolean,
   out: Pick<Output, "warn">,
-): VerifiedTarget[] {
-  const verified: VerifiedTarget[] = [];
+): VerifiedTemplate[] {
+  const verified: VerifiedTemplate[] = [];
   for (const entry of selected) {
     const result = readVerifiedBase(root, entry.id, entry.record.base);
     if (result.status === "ok") {
@@ -89,38 +85,11 @@ export function verifyTargets(
   return verified;
 }
 
-function mergeComposedExcludeEdit(
-  edits: readonly ExternalFileEdit[],
-  index: number,
-  keptEntries: readonly string[],
-  exclude: { readonly displayPath: string; readonly filePath: string; readonly text: string },
-): readonly ExternalFileEdit[] {
-  const existing = edits[index];
-  const baseText = existing?.after ?? exclude.text;
-  const originalBefore = existing?.before ?? exclude.text;
-  const after =
-    keptEntries.length === 0
-      ? stripIgnoreBlock(baseText, OWNCTX_IGNORE_MARKERS).text
-      : upsertIgnoreBlock(baseText, keptEntries, OWNCTX_IGNORE_MARKERS);
-  const merged = [...edits];
-  if (after === originalBefore) merged.splice(index, 1);
-  else {
-    merged[index] = {
-      displayPath: exclude.displayPath,
-      filePath: exclude.filePath,
-      kind: "update",
-      before: originalBefore,
-      after,
-    };
-  }
-  return merged;
-}
-
 // Updates `$GIT_COMMON_DIR/info/exclude` for uninstalled gitignored templates, composing cleanly
 // with any external Rulesync ignore-block strip targeting the same file in linked worktrees.
-async function planGitignoredUninstallExclude(options: {
+async function planGitignoredExcludeForUninstall(options: {
   readonly root: string;
-  readonly uninstalledGitignored: readonly VerifiedTarget[];
+  readonly uninstalledGitignored: readonly VerifiedTemplate[];
   readonly remainingGitignored: readonly InstalledTemplate[];
   readonly tree: Pick<Tree, "read">;
   readonly rulesyncExternalEdits: readonly ExternalFileEdit[];
@@ -135,48 +104,22 @@ async function planGitignoredUninstallExclude(options: {
     tree,
   });
 
-  const currentExclude = await readGitExclude(root);
-  const excludeText = currentExclude?.text ?? null;
-  if (currentExclude === null || excludeText === null) return rulesyncExternalEdits;
-
-  const existingIndex = rulesyncExternalEdits.findIndex(
-    (edit) => edit.filePath === currentExclude.filePath,
-  );
-  const baseText =
-    existingIndex >= 0 ? (rulesyncExternalEdits[existingIndex]?.after ?? excludeText) : excludeText;
-  const existingEntries = readIgnoreBlockEntries(baseText, OWNCTX_IGNORE_MARKERS);
-  if (existingEntries.length === 0) return rulesyncExternalEdits;
-
-  const keptEntries = existingEntries.filter((pattern) => {
-    const normalized = normalizeExcludePattern(pattern);
-    return !removedPaths.has(normalized) || remainingPaths.has(normalized);
+  return planGitExcludeUpdate(root, {
+    remove: removedPaths,
+    keep: remainingPaths,
+    existingEdits: rulesyncExternalEdits,
   });
-
-  if (existingIndex >= 0) {
-    return mergeComposedExcludeEdit(rulesyncExternalEdits, existingIndex, keptEntries, {
-      displayPath: currentExclude.displayPath,
-      filePath: currentExclude.filePath,
-      text: excludeText,
-    });
-  }
-  if (keptEntries.length === 0) {
-    const stripped = await planGitExcludeStrip(root);
-    return stripped.edit === null
-      ? rulesyncExternalEdits
-      : [...rulesyncExternalEdits, stripped.edit];
-  }
-  const edit = await planGitExcludeUpsert(root, keptEntries);
-  return edit === null ? rulesyncExternalEdits : [...rulesyncExternalEdits, edit];
 }
 
-function collectRemainingState(root: string, remaining: readonly InstalledTemplate[]) {
-  const remainingBases: ReadonlyMap<string, string>[] = [];
+function collectRemainingState(
+  root: string,
+  remaining: readonly InstalledTemplate[],
+  remainingRulesync: readonly InstalledTemplate[],
+) {
+  const remainingBases = otherTemplateBases(root, { templates: remaining });
   const remainingRulesyncSources = new Map<string, string>();
-  for (const entry of remaining) {
-    const verified = readVerifiedBase(root, entry.id, entry.record.base);
-    if (verified.files.size > 0) remainingBases.push(verified.files);
-    if (entry.record.mode !== "rulesync") continue;
-    for (const [path, text] of verified.files) {
+  for (const base of otherTemplateBases(root, { templates: remainingRulesync })) {
+    for (const [path, text] of base) {
       if (path.startsWith(".rulesync/")) remainingRulesyncSources.set(path, text);
     }
   }
@@ -188,25 +131,26 @@ interface RulesyncUninstallContext {
   readonly records: AllRecords;
   readonly tree: Tree;
   readonly scope: TargetScope;
-  readonly uninstalledRulesync: readonly VerifiedTarget[];
+  readonly uninstalledRulesync: readonly VerifiedTemplate[];
   readonly remainingRulesync: readonly InstalledTemplate[];
   readonly remainingBases: readonly ReadonlyMap<string, string>[];
   readonly remainingRulesyncSources: ReadonlyMap<string, string>;
 }
 
-async function planRulesyncCopiesOrGlobal(
+async function planRulesyncCopiesOrUserScope(
   ctx: RulesyncUninstallContext,
   combinedUninstalledBase: ReadonlyMap<string, string>,
 ): Promise<{
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly userScopePlan: UserScopeUninstallPlan;
   readonly kept: readonly string[];
   readonly warnings: readonly string[];
 }> {
   const primary = ctx.uninstalledRulesync[0];
-  if (primary === undefined) return { globalPlan: EMPTY_USER_GLOBAL, kept: [], warnings: [] };
-  const primaryView = toProjectRecordView(primary.entry, ctx.records);
+  if (primary === undefined)
+    return { userScopePlan: EMPTY_USER_SCOPE_PLAN, kept: [], warnings: [] };
+  const primaryView = toTemplateView(primary.entry, ctx.records);
   if (ctx.scope === "user") {
-    const globalPlan = await planUserRulesyncGlobalUninstall({
+    const userScopePlan = await planUserScopeUninstall({
       root: ctx.root,
       state: primaryView,
       base: combinedUninstalledBase,
@@ -214,7 +158,7 @@ async function planRulesyncCopiesOrGlobal(
       uninstalledIds: ctx.uninstalledRulesync.map((target) => target.entry.id),
       keepFences: ctx.remainingRulesync.length > 0,
     });
-    return { globalPlan, kept: globalPlan.kept, warnings: globalPlan.warnings };
+    return { userScopePlan, kept: userScopePlan.kept, warnings: userScopePlan.warnings };
   }
   const copies = await planProjectRulesyncCopies({
     root: ctx.root,
@@ -224,11 +168,11 @@ async function planRulesyncCopiesOrGlobal(
     remainingRulesyncSources: ctx.remainingRulesyncSources,
     otherBases: ctx.remainingBases,
   });
-  return { globalPlan: EMPTY_USER_GLOBAL, kept: copies.kept, warnings: copies.warnings };
+  return { userScopePlan: EMPTY_USER_SCOPE_PLAN, kept: copies.kept, warnings: copies.warnings };
 }
 
 async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
-  readonly globalPlan: UserGlobalUninstallPlan;
+  readonly userScopePlan: UserScopeUninstallPlan;
   readonly rulesyncExternalEdits: readonly ExternalFileEdit[];
   readonly postWrite: PostWrite | null;
   readonly kept: readonly string[];
@@ -239,10 +183,10 @@ async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
     for (const [path, text] of target.base) combinedUninstalledBase.set(path, text);
   }
   const {
-    globalPlan,
+    userScopePlan,
     kept: copyKept,
     warnings: copyWarnings,
-  } = await planRulesyncCopiesOrGlobal(ctx, combinedUninstalledBase);
+  } = await planRulesyncCopiesOrUserScope(ctx, combinedUninstalledBase);
   const kept = [...copyKept];
   const warnings = [...copyWarnings];
 
@@ -250,7 +194,7 @@ async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
     const rulesyncExternalEdits =
       ctx.scope === "user" ? [] : await stripRulesyncIgnoreBlocks(ctx.root, ctx.tree);
     kept.push(...planRulesyncConfigUninstall(ctx.tree).kept);
-    return { globalPlan, rulesyncExternalEdits, postWrite: null, kept, warnings };
+    return { userScopePlan, rulesyncExternalEdits, postWrite: null, kept, warnings };
   }
 
   const remainingTargets = [
@@ -262,12 +206,12 @@ async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
     uninstalledBase: combinedUninstalledBase,
     remainingPaths: [...ctx.remainingRulesyncSources.keys()],
     remainingTargets,
-    generatedMode: ctx.records.generated ?? "ignore",
+    generated: ctx.records.generated ?? "ignore",
     scope: ctx.scope,
   });
   const primaryRemaining = ctx.remainingRulesync[0];
   if (primaryRemaining === undefined) {
-    return { globalPlan, rulesyncExternalEdits: [], postWrite: null, kept, warnings };
+    return { userScopePlan, rulesyncExternalEdits: [], postWrite: null, kept, warnings };
   }
   const post = await planRemainingRulesyncPostWrite({
     root: ctx.root,
@@ -280,22 +224,26 @@ async function planRulesyncUninstall(ctx: RulesyncUninstallContext): Promise<{
       .files,
   });
   warnings.push(...post.warnings);
-  return { globalPlan, rulesyncExternalEdits: [], postWrite: post.postWrite, kept, warnings };
+  return { userScopePlan, rulesyncExternalEdits: [], postWrite: post.postWrite, kept, warnings };
 }
 
 /** Builds the complete in-memory uninstall plan (tree edits, Rulesync teardown, exclude edits). */
 export async function buildUninstallPlan(options: {
   readonly root: string;
   readonly records: AllRecords;
-  readonly targets: readonly VerifiedTarget[];
+  readonly targets: readonly VerifiedTemplate[];
   readonly remaining: readonly InstalledTemplate[];
   readonly scope: TargetScope;
   readonly discardEdits: boolean;
 }): Promise<BuiltUninstallPlan> {
   const { root, records, targets, remaining, scope, discardEdits } = options;
   const tree = await openTree(root);
-  const { remainingBases, remainingRulesyncSources } = collectRemainingState(root, remaining);
   const remainingRulesync = remaining.filter((entry) => entry.record.mode === "rulesync");
+  const { remainingBases, remainingRulesyncSources } = collectRemainingState(
+    root,
+    remaining,
+    remainingRulesync,
+  );
   const { staged, modified, kept } = planReverseTargets({
     root,
     records,
@@ -308,7 +256,7 @@ export async function buildUninstallPlan(options: {
   });
 
   const warnings: string[] = [];
-  let globalPlan: UserGlobalUninstallPlan = EMPTY_USER_GLOBAL;
+  let userScopePlan: UserScopeUninstallPlan = EMPTY_USER_SCOPE_PLAN;
   let rulesyncExternalEdits: readonly ExternalFileEdit[] = [];
   let postWrite: PostWrite | null = null;
 
@@ -326,7 +274,7 @@ export async function buildUninstallPlan(options: {
       remainingBases,
       remainingRulesyncSources,
     });
-    globalPlan = rs.globalPlan;
+    userScopePlan = rs.userScopePlan;
     rulesyncExternalEdits = rs.rulesyncExternalEdits;
     postWrite = rs.postWrite;
     kept.push(...rs.kept);
@@ -340,7 +288,7 @@ export async function buildUninstallPlan(options: {
   if (
     hasGeneratedFile &&
     (remaining.length === 0 ||
-      (scope === "user" && uninstalledRulesync.length > 0 && globalPlan.nextTracked.size === 0))
+      (scope === "user" && uninstalledRulesync.length > 0 && userScopePlan.nextTracked.size === 0))
   ) {
     tree.delete(GENERATED_FILE);
   }
@@ -348,7 +296,7 @@ export async function buildUninstallPlan(options: {
   const externalEdits =
     scope === "user"
       ? rulesyncExternalEdits
-      : await planGitignoredUninstallExclude({
+      : await planGitignoredExcludeForUninstall({
           root,
           uninstalledGitignored: targets.filter((t) => t.entry.persistence === "gitignored"),
           remainingGitignored: remaining.filter((entry) => entry.persistence === "gitignored"),
@@ -356,5 +304,5 @@ export async function buildUninstallPlan(options: {
           rulesyncExternalEdits,
         });
 
-  return { tree, staged, modified, globalPlan, externalEdits, postWrite, kept, warnings };
+  return { tree, staged, modified, userScopePlan, externalEdits, postWrite, kept, warnings };
 }

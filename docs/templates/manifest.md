@@ -70,7 +70,7 @@ manifest. A field is required only where its parent is present.
 | Field | Type | Required | Only when | Description |
 | --- | --- | --- | --- | --- |
 | `variables` | object, each key matching `^[A-Za-z][A-Za-z0-9]*$`; default `{}` | no | — | The variables the template's files read, by name, beside the values ownctx provides under ownctx (defaults to {}); the template check refuses a file that reads one not declared here. |
-| `variables.<name>.type` | `"string"` or `"folder"` or `"number"` or `"boolean"` or `"list"` | yes | — | The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings. |
+| `variables.<name>.type` | `"string"` or `"folder"` or `"number"` or `"boolean"` or `"list"` | yes | — | The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings. |
 | `variables.<name>.pattern` | string | no | `type`: `"string"` | A regular expression the value must match. |
 | `variables.<name>.patternMessage` | string | no | `type`: `"string"` | What the pattern accepts, in words, which the refusal of a value names instead of the regular expression. |
 | `variables.<name>.choices` | list of strings | no | `type`: `"string"`, `"list"` | The values the variable accepts, each item's for a list. |
@@ -79,9 +79,9 @@ manifest. A field is required only where its parent is present.
 | `variables.<name>.question` | string | no | `type`: `"string"`, `"folder"` | What install asks for the variable. |
 | `variables.<name>.module` | string matching `^[a-z][a-z0-9-]*$` | no | — | The module that reads the variable: the files receive it only while that module is installed. |
 | `variables.<name>.description` | string | no | — | What the variable holds. |
-| `variables.<name>.detect` | object | no | `type`: `"folder"` | Where install looks for the project's own value before proposing the default. |
-| `variables.<name>.detect.paths` | list of strings | yes | `type`: `"folder"` | The project's folders install proposes, the first that exists. |
-| `variables.<name>.detect.names` | string | no | `type`: `"folder"` | A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the project's root, when none of the paths exists. |
+| `variables.<name>.detect` | object | no | `type`: `"folder"` | Where install looks for the target directory's own value before proposing the default. |
+| `variables.<name>.detect.paths` | list of strings | yes | `type`: `"folder"` | The target directory's folders install proposes, the first that exists. |
+| `variables.<name>.detect.names` | string | no | `type`: `"folder"` | A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the target root, when none of the paths exists. |
 
 ## `files`
 

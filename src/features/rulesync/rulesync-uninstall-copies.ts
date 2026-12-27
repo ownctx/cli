@@ -2,33 +2,36 @@
 // reverse-merge, unmodified copy deletion) and user global scope (`.ownctx/generated.json`
 // per-template ownership tracking).
 import {
-  type GlobalCleanPlan,
+  type UserOutputCleanPlan,
   isSharedConfig,
-  planCleanDroppedGlobal,
+  JSON_EXT,
+  planCleanDroppedUserOutputs,
   stripRulesyncFence,
-} from "../../core/generated-clean.ts";
+} from "../../core/user-outputs-clean.ts";
 import {
-  readGenerated,
-  removeGeneratedForTemplate,
-  type StoredGeneratedEntry,
-} from "../../core/generated.ts";
+  readUserOutputs,
+  removeUserOutputsForTemplate,
+  type StoredUserOutputEntry,
+} from "../../core/user-outputs.ts";
 import { isBinary } from "../../core/merge.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import type { TemplateRecordView } from "../../core/schemas/record-schema.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
-import { FEATURES, readConfig, targetsOf } from "../../engines/rulesync/rulesync-config.ts";
+import {
+  generationFeatures,
+  readConfig,
+  targetsOf,
+} from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
-import { generation } from "../../engines/rulesync/rulesync-native.ts";
+import { runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import { findRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
-import { hooksLock } from "./rulesync-init-native.ts";
+import { hooksLock } from "./rulesync-install-native.ts";
 import { featureByPath } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
-import { projectTargetsFor } from "./rulesync-reconcile-sources.ts";
+import { effectiveTargetsFor } from "./rulesync-reconcile-sources.ts";
 import { isEmptyOrSchemaOnly } from "./rulesync-uninstall.ts";
-
-const JSON_EXT = /\.(?:json|jsonc)$/iu;
 
 function extractRulesyncSources(
   entries: Iterable<readonly [string, string]>,
@@ -156,7 +159,7 @@ function reconcileProjectCopy(options: {
 
 interface ProjectRulesyncCopyOptions {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateRecordView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read" | "write" | "delete">;
   /** Combined `.rulesync/` sources still owned by remaining installed `rulesync` templates. */
@@ -182,7 +185,7 @@ export async function planProjectRulesyncCopies(
   const sources = extractRulesyncSources(base);
   const sourcePaths = Object.keys(sources);
   if (sourcePaths.length === 0) return { kept: [], warnings: [] };
-  const targets = projectTargetsFor(tree, state.answers, { fallback: true });
+  const targets = effectiveTargetsFor(tree, state.answers, { fallback: true });
   if (targets.length === 0) return { kept: [], warnings: [] };
 
   const found = await findRulesync(root);
@@ -195,17 +198,20 @@ export async function planProjectRulesyncCopies(
     };
   }
 
-  const features = [...new Set([...FEATURES, "hooks", ...shippedFeatures(sourcePaths)])];
-  const generated = await generation(sources, targets, found, features);
+  const features = generationFeatures(sourcePaths);
+  const generated = await runNativeGenerate(sources, targets, found, features);
   const pathFeatures = featureByPath(generated.written);
 
   const remainingSourcesObj = extractRulesyncSources(remainingRulesyncSources ?? []);
   const remainingSourcePaths = Object.keys(remainingSourcesObj);
   const hasRemainingRulesync = remainingSourcePaths.length > 0;
   const remainingGenerated = hasRemainingRulesync
-    ? await generation(remainingSourcesObj, targets, found, [
-        ...new Set([...FEATURES, "hooks", ...shippedFeatures(remainingSourcePaths)]),
-      ])
+    ? await runNativeGenerate(
+        remainingSourcesObj,
+        targets,
+        found,
+        generationFeatures(remainingSourcePaths),
+      )
     : null;
   const remainingHasHooks =
     hasRemainingRulesync && shippedFeatures(remainingSourcePaths).includes("hooks");
@@ -234,25 +240,25 @@ export async function planProjectRulesyncCopies(
 }
 
 /** Result of planning user-scope global Rulesync cleanup with updated `.ownctx/generated.json` ownership. */
-export interface UserGlobalUninstallPlan extends GlobalCleanPlan {
+export interface UserScopeUninstallPlan extends UserOutputCleanPlan {
   /** Surviving `.ownctx/generated.json` entries still owned by remaining templates. */
-  readonly nextTracked: ReadonlyMap<string, StoredGeneratedEntry>;
+  readonly nextTracked: ReadonlyMap<string, StoredUserOutputEntry>;
 }
 
 function partitionDroppedTracked(
-  tracked: ReadonlyMap<string, StoredGeneratedEntry>,
+  tracked: ReadonlyMap<string, StoredUserOutputEntry>,
   uninstalledIds: readonly string[] | undefined,
 ): {
-  readonly nextTracked: Map<string, StoredGeneratedEntry>;
-  readonly dropped: Map<string, StoredGeneratedEntry>;
+  readonly nextTracked: Map<string, StoredUserOutputEntry>;
+  readonly dropped: Map<string, StoredUserOutputEntry>;
 } {
   if (uninstalledIds === undefined || uninstalledIds.length === 0) {
     return { nextTracked: new Map(), dropped: new Map(tracked) };
   }
   let nextTracked = new Map(tracked);
-  const dropped = new Map<string, StoredGeneratedEntry>();
+  const dropped = new Map<string, StoredUserOutputEntry>();
   for (const id of uninstalledIds) {
-    const removed = removeGeneratedForTemplate(nextTracked, id);
+    const removed = removeUserOutputsForTemplate(nextTracked, id);
     nextTracked = removed.next;
     for (const [absPath, entry] of removed.dropped) dropped.set(absPath, entry);
   }
@@ -261,10 +267,10 @@ function partitionDroppedTracked(
 
 async function loadSharedGlobalBases(options: {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateRecordView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read">;
-  readonly dropped: ReadonlyMap<string, StoredGeneratedEntry>;
+  readonly dropped: ReadonlyMap<string, StoredUserOutputEntry>;
   readonly env: NodeJS.ProcessEnv;
   readonly warnings: string[];
 }): Promise<ReadonlyMap<string, string>> {
@@ -286,9 +292,9 @@ async function loadSharedGlobalBases(options: {
   return new Map();
 }
 
-interface UserRulesyncGlobalUninstallOptions {
+interface UserScopeUninstallOptions {
   readonly root: string;
-  readonly state: ProjectRecord;
+  readonly state: TemplateRecordView;
   readonly base: ReadonlyMap<string, string>;
   readonly tree: Pick<Tree, "read">;
   readonly uninstalledIds?: readonly string[] | undefined;
@@ -303,9 +309,9 @@ interface UserRulesyncGlobalUninstallOptions {
  * precedence (fenced strip -> shared JSON/JSONC reverse-merge without deleting shared user configs
  * -> SHA-256 hash match).
  */
-export async function planUserRulesyncGlobalUninstall(
-  options: UserRulesyncGlobalUninstallOptions,
-): Promise<UserGlobalUninstallPlan> {
+export async function planUserScopeUninstall(
+  options: UserScopeUninstallOptions,
+): Promise<UserScopeUninstallPlan> {
   const {
     root,
     state,
@@ -315,7 +321,7 @@ export async function planUserRulesyncGlobalUninstall(
     keepFences = false,
     env = process.env,
   } = options;
-  const tracked = readGenerated(root);
+  const tracked = readUserOutputs(root);
   if (tracked.size === 0) {
     return { actions: [], kept: [], warnings: [], nextTracked: new Map() };
   }
@@ -337,14 +343,14 @@ export async function planUserRulesyncGlobalUninstall(
 
   // When another rulesync template remains installed, skip fenced global files so remaining
   // templates' fences stay intact for `rulesyncPostWrite` to regenerate.
-  const effectiveDropped = new Map<string, StoredGeneratedEntry>();
+  const effectiveDropped = new Map<string, StoredUserOutputEntry>();
   const keptFenced: string[] = [];
   for (const [absPath, entry] of dropped) {
     if (keepFences && entry.feature === "rules") keptFenced.push(absPath);
     else effectiveDropped.set(absPath, entry);
   }
 
-  const plan = await planCleanDroppedGlobal(effectiveDropped, {
+  const plan = await planCleanDroppedUserOutputs(effectiveDropped, {
     env,
     reverseMerge: (absPath, now, feature) => {
       const generatedBase = baseContents.get(absPath);

@@ -2,18 +2,17 @@ import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { TOOL_HOME_ENV_VARS } from "../../core/generated.ts";
+import { isolatedUserScopeEnv, HARNESS_HOME_ENV_VARS } from "../../core/harness-homes.ts";
 import { repositoryRulesync } from "../../../test/helpers/repository-rulesync.ts";
-import { isolatedGlobalEnv } from "./rulesync-reconcile-copies.ts";
 import { generateGlobalBase } from "./rulesync-reconcile-global.ts";
 
 describe("generateGlobalBase", () => {
   it("regenerates previous .rulesync/ sources in a scratch home and maps outputs to real home paths", async () => {
     await using realHome = await createFixture();
     const rulesync = await repositoryRulesync();
-    // Populate every tool-home env var so `isolatedGlobalEnv` cannot inherit a host directory.
+    // Populate every tool-home env var so `isolatedUserScopeEnv` cannot inherit a host directory.
     const toolHomes = Object.fromEntries(
-      TOOL_HOME_ENV_VARS.map((name) => [name, join(realHome.path, name)]),
+      HARNESS_HOME_ENV_VARS.map((name) => [name, join(realHome.path, name)]),
     );
     const sourceEnv: NodeJS.ProcessEnv = {
       HOME: realHome.path,
@@ -69,9 +68,9 @@ describe("generateGlobalBase", () => {
       KIMCHI_CODING_AGENT_DIR: kimchiDir,
       KIMCHI_CODING_AGENT_DIR_DERIVED: join(realHome.path, "other-derived"),
     };
-    const activeIso = isolatedGlobalEnv(join(scratch.path, "active"), activeSourceEnv);
+    const activeIso = isolatedUserScopeEnv(join(scratch.path, "active"), activeSourceEnv);
     expect(activeIso.env["KIMCHI_CODING_AGENT_DIR_DERIVED"]).toBe("");
-    expect([...activeIso.toolDirMap.values()]).toEqual([resolve(kimchiDir)]);
+    expect([...activeIso.harnessDirMap.values()]).toEqual([resolve(kimchiDir)]);
 
     const activeOutputs = await generateGlobalBase(
       previousBase,
@@ -90,10 +89,10 @@ describe("generateGlobalBase", () => {
       KIMCHI_CODING_AGENT_DIR: kimchiDir,
       KIMCHI_CODING_AGENT_DIR_DERIVED: kimchiDir,
     };
-    const derivedIso = isolatedGlobalEnv(join(scratch.path, "derived"), derivedSourceEnv);
+    const derivedIso = isolatedUserScopeEnv(join(scratch.path, "derived"), derivedSourceEnv);
     expect(derivedIso.env["KIMCHI_CODING_AGENT_DIR"]).toBe("");
     expect(derivedIso.env["KIMCHI_CODING_AGENT_DIR_DERIVED"]).toBe("");
-    expect(derivedIso.toolDirMap.size).toBe(0);
+    expect(derivedIso.harnessDirMap.size).toBe(0);
 
     const derivedOutputs = await generateGlobalBase(
       previousBase,
@@ -104,6 +103,28 @@ describe("generateGlobalBase", () => {
     expect(
       derivedOutputs.get(join(resolve(realHome.path), ".config/kimchi/harness/AGENTS.md")),
     ).toContain("# Kimchi Rule");
+    expect(await readdir(realHome.path)).toEqual([]);
+  });
+
+  it("isolates OMP_PROFILE and HOME_DIR and maps omp outputs back to the real profile directory", async () => {
+    await using realHome = await createFixture();
+    const rulesync = await repositoryRulesync();
+    const sourceEnv: NodeJS.ProcessEnv = {
+      HOME_DIR: realHome.path,
+      OMP_PROFILE: "work",
+    };
+    const previousBase = new Map<string, string>([
+      [
+        ".rulesync/rules/core.md",
+        '---\nroot: true\ntargets: ["*"]\ndescription: "core rule"\n---\n\n# OMP Rule\n',
+      ],
+    ]);
+
+    const outputs = await generateGlobalBase(previousBase, ["omp"], rulesync, sourceEnv);
+
+    expect(
+      outputs.get(join(resolve(realHome.path), ".omp/profiles/work/agent/AGENTS.md")),
+    ).toContain("# OMP Rule");
     expect(await readdir(realHome.path)).toEqual([]);
   });
 });

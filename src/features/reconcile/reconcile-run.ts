@@ -3,18 +3,18 @@
 // rulesync finishes on the consistent tree.
 import type { ExternalFileEdit } from "../../core/ignore-block.ts";
 import type { Output, WriteFlags } from "../../core/output.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers, Persistence } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { Rulesync } from "../rulesync/rulesync-install.ts";
 import { applyPlan, type BatchPlanOptions, type PlanOptions } from "../plan/plan.ts";
 import { conversionOf } from "../../engines/engines.ts";
-import { templateManifest } from "../render/render-template.ts";
-import { type Retired, rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
+import { templateManifest } from "../template-render/template-render.ts";
+import { type RetiredTargets, rulesyncPostWrite } from "../rulesync/rulesync-plan.ts";
 import { checkStaged, stage } from "./reconcile-conflicts.ts";
 import type { Plan } from "./reconcile-plan.ts";
 
-export interface Reconciled {
+export interface ApplyReconcileOptions {
   readonly root: string;
   readonly tree: Tree;
   readonly flags: WriteFlags;
@@ -23,7 +23,7 @@ export interface Reconciled {
   readonly plan: Plan;
   /** The template's side of this write, stored as the next merge base. */
   readonly next: ReadonlyMap<string, string>;
-  /** Owning template ID for format-3 `.ownctx/bases/<id>.json` and `.ownctx/generated.json`. */
+  /** Owning template ID for `.ownctx/bases/<id>.json` and `.ownctx/generated.json`. */
   readonly templateId?: string | undefined;
   /** Target persistence mode for `templateId` (default `"committed"`). */
   readonly persistence?: Persistence | undefined;
@@ -39,7 +39,7 @@ export interface Reconciled {
   readonly done: string;
   /** The command's own step after the yes, before the conflicts are staged and any file is written. */
   readonly before?: PlanOptions["before"];
-  readonly retired?: Retired;
+  readonly retired?: RetiredTargets;
   /** The folder of the template next renders from (determines whether answers convert through rulesync). */
   readonly templateDir: string;
   /** Effective target scope (`"user"` tracks `.ownctx/generated.json` and diff-cleans global outputs). */
@@ -51,7 +51,7 @@ export interface Reconciled {
 }
 
 /** Applies the reconciled tree through `out`; returns whether it wrote. */
-export function applyReconcile(out: Output, reconciled: Reconciled): Promise<boolean> {
+export function applyReconcile(out: Output, reconciled: ApplyReconcileOptions): Promise<boolean> {
   const { root, answers, plan } = reconciled;
   const staged: string[] = [];
   const conversion = conversionOf(templateManifest(reconciled.templateDir).format, answers);

@@ -2,15 +2,15 @@
 // `rulesync.jsonc` recomputation + post-write, and last-template config removal.
 import { isGitRepoRoot } from "../../core/git.ts";
 import type { ExternalFileEdit } from "../../core/ignore-block.ts";
-import { readJsonc, tableOf } from "../../core/jsonc.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import { readJsonc, asJsonRecord } from "../../core/jsonc.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers, Persistence } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import type { Tree } from "../../core/tree.ts";
 import {
   CONFIG_FILE,
   droppedFeatures,
-  LOCAL_CONFIG,
+  LOCAL_CONFIG_FILE,
   OWNCTX_CONFIG_KEYS,
   readConfig,
   readLocalConfig,
@@ -18,7 +18,7 @@ import {
   writeConfig,
   writeLocalConfig,
 } from "../../engines/rulesync/rulesync-config.ts";
-import { withoutRulesyncLines } from "../../engines/rulesync/rulesync-ignore-block.ts";
+import { stripRulesyncIgnoreBlocks as stripEngineIgnoreBlocks } from "../../engines/rulesync/rulesync-ignore-block.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import { findRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
@@ -52,7 +52,7 @@ export const reverseMergeRulesyncShared = (options: {
 /** Whether `text` is a JSONC object holding zero keys or only a `$schema` pointer. */
 export function isEmptyOrSchemaOnly(text: string, file: string): boolean {
   try {
-    const table = tableOf(readJsonc(text, file));
+    const table = asJsonRecord(readJsonc(text, file));
     return table !== null && Object.keys(table).every((key) => key === "$schema");
   } catch (error) {
     if (error instanceof DataError) return false;
@@ -66,7 +66,7 @@ export function isEmptyOrSchemaOnly(text: string, file: string): boolean {
  */
 export function isOwnctxOnlyConfig(text: string): boolean {
   try {
-    const table = tableOf(readJsonc(text, CONFIG_FILE));
+    const table = asJsonRecord(readJsonc(text, CONFIG_FILE));
     if (table === null) return false;
     return Object.keys(table).every((key) => OWNCTX_CONFIG_KEYS.has(key));
   } catch (error) {
@@ -84,7 +84,7 @@ export async function stripRulesyncIgnoreBlocks(
   root: string,
   tree: Pick<Tree, "read" | "write" | "delete">,
 ): Promise<readonly ExternalFileEdit[]> {
-  const edits = await withoutRulesyncLines(root, tree);
+  const edits = await stripEngineIgnoreBlocks(root, tree);
   for (const [path, cleaned] of edits.texts) {
     if (cleaned.trim() === "") {
       // Leave `.git/info/exclude` present on disk (empty), delete empty `.gitignore`.
@@ -110,7 +110,7 @@ export function planRulesyncConfigUninstall(tree: Pick<Tree, "read" | "delete">)
     if (isOwnctxOnlyConfig(mainText)) tree.delete(CONFIG_FILE);
     else kept.push(CONFIG_FILE);
   }
-  if (tree.read(LOCAL_CONFIG) !== null) tree.delete(LOCAL_CONFIG);
+  if (tree.read(LOCAL_CONFIG_FILE) !== null) tree.delete(LOCAL_CONFIG_FILE);
   return { kept };
 }
 
@@ -124,27 +124,28 @@ export async function planRulesyncConfigRecompute(options: {
   readonly uninstalledBase: ReadonlyMap<string, string>;
   readonly remainingPaths: readonly string[];
   readonly remainingTargets: readonly string[];
-  readonly generatedMode: "ignore" | "commit";
+  readonly generated: "ignore" | "commit";
   readonly scope: TargetScope;
 }): Promise<void> {
-  const { root, tree, uninstalledBase, remainingPaths, remainingTargets, generatedMode, scope } =
+  const { root, tree, uninstalledBase, remainingPaths, remainingTargets, generated, scope } =
     options;
   const left = [...new Set([...sourcesLeft(root, tree), ...remainingPaths])];
   const shipped = shippedFeatures(left);
   const dropped = droppedFeatures([...uninstalledBase.keys()], left, left);
   const isUser = scope === "user";
-  const isArch2B = !isUser && generatedMode === "ignore";
+  const usesLocalTargets = !isUser && generated === "ignore";
   const existing = readConfig(tree);
-  const targets = isArch2B ? [] : [...new Set([...remainingTargets, ...targetsOf(existing)])];
+  const targets = usesLocalTargets
+    ? []
+    : [...new Set([...remainingTargets, ...targetsOf(existing)])];
   writeConfig(tree, {
     existing,
     targets,
-    excluded: [],
     template: { shipped, dropped },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
-  if (isArch2B && tree.read(LOCAL_CONFIG) !== null) {
+  if (usesLocalTargets && tree.read(LOCAL_CONFIG_FILE) !== null) {
     const localTargets = targetsOf(readLocalConfig(tree));
     if (localTargets.length > 0) {
       const gitexclude = await isGitRepoRoot(root);

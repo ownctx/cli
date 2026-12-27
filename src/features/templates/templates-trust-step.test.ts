@@ -4,11 +4,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import type { WriteFlags } from "../../core/output.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
 import type { TrustItem } from "./templates-trust.ts";
 import { trustStep } from "./templates-trust-step.ts";
 
-const PIN: ProjectRecord["template"] = {
+const PIN: TemplatePin = {
   source: "npm",
   package: "acme-template",
   id: "acme",

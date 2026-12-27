@@ -45,7 +45,7 @@ export async function clearConflicts(root: string): Promise<void> {
   if (remaining.length === 0) await rmdir(stage);
 }
 
-export interface Staged {
+export interface StagedConflict {
   readonly path: string;
   readonly content: string | Buffer;
   /** A binary file is staged without text merge. */
@@ -56,7 +56,7 @@ export interface Staged {
 
 /** Shared batch accumulator so multi-template runs emit one combined `PROCEDURE.md`. */
 export interface ConflictBatch {
-  readonly staged: Staged[];
+  readonly staged: StagedConflict[];
   generate: string | null;
 }
 
@@ -65,10 +65,10 @@ export const createConflictBatch = (): ConflictBatch => ({ staged: [], generate:
 
 type ConflictKind = "reconcile" | "uninstall";
 
-const entryLabel = ({ path, templateId }: Pick<Staged, "path" | "templateId">): string =>
+const entryLabel = ({ path, templateId }: Pick<StagedConflict, "path" | "templateId">): string =>
   templateId === undefined ? `\`${path}\`` : `\`${path}\` (${templateId})`;
 
-function uninstallProcedure(stage: string, staged: readonly Staged[]): string {
+function uninstallProcedure(stage: string, staged: readonly StagedConflict[]): string {
   const list = staged.map(
     (entry) =>
       `- ${entryLabel(entry)}: \`${join(stage, FILES, entry.path)}\`${entry.binary ? " (binary: template base copy; decide whether to keep or delete the file on disk)" : ""}`,
@@ -99,7 +99,7 @@ Once \`${FILES}/\` holds no file, delete this file and remove \`.ownctx/\` (if n
 
 /** Options for `stageConflicts`. */
 export interface StageConflictsOptions {
-  /** Command that regenerates tool files, or null in mode native / uninstall. */
+  /** Command that regenerates harness files, or null in mode native / uninstall. */
   readonly generate: string | null;
   /** The ownctx command that staged the conflicts. */
   readonly command: string;
@@ -110,7 +110,7 @@ export interface StageConflictsOptions {
 
 function procedure(
   stage: string,
-  staged: readonly Staged[],
+  staged: readonly StagedConflict[],
   options: Pick<StageConflictsOptions, "generate" | "command" | "kind">,
 ): string {
   const { generate, command, kind = "reconcile" } = options;
@@ -126,9 +126,9 @@ function procedure(
   return `# Conflicts of ownctx ${command}
 
 ownctx ${command} wrote every other file and recorded its change in ${RECORD_FILE} (or
-${RECORD_LOCAL_FILE} for gitignored templates); the project's files below are as they were. Each
-staged copy is the three-way merge of the project's file with ownctx's new render against its base
-in \`${BASES_DIR}/<id>.json\`, conflict markers included. Paths are from the project root. Every
+${RECORD_LOCAL_FILE} for gitignored templates); the files on disk below are as they were. Each
+staged copy is the three-way merge of the file on disk with ownctx's new render against its base
+in \`${BASES_DIR}/<id>.json\`, conflict markers included. Paths are from the target root. Every
 ownctx command that writes refuses until \`${FILES}/\` is empty.
 
 ${list.join("\n")}
@@ -137,18 +137,21 @@ ${list.join("\n")}
 
 For each file:
 
-1. Resolve each conflict block of the staged copy: keep the project's edit and ownctx's change
+1. Resolve each conflict block of the staged copy: keep the local edit and ownctx's change
    together when both can hold; when they cannot, ask the developer one closed question with both sides
    quoted, the recommended one first with its reason. Leave no conflict marker. For a binary file, ask
    which of the two files to keep.
-2. Show \`git diff --no-index <path> <staged copy>\`, write the staged copy over the project's file on the
+2. Show \`git diff --no-index <path> <staged copy>\`, write the staged copy over the file on disk on the
    developer's yes, then delete the staged copy. On a no, leave both for a later run.
 
 ${after}
 `;
 }
 
-function mergeBatchEntries(batch: ConflictBatch, added: readonly Staged[]): readonly Staged[] {
+function mergeBatchEntries(
+  batch: ConflictBatch,
+  added: readonly StagedConflict[],
+): readonly StagedConflict[] {
   const byPath = new Map<string, number>();
   for (const [index, entry] of batch.staged.entries()) byPath.set(entry.path, index);
   for (const entry of added) {
@@ -165,13 +168,14 @@ function mergeBatchEntries(batch: ConflictBatch, added: readonly Staged[]): read
 
 /**
  * Writes each conflicted merge (or uninstall base copy) and the procedure; returns the files written,
- * by absolute path, the procedure last. `generate` is the command that regenerates the tool files,
- * null in mode native or uninstall; `command` is the ownctx command that staged them. Pass `batch`
- * across templates in a multi-template run to accumulate all staged conflicts into one `PROCEDURE.md`.
+ * by absolute path, the procedure last. `generate` is the command that regenerates the harness
+ * files, null in mode native or uninstall; `command` is the ownctx command that staged them. Pass
+ * `batch` across templates in a multi-template run to accumulate all staged conflicts into one
+ * `PROCEDURE.md`.
  */
 export async function stageConflicts(
   root: string,
-  staged: readonly Staged[],
+  staged: readonly StagedConflict[],
   options: StageConflictsOptions,
 ): Promise<string[]> {
   if (staged.length === 0) return [];
@@ -213,7 +217,7 @@ export async function stageConflicts(
     if (!(error instanceof Error && "code" in error && typeof error.code === "string")) throw error;
     throw new CliError(
       "STAGE_UNWRITABLE",
-      `could not stage the conflicts of ownctx ${command} in ${stage} (${error.code}): make it writable and run ownctx ${command} again; the project's files were left as they were`,
+      `could not stage the conflicts of ownctx ${command} in ${stage} (${error.code}): make it writable and run ownctx ${command} again; the files on disk were left as they were`,
     );
   }
 }

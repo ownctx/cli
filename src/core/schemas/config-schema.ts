@@ -3,9 +3,8 @@
 // these definitions.
 import * as v from "valibot";
 import { CHANNELS, GENERATED, MODES } from "../modes.ts";
-import { TARGET_SCOPES } from "./manifest-schema.ts";
-import { lowerName, PERSISTENCE_MODES } from "./record-schema.ts";
-import type { DeepReadonly } from "./validate.ts";
+import { lowerName, PERSISTENCES, TARGET_SCOPES } from "./record-schema.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 import { VALUE_FLOOR } from "./variable-schema.ts";
 
 const schemaField = v.optional(v.pipe(v.string(), v.description("The JSON Schema of this file.")));
@@ -91,7 +90,7 @@ const managedDefaultsSchema = v.object({
   mode: v.optional(
     v.pipe(
       v.picklist(MODES),
-      v.description('Default project mode when not specified: "rulesync" or "native".'),
+      v.description('Default mode when not specified: "rulesync" or "native".'),
     ),
   ),
   generated: v.optional(
@@ -110,10 +109,8 @@ const managedDefaultsSchema = v.object({
   ),
   persistence: v.optional(
     v.pipe(
-      v.picklist(PERSISTENCE_MODES),
-      v.description(
-        'Default persistence mode for installed templates: "committed" or "gitignored".',
-      ),
+      v.picklist(PERSISTENCES),
+      v.description('Default persistence for installed templates: "committed" or "gitignored".'),
     ),
   ),
 });
@@ -165,7 +162,7 @@ const managedPolicySchema = v.object({
     v.pipe(
       v.array(v.picklist(MODES)),
       v.minLength(1, "expected at least one mode"),
-      v.description('Permitted project modes ("rulesync", "native").'),
+      v.description('Permitted modes ("rulesync", "native").'),
     ),
   ),
   allowedGenerated: v.optional(
@@ -184,9 +181,9 @@ const managedPolicySchema = v.object({
   ),
   allowedPersistence: v.optional(
     v.pipe(
-      v.array(v.picklist(PERSISTENCE_MODES)),
-      v.minLength(1, "expected at least one persistence mode"),
-      v.description('Permitted persistence modes ("committed", "gitignored").'),
+      v.array(v.picklist(PERSISTENCES)),
+      v.minLength(1, "expected at least one persistence value"),
+      v.description('Permitted persistence values ("committed", "gitignored").'),
     ),
   ),
   allowedScopes: v.optional(

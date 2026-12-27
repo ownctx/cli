@@ -114,7 +114,7 @@ describe("happy paths and options", () => {
         { kind: "create", path: ".rulesync/rules/demo-house.md" },
         { kind: "create", path: ".rulesync/rules/extra.md" },
       ],
-      rulesync: [],
+      postWriteCommands: [],
       written: [".rulesync/rules/demo-house.md", ".rulesync/rules/extra.md"],
     });
   });

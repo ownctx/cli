@@ -4,9 +4,9 @@ import * as v from "valibot";
 import { RULESYNC_FORMAT } from "../core/harnesses.ts";
 import { formatField, formatSchema } from "../core/schemas/format-schema.ts";
 import { MANIFEST } from "../core/schemas/manifest-schema.ts";
-import { parseData } from "../core/schemas/validate.ts";
+import { parseData } from "../core/schemas/schema-validate.ts";
 import type { Engine } from "./engine.ts";
-import { nativeEngine } from "./harness/harness-engine.ts";
+import { nativeEngine } from "./native/native-engine.ts";
 import { rulesyncEngine } from "./rulesync/rulesync-engine.ts";
 
 const nativeCache = new Map<string, Engine>();

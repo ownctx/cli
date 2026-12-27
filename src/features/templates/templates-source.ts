@@ -6,7 +6,7 @@ import { CliError } from "../../core/output.ts";
 import { LOWER_NAME } from "../../core/schemas/record-schema.ts";
 
 /** A concrete template source read from its specifier: what its resolver fetches. */
-export type Source =
+export type TemplateSource =
   | { readonly kind: "npm"; readonly package: string; readonly range: string }
   | {
       readonly kind: "git";
@@ -50,7 +50,7 @@ function splitRef(given: string): { readonly base: string; readonly ref?: string
   return ref === "" ? { base: given.slice(0, hash) } : { base: given.slice(0, hash), ref };
 }
 
-function gitSource(given: string): Source | null {
+function gitSource(given: string): TemplateSource | null {
   const { base, ref } = splitRef(given);
   const withRef = ref === undefined ? {} : { ref };
   const gh = GH.exec(base)?.groups;
@@ -66,7 +66,7 @@ function gitSource(given: string): Source | null {
     : null;
 }
 
-function npmSource(given: string, spec: string): Source {
+function npmSource(given: string, spec: string): TemplateSource {
   const groups = PACKAGE.exec(spec)?.groups;
   if (groups?.["name"] === undefined) throw unusable(given, `names no npm package: ${FORMS}`);
   const range = groups["range"] ?? "latest";
@@ -76,7 +76,7 @@ function npmSource(given: string, spec: string): Source {
 }
 
 /** Parses concrete source `given` without any catalog or network lookup; refuses invalid forms. */
-export function parseSource(given: string): Source {
+export function parseSource(given: string): TemplateSource {
   if (given.startsWith("npm:")) return npmSource(given, given.slice(4));
   const git = gitSource(given);
   if (git !== null) return git;
@@ -90,7 +90,7 @@ export function parseSource(given: string): Source {
  * Parses a catalog entry's source: an unversioned npm package or a git repository (with optional
  * branch/ref). Rejects local folders, versioned npm specifiers, and `ownctx/<id>` shorthands.
  */
-export function catalogEntrySource(given: string): Source {
+export function catalogEntrySource(given: string): TemplateSource {
   const source = parseSource(given);
   const spec = given.startsWith("npm:") ? given.slice(4) : given;
   // A scoped name's own `@` comes first; any later one opens a range or a dist-tag.

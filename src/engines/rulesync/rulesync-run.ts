@@ -5,7 +5,7 @@ import { valid } from "semver";
 import { declares, projectCopy, readCopy } from "../../core/package-copy.ts";
 import { type Env, failureLine, lastLine, onPath, run } from "../../core/process.ts";
 import {
-  commandScope,
+  commandContext,
   noteRun,
   type RulesyncStart,
   seamCopy,
@@ -51,7 +51,7 @@ export interface FindOptions {
 
 const PROBE_TIMEOUT = 30_000;
 
-function ownCopy(root: string, env: Env): Rulesync | null {
+function projectRulesyncCopy(root: string, env: Env): Rulesync | null {
   const copy = projectCopy("rulesync", root);
   if (copy === null) return null;
   const { where } = copy;
@@ -77,7 +77,7 @@ async function probe(path: string, env: Env): Promise<string | { readonly why: s
   return version;
 }
 
-async function globalCopy(env: Env): Promise<Rulesync | readonly string[]> {
+async function globalRulesyncCopy(env: Env): Promise<Rulesync | readonly string[]> {
   // A project's node_modules/.bin on PATH (under `npm run`) is no global install.
   const all = (await onPath("rulesync", { ...process.env, ...env })).filter(
     (path) => !/node_modules[/\\]\.bin[/\\][^/\\]+$/u.test(path),
@@ -103,7 +103,7 @@ async function globalCopy(env: Env): Promise<Rulesync | readonly string[]> {
 }
 
 async function findFresh(root: string, env: Env): Promise<Rulesync | NoRulesync> {
-  const own = ownCopy(root, env);
+  const own = projectRulesyncCopy(root, env);
   if (own !== null) return own;
   const declared = declares("rulesync", root);
   const copy = seamCopy();
@@ -117,7 +117,7 @@ async function findFresh(root: string, env: Env): Promise<Rulesync | NoRulesync>
       ...(declared ? { declaredFallback: true } : {}),
     };
   }
-  const global = await globalCopy(env);
+  const global = await globalRulesyncCopy(env);
   if ("origin" in global) return declared ? { ...global, declaredFallback: true } : global;
   return { origin: null, declared, rejected: global };
 }
@@ -134,7 +134,7 @@ export function findRulesync(
   options: FindOptions = {},
 ): Promise<Rulesync | NoRulesync> {
   const { env = {}, fresh = false } = options;
-  const key = commandScope();
+  const key = commandContext();
   const memo = memos.get(key) ?? new Map<string, Promise<Rulesync | NoRulesync>>();
   memos.set(key, memo);
   const known = memo.get(root);

@@ -9,7 +9,7 @@ import { KIND_FEATURES, SOURCES } from "./rulesync-kinds.ts";
 import type { Rulesync } from "./rulesync-run.ts";
 import {
   checkImported,
-  commandScope,
+  commandContext,
   noteConversionWarnings,
   startImport,
 } from "./rulesync-start.ts";
@@ -59,9 +59,9 @@ export function importedSources(
   rulesync: Rulesync,
 ): Promise<Sources> {
   const key = JSON.stringify([target, rulesync.version, files.map((f) => [f.path, f.content])]);
-  const scope = commandScope();
-  const known = imports.get(scope) ?? new Map<string, Promise<Sources>>();
-  imports.set(scope, known);
+  const context = commandContext();
+  const known = imports.get(context) ?? new Map<string, Promise<Sources>>();
+  imports.set(context, known);
   const found = known.get(key);
   if (found !== undefined) return found;
   const imported = withTemp("convert", (dir) => importIn(dir, files, target, rulesync));

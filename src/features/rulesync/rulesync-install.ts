@@ -21,7 +21,7 @@ import { isValidRulesyncVersion } from "./rulesync-flags.ts";
 export type { Rulesync };
 
 /** What a command knows when it first needs rulesync. */
-export interface Need {
+export interface RulesyncResolveOptions {
   /** The command's flags: a terminal's yes installs, never `--yes`, `--json`, or `--dry-run`. */
   readonly flags?: WriteFlags;
   /** The channel the answers name, when known: `global` installs on the machine. */
@@ -91,17 +91,17 @@ const unavailable = (why: string, line: readonly string[]): RulesyncError =>
     `${why}: run ${formatLine(line)}, then run the command again; nothing was written`,
   );
 
-function warnIfOutOfRange(found: Rulesync, need: Need): void {
-  if (need.range !== undefined && !satisfies(found.version, need.range))
-    need.onWarn?.(
-      `Warning: installed rulesync ${found.version} does not satisfy the template's expected range ${need.range}; continuing with ${found.version}.`,
+function warnIfOutOfRange(found: Rulesync, options: RulesyncResolveOptions): void {
+  if (options.range !== undefined && !satisfies(found.version, options.range))
+    options.onWarn?.(
+      `Warning: installed rulesync ${found.version} does not satisfy the template's expected range ${options.range}; continuing with ${found.version}.`,
     );
 }
 
 // 2-step install spec rule: `--rulesync-version` or `manifest.rulesync`, else prompt interactively
 // pre-filled with `"latest"` (defaulting to `"latest"` off-TTY).
-async function installSpec(need: Need, interactive: boolean): Promise<string> {
-  const explicit = need.version ?? need.range;
+async function installSpec(options: RulesyncResolveOptions, interactive: boolean): Promise<string> {
+  const explicit = options.version ?? options.range;
   if (explicit !== undefined) return explicit;
   if (!interactive) return "latest";
   const { text } = await import("../../core/prompts.ts");
@@ -112,7 +112,11 @@ async function installSpec(need: Need, interactive: boolean): Promise<string> {
   );
 }
 
-async function offer(root: string, need: Need, none: NoRulesync): Promise<Rulesync> {
+async function offer(
+  root: string,
+  options: RulesyncResolveOptions,
+  none: NoRulesync,
+): Promise<Rulesync> {
   if (none.declared) {
     const line = await managerLine(root, "frozen", [], ["npm", "ci"]);
     throw unavailable(
@@ -120,10 +124,10 @@ async function offer(root: string, need: Need, none: NoRulesync): Promise<Rulesy
       line,
     );
   }
-  const { flags } = need;
+  const { flags } = options;
   const interactive = flags !== undefined && !previewOnly(flags) && canAsk(flags);
-  const spec = await installSpec(need, interactive);
-  const line = await installLine(root, spec, need.channel);
+  const spec = await installSpec(options, interactive);
+  const line = await installLine(root, spec, options.channel);
   const passed = none.rejected.length === 0 ? "" : ` (${none.rejected.join("; ")})`;
   const why = `no rulesync is installed for this project${passed}`;
   if (!interactive) throw unavailable(why, line);
@@ -152,15 +156,18 @@ async function offer(root: string, need: Need, none: NoRulesync): Promise<Rulesy
  * rulesync without node_modules (falling back to PATH) or when the resolved copy falls outside an
  * optional `need.range`.
  */
-export async function rulesyncFor(root: string, need: Need = {}): Promise<Rulesync> {
+export async function ensureRulesync(
+  root: string,
+  options: RulesyncResolveOptions = {},
+): Promise<Rulesync> {
   const initial = await findRulesync(root);
-  const found = initial.origin === null ? await offer(root, need, initial) : initial;
+  const found = initial.origin === null ? await offer(root, options, initial) : initial;
   if (found.declaredFallback === true) {
     const line = await managerLine(root, "frozen", [], ["npm", "ci"]);
-    need.onWarn?.(
+    options.onWarn?.(
       `package.json declares rulesync, but no copy is installed under node_modules; falling back to ${found.said} (run ${formatLine(line)} to use the project's version)`,
     );
   }
-  warnIfOutOfRange(found, need);
+  warnIfOutOfRange(found, options);
   return found;
 }

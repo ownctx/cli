@@ -9,7 +9,7 @@ import {
   type WriteFlags,
 } from "../core/output.ts";
 import { readLayeredConfig, type ResolvedScope, resolveScope } from "../core/scope.ts";
-import type { TargetScope } from "../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../core/schemas/record-schema.ts";
 
 /** Returns the closing outro message for a write command based on `applied` and dry-run flags. */
 export function outroFor(
@@ -23,16 +23,17 @@ export function outroFor(
 }
 
 /** Emits a read-only `--json` envelope carrying `report`. */
-export function printReport(out: Output, report: unknown): void {
-  out.print(
-    okDocument(out, {
+export function printReport(out: Output, report: unknown, ok = true): void {
+  out.print({
+    ...okDocument(out, {
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       written: [],
       report,
     }),
-  );
+    ok,
+  });
 }
 
 /** CLI scope targeting flags accepted by every scope-aware command. */
@@ -89,7 +90,7 @@ export function printNoOp(
     okDocument(out, {
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       ...(options?.diff === true ? { diffs: [] } : {}),
       ...(options?.report === undefined ? {} : { report: options.report }),
     }),

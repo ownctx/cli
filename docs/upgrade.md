@@ -13,7 +13,7 @@ cleanly with `ownctx uninstall`.
   installed with `--gitignored` or moved with `ownctx persist gitignored`.
 - `.ownctx/bases/<id>.json` — each template's clean rendered files from your last write (never your local edits), used
   as the 3-way merge base.
-- `.ownctx/generated.json` — machine-local ownership of `rulesync --global` outputs in `--scope user` scope (keep this
+- `.ownctx/generated.json` — machine-local ownership of `rulesync --global` outputs in user scope (keep this
   file unversioned in dotfiles repositories).
 - `.ownctx/setup/<id>/` — one-time template (`setup.md`) and per-module (`<module>.md`) setup prompts, deleted once
   setup finishes.
@@ -184,7 +184,7 @@ npx ownctx uninstall --scope user               # uninstall user-scope template(
 
 - **Missing-base guard**: if `.ownctx/bases/<id>.json` is missing or altered, `uninstall` refuses to delete project
   files; pass `--force` to drop only that template's `.ownctx/` metadata.
-- **User-scope safety**: in `--scope user`, `uninstall` never deletes shared user config files or home/tool directories
+- **User-scope safety**: in `--scope user`, `uninstall` never deletes shared user config files or home/agent directories
   such as `~/.claude`, `~/.codex`, `~/.gemini`, `~/.agents`, or `~/.config`.
 
 See the [Command guide](commands.md#uninstall) and [CLI reference](reference.md#ownctx-uninstall).

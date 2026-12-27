@@ -68,8 +68,8 @@ The package SHALL ship generated `schemas/config.json` (from the strict user `co
 #### Scenario: `catalogs` deduplicated union, `OWNCTX_CATALOGS` override, and `policy.catalogs`
 
 - WHEN system `config.json`, `managed.json` `defaults.catalogs`, and user `config.json` declare catalogs
-- THEN `userSettings().catalogs` contains their deduplicated union; WHEN `OWNCTX_CATALOGS` is set, it
-  replaces soft catalogs while preserving any `managed.json` `policy.catalogs` on top.
+- THEN the resolved configuration's catalogs contain their deduplicated union; WHEN `OWNCTX_CATALOGS` is
+  set, it replaces soft catalogs while preserving any `managed.json` `policy.catalogs` on top.
 
 #### Scenario: `officialCatalog` and `communityCatalog` soft precedence, env overrides, and `policy.*: false`
 
@@ -106,7 +106,7 @@ untrusted non-official template writes with exit `1` (`POLICY_VIOLATION`) before
 `policy.allowedSources` SHALL filter template sources only (never excluding catalog repository URLs or
 `policy.catalogs`); catalog repository URLs SHALL be filtered only by `policy.blockedSources` (except
 `policy.catalogs`, which are always trusted and included). `policy.allowedScopes` SHALL be checked against
-the command's `effectiveScope` (including when running inside a persisted user-scope directory without
+the command's effective target scope (including when running inside a persisted user-scope directory without
 `--scope user`) on write-creation/mutation commands while exempting remediation commands (`uninstall`,
 `detach`) and read-only commands (`status`, `templates`, `module list`) so teams can always remediate
 retroactive drift. `policy.allowUntrusted: false` SHALL allow read-only `--dry-run`/`--diff` previews to
@@ -141,7 +141,7 @@ through the same canonical matcher for `upgrade`, `module`, and `status`.
   `policy.catalogs` remains fetched even when `allowedSources` restricts template sources to npm scopes,
   canonical equivalents (`https://github.com/evil/kit.git` vs `gh:evil/`, `./dir/../evil` vs `./dir/`,
   `https://github.com/acme-evil` vs `https://github.com/acme/`) match strictly without prefix-boundary or
-  alias bypasses, `effectiveScope` catches user-scope directories even without `--scope user`,
+  alias bypasses, the effective target scope catches user-scope directories even without `--scope user`,
   `allowUntrusted: false` lets `--dry-run` preview trust items while refusing writes even with `--trust`,
   every disallowed write/fetch refuses with `POLICY_VIOLATION` and exit `1` before writing, and `uninstall`,
   `detach`, and `status` remain allowed to inspect and remediate existing drift.

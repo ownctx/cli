@@ -2,10 +2,10 @@
 
 Choose the repository layout that fits how many AI coding agents work on your project:
 
-| Your setup                                       | Recommended mode            | Needs Rulesync?                                                   | What stays in Git                                         |
-| ------------------------------------------------ | --------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
-| **1 AI coding agent** (solo or single-tool team) | `native`                    | No (for matching native templates)                                | Your agent's own files + `.ownctx/`                       |
-| **Multiple AI coding agents** (mixed-tool team)  | `rulesync` + `ownctx local` | Yes (optional [rulesync](https://github.com/dyoshikawa/rulesync)) | Tool-neutral `.rulesync/` + `rulesync.jsonc` + `.ownctx/` |
+| Your setup                                        | Recommended mode            | Needs Rulesync?                                                   | What stays in Git                                          |
+| ------------------------------------------------- | --------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------- |
+| **1 AI coding agent** (solo or single-agent team) | `native`                    | No (for matching native templates)                                | Your agent's own files + `.ownctx/`                        |
+| **Multiple AI coding agents** (mixed-agent team)  | `rulesync` + `ownctx local` | Yes (optional [rulesync](https://github.com/dyoshikawa/rulesync)) | Agent-neutral `.rulesync/` + `rulesync.jsonc` + `.ownctx/` |
 
 Both modes store per-template state in `.ownctx/record.json` (or `.ownctx/record.local.json` for `--gitignored`) and
 merge bases in `.ownctx/bases/<id>.json`.
@@ -16,7 +16,7 @@ merge bases in `.ownctx/bases/<id>.json`.
 npx ownctx install @acme/claude-kit
 ```
 
-When a template matches your tool's native format (any lowercase agent ID such as `claudecode`, `antigravity-cli`,
+When a template matches your agent's native format (any lowercase agent ID such as `claudecode`, `antigravity-cli`,
 `codexcli`, `cursor`, `windsurf`, or `orca`) and you pass no Rulesync flags, `install` runs standalone in `native` mode.
 It skips all Rulesync prompts, never installs or runs `rulesync`, and renders files straight to their project-root
 paths (for example `CLAUDE.md` and `.claude/` for Claude Code, or `AGENTS.md` and `.agents/` for Antigravity CLI).

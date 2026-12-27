@@ -5,7 +5,7 @@ import { bareRepo } from "../../../test/helpers/git-repos.ts";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import { type Choice, select } from "../../core/prompts.ts";
-import { askTemplate } from "../catalogs/catalogs-question.ts";
+import { askTemplate } from "../catalogs/catalogs-picker.ts";
 import { installCommand, listTemplates } from "./templates-list.ts";
 
 vi.mock(import("../../core/prompts.ts"));

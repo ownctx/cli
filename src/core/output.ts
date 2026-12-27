@@ -160,7 +160,7 @@ export function checkCanConfirm(flags: WriteFlags): void {
 export interface OkDocumentOptions {
   readonly applied?: boolean;
   readonly changes?: readonly Change[];
-  readonly rulesync?: readonly string[];
+  readonly postWriteCommands?: readonly string[];
   /** Included whenever `--diff` is active (even if empty). */
   readonly diffs?: readonly FileDiff[];
   readonly ran?: readonly unknown[];
@@ -178,7 +178,7 @@ export function okDocument(
   const {
     applied = false,
     changes = [],
-    rulesync = [],
+    postWriteCommands = [],
     diffs,
     ran,
     report,
@@ -191,7 +191,7 @@ export function okDocument(
     command: out.command(),
     applied,
     changes,
-    rulesync,
+    postWriteCommands,
     ...(diffs === undefined ? {} : { diffs }),
     ...(warnings.length === 0 ? {} : { warnings }),
     ...(ran === undefined || ran.length === 0 ? {} : { ran }),

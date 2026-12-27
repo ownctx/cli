@@ -127,7 +127,7 @@ describe("createOutput stream gating, warnings, and presentation", () => {
       command: "install",
       applied: false,
       changes: [{ kind: "update", path: "AGENTS.md" }],
-      rulesync: [],
+      postWriteCommands: [],
       diffs,
       warnings: ["Warning: personal gitignored mode"],
       written: [],

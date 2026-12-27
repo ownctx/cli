@@ -14,29 +14,29 @@ import { fakeRegistry, templateRegistry } from "../../test/helpers/fake-registry
 import { FIXTURE_TEMPLATE } from "../../test/helpers/fixture-template.ts";
 import { bareRepo } from "../../test/helpers/git-repos.ts";
 import { cli, documentOf } from "../../test/helpers/in-process.ts";
-import { committed, initialized, initializedOnce } from "../../test/helpers/modes-project.ts";
-import { olderProjects } from "../../test/helpers/older-projects.ts";
+import { committed, installed, installedOnce } from "../../test/helpers/installed-project.ts";
+import { previousVersionProjects } from "../../test/helpers/previous-version-projects.ts";
 import {
   contents,
   has,
   MODE_BITS_HOLD,
-  olderRulesync,
+  previousRulesyncVersion,
   PROJECT,
   read,
   withExclude,
 } from "../../test/helpers/project.ts";
-import { NPM_PIN, RECORDED, v3RecordWith } from "../../test/helpers/record.ts";
+import { NPM_PIN, RECORDED, recordWith } from "../../test/helpers/record.ts";
 import { type Recording, recording } from "../../test/helpers/recording.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
 import { type Files, type Scratch, scratch } from "../../test/helpers/scratch.ts";
-import { BASE, basePathFor, hashOf } from "../../test/helpers/upgrade-older.ts";
+import { BASE, basePathFor, hashOf } from "../../test/helpers/upgrade-base.ts";
 import {
   checked,
-  initializedBy,
+  installedBy,
   nextOf,
   recorded,
   stageIn,
-  status,
+  gitStatus,
 } from "../../test/helpers/upgrade-project.ts";
 import {
   ARCHIVE,
@@ -45,7 +45,7 @@ import {
   GRILL,
   LEGACY,
   OLD_NOTES,
-  olderTemplate,
+  createPreviousTemplate,
   rendered,
   TEMPLATES,
   withFirst,
@@ -56,7 +56,7 @@ import { readJsonc } from "../core/jsonc.ts";
 import { CliError } from "../core/output.ts";
 
 // Shared sandbox initialized by an older template version, copied per test.
-const olderProject = olderProjects();
+const olderProject = previousVersionProjects();
 
 const TEAM_ARCHIVE = "# Team archive";
 const CORE = ".rulesync/rules/project-core.md";
@@ -91,7 +91,7 @@ const BUILD_FOLDER = { type: "folder", default: "out/build", detect: { paths: ["
 
 const Features = v.looseObject({ features: v.array(v.string()) });
 const Preserve = v.looseObject({ preserveUnownedHooks: v.optional(v.boolean()) });
-const Table = v.record(v.string(), v.unknown());
+const JsonRecord = v.record(v.string(), v.unknown());
 const Config = v.object({ features: v.array(v.string()) });
 
 // Published npm packages shared across the npm template upgrade and refusal tests.
@@ -164,7 +164,7 @@ async function upgradedWithConflicts(
 async function olderFilesWithRootFiles(): Promise<Files> {
   await using older = await scratch({ git: false });
   const template = older.fs.getPath("template");
-  await olderTemplate(template);
+  await createPreviousTemplate(template);
   await writeFile(
     `${template}/files/mcp.jsonc`,
     json({ mcpServers: { docs: { command: "docs-mcp" } } }),
@@ -173,8 +173,8 @@ async function olderFilesWithRootFiles(): Promise<Files> {
     `${template}/files/permissions.jsonc`,
     json({ permission: { bash: TEMPLATE_RULE } }),
   );
-  const baseFiles = await initializedBy(template);
-  const config = v.parse(Table, JSON.parse(String(baseFiles["rulesync.jsonc"])));
+  const baseFiles = await installedBy(template);
+  const config = v.parse(JsonRecord, JSON.parse(String(baseFiles["rulesync.jsonc"])));
   const { features } = v.parse(Config, config);
   return {
     ...baseFiles,
@@ -242,7 +242,7 @@ async function shiftedVariableRecord(
 }
 
 describe("refusals and pending conflicts", () => {
-  const ciOnce = initializedOnce(["--modules", "ci"]);
+  const ciOnce = installedOnce(["--modules", "ci"]);
 
   it("refuses without .ownctx/record.json, naming ownctx install, and writes nothing", async () => {
     await using project = await createFixture(PROJECT);
@@ -253,7 +253,7 @@ describe("refusals and pending conflicts", () => {
   });
 
   it("refuses a legacy bundled pin as invalid record data and writes nothing", async () => {
-    const state = v3RecordWith({
+    const state = recordWith({
       id: "house",
       template: { id: "house", version: RECORDED.template.version, source: "bundled" },
     });
@@ -312,7 +312,7 @@ describe("refusals and pending conflicts", () => {
 });
 
 describe("3-way merge, conflict staging, base, entries, and carry", () => {
-  const hooksRulesyncOnce = initializedOnce([
+  const hooksRulesyncOnce = installedOnce([
     "--generated",
     "commit",
     "--harness",
@@ -349,8 +349,8 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     const procedure = read(stage, "PROCEDURE.md");
     for (const path of [ARCHIVE, BRIEFS]) expect(procedure).toContain(path);
     for (const path of [WRITING, GRILL]) expect(procedure).not.toContain(path);
-    const gitStatus = await project.git("status", "--porcelain", "--untracked-files=all");
-    expect(gitStatus.stdout).not.toContain(".ownctx/conflicts");
+    const statusResult = await project.git("status", "--porcelain", "--untracked-files=all");
+    expect(statusResult.stdout).not.toContain(".ownctx/conflicts");
     expect(read(stage, ".gitignore")).toBe("*\n");
   });
 
@@ -491,7 +491,7 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     await cli(root, ["install", FIXTURE_TEMPLATE, "--trust", "--yes", "--generated", "commit"]);
     await project.fs.rm(`project/${BASE}`);
     const raw = v.parse(
-      v.looseObject({ templates: v.record(v.string(), Table) }),
+      v.looseObject({ templates: v.record(v.string(), JsonRecord) }),
       JSON.parse(read(root, ".ownctx/record.json")),
     );
     const { base: _hash, ...withoutHash } = raw.templates["fixture"] ?? {};
@@ -503,8 +503,8 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     const out = recording();
     await cli(root, ["upgrade", "--yes"], out);
     expect(out.warnings().join("\n")).toContain(`${BASE} is missing`);
-    const gitStatus = await project.git("status", "--porcelain", "--untracked-files=all");
-    const changed = gitStatus.stdout.split("\n").filter((line) => line !== "");
+    const statusResult = await project.git("status", "--porcelain", "--untracked-files=all");
+    const changed = statusResult.stdout.split("\n").filter((line) => line !== "");
     expect(changed.toSorted()).toEqual([" M .ownctx/record.json", `?? ${BASE}`]);
     const next = new Map(rendered(recorded(root).answers).map((file) => [file.path, file.content]));
     expect(JSON.parse(read(root, BASE))).toEqual({ files: Object.fromEntries(next) });
@@ -571,7 +571,7 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
     const config = v.parse(Config, readJsonc(read(root, "rulesync.jsonc"), "rulesync.jsonc"));
     expect(config.features).not.toContain("mcp");
     expect(config.features).toContain("permissions");
-    expect(v.parse(Table, JSON.parse(read(root, ".ownctx/record.json")))).not.toHaveProperty(
+    expect(v.parse(JsonRecord, JSON.parse(read(root, ".ownctx/record.json")))).not.toHaveProperty(
       "features",
     );
 
@@ -620,7 +620,7 @@ describe("3-way merge, conflict staging, base, entries, and carry", () => {
   ] as const)(
     "keeps in mode native the stop-check command file and Stop entry of %s",
     async (file, skills, args) => {
-      await using project = await initialized(args);
+      await using project = await installed(args);
       await project.commit("ownctx");
       const upgraded = await upgradeWithStopCommand(project, skills, file);
       expect(upgraded.after).toBe(upgraded.before);
@@ -671,14 +671,14 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
     });
 
     describe(`from ${PACKAGE} 1.4.0`, () => {
-      const fromOlderOnce = initializedOnce([...DEMO_ANSWERS, `npm:${PACKAGE}@1.4.0`], npmrc);
+      const fromOlderOnce = installedOnce([...DEMO_ANSWERS, `npm:${PACKAGE}@1.4.0`], npmrc);
 
       it("checks for an update with --dry-run --json, upgrades within its major reporting the newer major, and reports no update after", async () => {
         await using project = await committed(fromOlderOnce);
         const root = project.project;
         const update = { recorded: "1.4.0", target: "1.6.0", latest: "2.0.0" };
         expect(await checked(root)).toEqual(update);
-        expect(await status(project)).toBe("");
+        expect(await gitStatus(project)).toBe("");
         expect(recorded(root).template.version).toBe("1.4.0");
 
         const out = await cli(root, ["upgrade", "--yes"]);
@@ -702,7 +702,7 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
         expect(await checked(root, "--to", "latest")).toMatchObject({ target: "2.0.0" });
         const diff = await cli(root, ["upgrade", "--to", "2.0.0", "--diff"]);
         expect(diff.stdout()).toContain("+# version 2.0.0");
-        expect(await status(project)).toBe("");
+        expect(await gitStatus(project)).toBe("");
         await cli(root, ["upgrade", "--to", "2.0.0", "--yes"]);
         expect(read(root, RENDERED_RULE)).toContain("version 2.0.0");
         expect(recorded(root).template).toMatchObject({ version: "2.0.0", package: PACKAGE });
@@ -713,12 +713,12 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
         const refused = cli(project.project, ["upgrade", "--to", "1.5.0", "--yes"]);
         await expect(refused).rejects.toMatchObject({ code: "UNKNOWN_VERSION", exitCode: 1 });
         await expect(refused).rejects.toThrow(`npm:${PACKAGE} publishes no version 1.5.0`);
-        expect(await status(project)).toBe("");
+        expect(await gitStatus(project)).toBe("");
       });
     });
 
     describe(`from ${FUTURE} 1.0.0`, () => {
-      const fromFutureOnce = initializedOnce([...DEMO_ANSWERS, `npm:${FUTURE}@1.0.0`], npmrc);
+      const fromFutureOnce = installedOnce([...DEMO_ANSWERS, `npm:${FUTURE}@1.0.0`], npmrc);
 
       it("reports a target needing a newer ownctx in the update check, exiting 0 and writing nothing", async () => {
         await using project = await committed(fromFutureOnce);
@@ -733,7 +733,7 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
         await cli(project.project, ["upgrade", "--dry-run"], out);
         expect(out.stdout()).toContain("upgrade your global or local ownctx install");
         expect(out.stdout()).toContain("npx ownctx@99.0.0 upgrade");
-        expect(await status(project)).toBe("");
+        expect(await gitStatus(project)).toBe("");
       });
 
       it("refuses a version whose ownctx range excludes this one, guiding upgrade alongside npx, even with unknown fields", async () => {
@@ -742,7 +742,7 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
         await expect(refused).rejects.toMatchObject({ code: "CLI_RANGE" });
         await expect(refused).rejects.toThrow("upgrade your global or local ownctx install");
         await expect(refused).rejects.toThrow("npx ownctx@99.0.0");
-        expect(await status(project)).toBe("");
+        expect(await gitStatus(project)).toBe("");
         expect(recorded(project.project).template.version).toBe("1.0.0");
       });
     });
@@ -752,24 +752,24 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
       await using project = await sandbox({
         files: {
           ".npmrc": npmrc[".npmrc"] ?? "",
-          ".ownctx/record.json": v3RecordWith({ id: "fixture", template: pin }),
+          ".ownctx/record.json": recordWith({ id: "fixture", template: pin }),
         },
       });
       const refused = cli(project.project, ["upgrade", "--dry-run", "--json"]);
       await expect(refused).rejects.toMatchObject({ code: "NO_VERSION_IN_MAJOR", exitCode: 1 });
       await expect(refused).rejects.toThrow(`npm:${PACKAGE} lists no version 0.x`);
-      expect(await status(project)).toBe("");
+      expect(await gitStatus(project)).toBe("");
     });
 
     it("refuses VERSION_LOOKUP when npm cannot list versions of an official npm pin without falling back to bundled", async () => {
       const pin = { ...NPM_PIN, package: `@ownctx/template-${NPM_PIN.id}` };
       await using project = await sandbox({
-        files: { ".ownctx/record.json": v3RecordWith({ id: NPM_PIN.id, template: pin }) },
+        files: { ".ownctx/record.json": recordWith({ id: NPM_PIN.id, template: pin }) },
       });
       const refused = cli(project.project, ["upgrade", "--dry-run", "--json"]);
       await expect(refused).rejects.toMatchObject({ code: "VERSION_LOOKUP", exitCode: 1 });
       await expect(refused).rejects.toThrow(new RegExp(`npm:${pin.package} .*E404`, "u"));
-      expect(await status(project)).toBe("");
+      expect(await gitStatus(project)).toBe("");
     });
   });
 
@@ -784,7 +784,7 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
       const refused = cli(root, ["upgrade", "--to", "2.0.0", "--yes"]);
       await expect(refused).rejects.toMatchObject({ code: "TO_UNSUPPORTED", exitCode: 1 });
       await expect(refused).rejects.toThrow(`${remote.url} is a git template`);
-      expect(await status(project)).toBe("");
+      expect(await gitStatus(project)).toBe("");
       await cli(root, ["upgrade", "--yes"]);
       expect(read(root, RENDERED_RULE)).toContain("second");
       expect(recorded(root).template).toMatchObject({ source: "git", ref: "main", commit: head });
@@ -914,16 +914,19 @@ describe("template sources, variables, --dry-run/--diff/--json, and rulesync upg
         "--harness",
         "claudecode",
       ]);
-      const installed = recorded(root).rulesync;
-      const older = olderRulesync();
-      expect(installed).not.toBe(older);
-      const state = read(root, ".ownctx/record.json").replace(`"${installed}"`, `"${older}"`);
+      const installedRulesync = recorded(root).rulesync;
+      const older = previousRulesyncVersion();
+      expect(installedRulesync).not.toBe(older);
+      const state = read(root, ".ownctx/record.json").replace(
+        `"${installedRulesync}"`,
+        `"${older}"`,
+      );
       await writeFile(join(root, ".ownctx/record.json"), state);
       await project.commit("recorded rulesync");
       expect(recorded(root).rulesync).toBe(older);
 
       await cli(root, ["upgrade", "--yes"]);
-      expect(recorded(root).rulesync).toBe(installed);
+      expect(recorded(root).rulesync).toBe(installedRulesync);
       expect(has(join(root, ".ownctx"), "conflicts")).toBe(false);
     });
 
@@ -1079,7 +1082,7 @@ describe("upgrading in user scope", () => {
   });
 });
 
-describe("Arch 2B cross-harness upgrade", () => {
+describe("harness-neutral cross-harness upgrade", () => {
   it("renders identical .rulesync/ and base.json across harnesses, syncs features, preserves .gitignore, and cleans dropped copies for the local harness only", async () => {
     const kitV1: Files = {
       ".gitignore": "dist/\n",

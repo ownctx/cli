@@ -1,7 +1,7 @@
 # Templates and authoring
 
 An `ownctx` template is a folder containing `manifest.json` and a `files/` directory of Liquid templates. `ownctx`
-renders those files either directly at project-root paths for any lowercase native tool format (`claudecode`,
+renders those files either directly at project-root paths for any lowercase native agent format (`claudecode`,
 `antigravity-cli`, `codexcli`, `windsurf`, `orca`, etc.) with zero Rulesync dependency, or into `.rulesync/` sources
 for multi-agent generation with `rulesync`.
 
@@ -18,7 +18,7 @@ for multi-agent generation with `rulesync`.
 - [Author a template](authoring.md): folder layout, manifest `files[]` entries, format-agnostic `modules` (including
   combined `module` + `when`), variables, built-in `ownctx.*` values, Liquid checks, partials, and designing for
   `ownctx upgrade`.
-- [Template formats](formats.md): choose between standalone native tool formats (any lowercase agent ID) and
+- [Template formats](formats.md): choose between standalone native agent formats (any lowercase agent ID) and
   multi-agent `rulesync` format, declarative JSON `merge`, hooks configuration, and cross-format conversion with
   `--from`.
 - [Test and publish a template](test-and-publish.md): check templates with `npx ownctx validate`, inspect renders with

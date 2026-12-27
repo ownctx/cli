@@ -2,31 +2,30 @@
 // conflicts, and project files `rulesync generate` would overwrite without a `.rulesync/` copy.
 import { join } from "node:path";
 import { CliError } from "../../core/output.ts";
-import { generatedFrom } from "../../engines/rulesync/rulesync-native.ts";
+import { generateFileMap } from "../../engines/rulesync/rulesync-native.ts";
 import { lf } from "../../core/text.ts";
 import type { Tree } from "../../core/tree.ts";
-import { AGAIN, type Collected, type ImportInput } from "./import-collect.ts";
-import { lostKeys } from "./import-reasons.ts";
+import { AGAIN, type CollectedImport, type ImportInput } from "./import-collect.ts";
+import { lostKeys } from "./import-plan.ts";
 import { isFile } from "./import-run.ts";
 
 /**
- * A rule `rulesync generate` does not
- * write back with every value (a Claude Code rule's
- * `description:`) is refused, as mode native's round trip does; `back` is the selected tools'
- * generate, and a detected target no tool selects is generated for its own rules.
+ * A rule `rulesync generate` does not write back with every value (a Claude Code rule's
+ * `description:`) warns, as mode native's round trip does; `back` is the selected harnesses'
+ * generate, and a detected target no harness selects is generated for its own rules.
  */
 export async function checkRoundTrip(
-  c: Collected,
+  c: CollectedImport,
   input: ImportInput,
   back: ReadonlyMap<string, string>,
 ): Promise<void> {
   const others = [...new Set([...c.rules.values()].map((rule) => rule.target))].filter(
-    (target) => !input.tools.includes(target),
+    (target) => !input.targets.includes(target),
   );
   const own =
     others.length === 0
       ? new Map<string, string>()
-      : await generatedFrom(Object.fromEntries(c.files), others, input.rulesync);
+      : await generateFileMap(Object.fromEntries(c.files), others, input.rulesync);
   for (const [path, { text }] of c.rules) {
     const after = back.get(path) ?? own.get(path);
     const lost = after === undefined ? [] : lostKeys(text, after);
@@ -45,7 +44,7 @@ export async function checkRoundTrip(
  */
 export async function checkWrites(
   tree: Tree,
-  c: Collected,
+  c: CollectedImport,
   written: readonly string[],
   input: ImportInput,
 ): Promise<boolean[]> {

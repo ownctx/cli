@@ -2,11 +2,11 @@
 // up one case of the upgrade from it to this version, and a template's render made in process.
 import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { render, type RenderedFile } from "../../src/features/render/render-template.ts";
+import { render, type RenderedFile } from "../../src/features/template-render/template-render.ts";
 import type { Answers } from "../../src/core/schemas/record-schema.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 
-export const OLDER = "0.0.9";
+export const PREVIOUS_VERSION = "0.0.9";
 const SKILLS = ".rulesync/skills";
 /** Replaced: the older version had a last line this one dropped. */
 export const GRILL = `${SKILLS}/project-grill/SKILL.md`;
@@ -23,8 +23,8 @@ export const LEGACY = ".rulesync/subagents/project-legacy.md";
 export const firstLine = (text: string): string => text.split(/\r?\n/u)[0] ?? "";
 export const withFirst = (text: string, line: string): string => text.replace(/^[^\r\n]*/u, line);
 
-/** Copies this version's template into `template`, then makes it the older version's. */
-export async function olderTemplate(template: string): Promise<void> {
+/** Copies this version's template into `template`, then makes it the previous version's. */
+export async function createPreviousTemplate(template: string): Promise<void> {
   await cp(FIXTURE_TEMPLATE, template, { recursive: true });
   const change = async (path: string, to: (text: string) => string): Promise<void> => {
     const file = join(template, path);

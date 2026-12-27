@@ -7,7 +7,7 @@ import { join } from "node:path";
 import spawn, { SubprocessError } from "nano-spawn";
 import { parse } from "yaml";
 import { splitFrontMatter, YAML_READ } from "../src/core/front-matter.ts";
-import { lf, posix } from "../src/core/text.ts";
+import { lf, sepToSlash } from "../src/core/text.ts";
 
 const LIMIT = 150;
 const RULES = ".agents/rules";
@@ -27,7 +27,7 @@ function countLines(files: readonly string[]): number {
   return total;
 }
 
-async function step(file: string, args: readonly string[]): Promise<number> {
+async function runCommand(file: string, args: readonly string[]): Promise<number> {
   try {
     await spawn(file, args, { preferLocal: true, stdio: "inherit" });
     return 0;
@@ -40,7 +40,7 @@ async function step(file: string, args: readonly string[]): Promise<number> {
 const scratch = mkdtempSync(join(tmpdir(), "ownctx-budget-"));
 let code = 0;
 try {
-  code = await step("rulesync", [
+  code = await runCommand("rulesync", [
     "generate",
     "--strict",
     "--targets",
@@ -53,7 +53,7 @@ try {
     const rulesDir = join(scratch, RULES);
     const alwaysOnRules = readdirSync(rulesDir)
       .filter((file) => file.endsWith(".md"))
-      .map((file) => posix(join(rulesDir, file)))
+      .map((file) => sepToSlash(join(rulesDir, file)))
       .filter((path) => alwaysOn(path));
     const files = [join(scratch, "AGENTS.md"), ...alwaysOnRules];
     const lines = countLines(files);
@@ -70,5 +70,5 @@ try {
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
-if (code === 0) code = await step("rulesync", ["doctor", "--strict"]);
+if (code === 0) code = await runCommand("rulesync", ["doctor", "--strict"]);
 process.exitCode = code;

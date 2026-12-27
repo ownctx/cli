@@ -18,7 +18,7 @@ export interface RunOptions {
   readonly timeout?: number;
 }
 
-interface Output {
+interface ProcessOutput {
   /** The file and arguments, for a message only. */
   readonly command: string;
   /** Without its trailing newline. */
@@ -26,7 +26,7 @@ interface Output {
   readonly stderr: string;
 }
 
-export type RunFailure = Output & { readonly ok: false } & (
+export type RunFailure = ProcessOutput & { readonly ok: false } & (
     | { readonly reason: "exit"; readonly exitCode: number }
     | { readonly reason: "signal"; readonly signal: string }
     | { readonly reason: "timeout"; readonly timeout: number }
@@ -35,7 +35,7 @@ export type RunFailure = Output & { readonly ok: false } & (
   );
 
 /** The outcome of a child: a non-zero exit is data here (`git merge-file` reports conflicts that way). */
-export type RunResult = (Output & { readonly ok: true }) | RunFailure;
+export type RunResult = (ProcessOutput & { readonly ok: true }) | RunFailure;
 
 /** How long a child may run before its tree is killed, unless the caller sets another limit. */
 export const TIMEOUT = 120_000;

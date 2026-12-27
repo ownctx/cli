@@ -42,7 +42,7 @@ describe("ownctx status", () => {
       written: [],
       report: {
         ok: true,
-        initialized: false,
+        installed: false,
         scope: "project",
         templates: [],
       },
@@ -66,7 +66,7 @@ describe("ownctx status", () => {
       written: [],
       report: {
         ok: true,
-        initialized: true,
+        installed: true,
         templates: [
           expect.objectContaining({ id: "personal", persistence: "gitignored", mode: "native" }),
           expect.objectContaining({ id: "team", persistence: "committed", mode: "native" }),

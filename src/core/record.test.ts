@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createFixture } from "fs-fixture";
 import { describe, expect, it } from "vite-plus/test";
-import { RECORD, RECORD_LOCAL, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, RECORD_LOCAL, recordedIn } from "../../test/helpers/record.ts";
 import { baseHash, baseOf } from "./schemas/base-schema.ts";
 import {
   baseFile,
@@ -13,13 +13,14 @@ import {
   templateSetupFile,
 } from "./schemas/record-schema.ts";
 import {
+  buildDirectoryRecord,
   findTemplate,
   installedToAnswers,
   listInstalled,
+  otherTemplateBases,
   readAllRecords,
   readDirectoryRecord,
   readVerifiedBase,
-  removeOwnctxTraces,
   removeTemplateMetadata,
   type VerifiedBase,
   writeDirectoryRecord,
@@ -75,10 +76,8 @@ describe("multi-template store (record.json + record.local.json)", () => {
     writeDirectoryRecord(tree, localRecord, "gitignored");
     await tree.flush();
 
-    expect(v3RecordedIn(project.path, RECORD).templates["alpha"]?.harnesses).toBeUndefined();
-    expect(v3RecordedIn(project.path, RECORD_LOCAL).templates["beta"]?.harnesses).toEqual([
-      "cursor",
-    ]);
+    expect(recordedIn(project.path, RECORD).templates["alpha"]?.harnesses).toBeUndefined();
+    expect(recordedIn(project.path, RECORD_LOCAL).templates["beta"]?.harnesses).toEqual(["cursor"]);
 
     const reread = await openTree(project.path);
     writeDirectoryRecord(reread, committedRecord, "committed");
@@ -148,7 +147,7 @@ describe("multi-template store (record.json + record.local.json)", () => {
     );
   });
 
-  it("warns on newer valid format-3 record and throws NEWER_RECORD on newer invalid record", async () => {
+  it("warns on newer valid multi-template record and throws NEWER_RECORD on newer invalid record", async () => {
     await using validNewer = await createFixture({
       [RECORD_FILE]: JSON.stringify({ ...committedRecord, ownctx: "0.9.0" }),
     });
@@ -241,7 +240,88 @@ describe("writeTemplateBase and readVerifiedBase", () => {
   });
 });
 
-describe("removeTemplateMetadata and removeOwnctxTraces", () => {
+describe("buildDirectoryRecord, otherTemplateBases, and removeTemplateMetadata", () => {
+  it("buildDirectoryRecord keeps channel/generated only when a rulesync template is present and omits project scope", () => {
+    const nativeOnly = buildDirectoryRecord({
+      ownctx: "0.2.0",
+      scope: "project",
+      rulesync: "50.0.0",
+      channel: "repo",
+      generated: "ignore",
+      templates: {
+        beta: {
+          template: { id: "beta", version: "1.0.0", source: "npm", package: "@acme/beta" },
+          format: "cursor",
+          mode: "native",
+          harnesses: ["cursor"],
+          modules: [],
+          variables: {},
+        },
+      },
+    });
+    expect(nativeOnly.scope).toBeUndefined();
+    expect(nativeOnly.channel).toBeUndefined();
+    expect(nativeOnly.generated).toBeUndefined();
+    expect(nativeOnly.rulesync).toBe("50.0.0");
+
+    const withRulesync = buildDirectoryRecord({
+      ownctx: "0.2.0",
+      scope: "user",
+      channel: "global",
+      generated: "ignore",
+      templates: {
+        alpha: {
+          template: { id: "alpha", version: "1.0.0", source: "npm", package: "@acme/alpha" },
+          format: "rulesync",
+          mode: "rulesync",
+          modules: [],
+          variables: {},
+        },
+      },
+    });
+    expect(withRulesync.scope).toBe("user");
+    expect(withRulesync.channel).toBe("global");
+    expect(withRulesync.generated).toBe("ignore");
+  });
+
+  it("otherTemplateBases returns verified non-empty bases for sibling templates excluding the given id", async () => {
+    const alphaBase = baseOf(new Map([["a.md", "# A\n"]]));
+    const betaBase = baseOf(new Map([["b.md", "# B\n"]]));
+    await using project = await createFixture({
+      [RECORD_FILE]: JSON.stringify({
+        ownctx: "0.2.0",
+        templates: {
+          alpha: {
+            template: { id: "alpha", version: "1.0.0", source: "npm", package: "@acme/alpha" },
+            format: "cursor",
+            mode: "native",
+            harnesses: ["cursor"],
+            modules: [],
+            variables: {},
+            base: baseHash(alphaBase),
+          },
+          beta: {
+            template: { id: "beta", version: "1.0.0", source: "npm", package: "@acme/beta" },
+            format: "cursor",
+            mode: "native",
+            harnesses: ["cursor"],
+            modules: [],
+            variables: {},
+            base: baseHash(betaBase),
+          },
+        },
+      }),
+      [baseFile("alpha")]: JSON.stringify(alphaBase),
+      [baseFile("beta")]: JSON.stringify(betaBase),
+    });
+
+    const records = readAllRecords(project.path, "0.2.0");
+    expect(otherTemplateBases(project.path, records, "alpha")).toEqual([
+      new Map([["b.md", "# B\n"]]),
+    ]);
+    expect(otherTemplateBases(project.path, records, new Set(["alpha", "beta"]))).toEqual([]);
+  });
+
   it("removes one template's entry, base, and setup files while preserving other templates and stripping unused rulesync fields", async () => {
     const both: DirectoryRecord = {
       ownctx: "0.2.0",
@@ -296,30 +376,5 @@ describe("removeTemplateMetadata and removeOwnctxTraces", () => {
     await tree2.flush();
     expect(removed2).toContain(RECORD_FILE);
     expect(existsSync(join(project.path, RECORD_FILE))).toBe(false);
-  });
-
-  it("removeOwnctxTraces deletes all tracking metadata while keeping .ownctx/templates/ and .ownctx/conflicts/", async () => {
-    await using project = await createFixture({
-      [RECORD_FILE]: "{}\n",
-      [RECORD_LOCAL_FILE]: "{}\n",
-      [baseFile("alpha")]: "{}\n",
-      [templateSetupFile("alpha")]: "# Setup\n",
-      ".ownctx/generated.json": "{}\n",
-      ".ownctx/templates/local-kit/manifest.json": "{}\n",
-      ".ownctx/conflicts/PROCEDURE.md": "# Conflicts\n",
-    });
-    const tree = await openTree(project.path);
-    const deleted = removeOwnctxTraces(tree, project.path);
-    await tree.flush();
-
-    expect(deleted).toEqual([
-      ".ownctx/bases/alpha.json",
-      ".ownctx/generated.json",
-      ".ownctx/record.json",
-      ".ownctx/record.local.json",
-      ".ownctx/setup/alpha/setup.md",
-    ]);
-    expect(existsSync(join(project.path, ".ownctx/templates/local-kit/manifest.json"))).toBe(true);
-    expect(existsSync(join(project.path, ".ownctx/conflicts/PROCEDURE.md"))).toBe(true);
   });
 });

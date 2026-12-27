@@ -7,7 +7,7 @@ import spawn from "nano-spawn";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import pkg from "../package.json" with { type: "json" };
 import { confirm, text } from "../src/core/prompts.ts";
-import { rulesyncFor } from "../src/features/rulesync/rulesync-install.ts";
+import { ensureRulesync } from "../src/features/rulesync/rulesync-install.ts";
 import { resolveTemplate } from "../src/features/templates/templates-resolve.ts";
 import { pathWithoutRulesync } from "./helpers/env.ts";
 import { FIXTURE_TEMPLATE } from "./helpers/fixture-template.ts";
@@ -16,7 +16,7 @@ import { type PrivateRegistry, privateRegistry } from "./helpers/private-registr
 import { TESTED_MAJOR } from "./helpers/project.ts";
 import { RECORDED } from "./helpers/record.ts";
 import { recording } from "./helpers/recording.ts";
-import { templateFixture } from "./helpers/template.ts";
+import { createTempTemplate } from "./helpers/temp-template.ts";
 
 vi.mock(import("../src/core/prompts.ts"));
 
@@ -31,7 +31,7 @@ async function publishedTemplates(): Promise<PrivateRegistry> {
     "manifest.json",
     manifest.replace(/"version": "[^"]*"/u, `"version": "${OFFICIAL_VERSION}"`),
   );
-  const kit = await templateFixture({ "rules/a.md": "kit\n" }, { id: "kit", version: "1.2.0" });
+  const kit = await createTempTemplate({ "rules/a.md": "kit\n" }, { id: "kit", version: "1.2.0" });
   const registry = await privateRegistry([
     { name: OFFICIAL, version: OFFICIAL_VERSION, dir: official.path },
     { name: "@acme/kit", version: "1.2.0", dir: kit.path },
@@ -139,7 +139,7 @@ describe("npm installs from a private registry the project's .npmrc names", () =
     terminal(true);
     vi.mocked(text).mockResolvedValue("latest");
     vi.mocked(confirm).mockResolvedValue(true);
-    const rulesync = await rulesyncFor(scratch.project, { flags: {} });
+    const rulesync = await ensureRulesync(scratch.project, { flags: {} });
     expect(rulesync).toMatchObject({ origin: "repo", version: RULESYNC_VERSION });
     expect(proxied()).toEqual([]);
   });

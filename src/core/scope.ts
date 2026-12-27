@@ -14,9 +14,10 @@ import {
   type UserConfig,
   userConfigSchema,
 } from "./schemas/config-schema.ts";
-import { matchesScope, type TargetScope, type TemplateScope } from "./schemas/manifest-schema.ts";
-import type { DirectoryRecord, ProjectRecord } from "./schemas/record-schema.ts";
-import { parseData, parseJson } from "./schemas/validate.ts";
+import { matchesScope, type TemplateScope } from "./schemas/manifest-schema.ts";
+import { type TargetScope } from "./schemas/record-schema.ts";
+import type { DirectoryRecord, TemplateRecordView } from "./schemas/record-schema.ts";
+import { parseData, parseJson } from "./schemas/schema-validate.ts";
 
 /** Resolved target directory and scope for a writing command. */
 export interface ResolvedScope {
@@ -213,7 +214,7 @@ type ScopeFlag = boolean | TargetScope | ScopeOptions | undefined;
  */
 export function effectiveScope(
   flag: ScopeFlag,
-  state: Pick<DirectoryRecord, "scope"> | Pick<ProjectRecord, "scope"> | null | undefined,
+  state: Pick<DirectoryRecord, "scope"> | Pick<TemplateRecordView, "scope"> | null | undefined,
 ): TargetScope {
   const explicitUser =
     flag === true || flag === "user" || (typeof flag === "object" && wantsUserScope(flag));

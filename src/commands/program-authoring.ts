@@ -37,9 +37,9 @@ export function defineRender(root: Command, out: Output): void {
       ),
     )
     .action(async (template, options) => {
-      const { renderCommand } = await import("./render.ts");
+      const { render } = await import("./render.ts");
       const { json: _json, ...rest } = options;
-      await renderCommand(process.cwd(), template, rest, out);
+      await render(process.cwd(), template, rest, out);
     });
 }
 
@@ -59,13 +59,13 @@ export function defineValidate(root: Command, out: Output): void {
       ),
     )
     .action(async (path, options) => {
-      const { validateCommand } = await import("./validate.ts");
-      validateCommand(process.cwd(), path, { strict: options.strict }, out);
+      const { validate } = await import("./validate.ts");
+      validate(process.cwd(), path, { strict: options.strict }, out);
     });
 }
 
 export function defineDocs(root: Command, out: Output): void {
-  const docs = bindSubcommandTracking(
+  const cmd = bindSubcommandTracking(
     root
       .command("docs")
       .description("Read built-in template authoring docs and JSON Schemas")
@@ -79,13 +79,13 @@ export function defineDocs(root: Command, out: Output): void {
         ),
       )
       .action(async (topic) => {
-        const { docsCommand } = await import("./docs.ts");
-        docsCommand(topic, out);
+        const { docs } = await import("./docs.ts");
+        docs(topic, out);
       }),
     out,
   );
 
-  docs
+  cmd
     .command("schema")
     .description(
       "Print a built-in JSON Schema (manifest, catalog, catalog-entry, config, or managed)",
@@ -95,7 +95,7 @@ export function defineDocs(root: Command, out: Output): void {
     )
     .option("--json", JSON_DESC)
     .action(async (name) => {
-      const { docsSchemaCommand } = await import("./docs.ts");
-      docsSchemaCommand(name, out);
+      const { docsSchema } = await import("./docs.ts");
+      docsSchema(name, out);
     });
 }

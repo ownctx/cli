@@ -4,26 +4,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { writeFiles } from "../../core/files.ts";
-import { cleanDroppedGlobal, isSharedConfig } from "../../core/generated-clean.ts";
 import {
-  droppedGenerated,
-  type GeneratedEntry,
-  readGenerated,
-  resolveGlobalOutputPaths,
+  cleanDroppedUserOutputs,
+  isSharedConfig,
+  JSON_EXT,
+} from "../../core/user-outputs-clean.ts";
+import {
+  droppedUserOutputs,
+  type UserOutputEntry,
+  readUserOutputs,
   sha256Of,
-  type StoredGeneratedEntry,
-  updateGeneratedForTemplate,
-  writeGenerated,
-} from "../../core/generated.ts";
+  type StoredUserOutputEntry,
+  updateUserOutputsForTemplate,
+  writeUserOutputs,
+} from "../../core/user-outputs.ts";
 import { withTemp } from "../../core/temp.ts";
-import { FEATURES, globalConfig } from "../../engines/rulesync/rulesync-config.ts";
-import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
+import { isolatedUserScopeEnv, resolveUserOutputPaths } from "../../core/harness-homes.ts";
+import { generationFeatures, buildUserConfig } from "../../engines/rulesync/rulesync-config.ts";
 import { planWrites, type PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { mergeShared } from "../../engines/rulesync/rulesync-shared.ts";
-import { dryRunGeneratedPaths, isolatedGlobalEnv } from "./rulesync-reconcile-copies.ts";
-
-const JSON_EXT = /\.(?:json|jsonc)$/iu;
+import { dryRunGeneratedPaths } from "./rulesync-reconcile-copies.ts";
 
 type ObservedEntry = { readonly sha256: string; readonly feature: string };
 
@@ -32,9 +33,9 @@ function mapFakeToRealPath(
   fakeAbs: string,
   fakeHome: string,
   realHome: string,
-  toolDirMap: ReadonlyMap<string, string>,
+  harnessDirMap: ReadonlyMap<string, string>,
 ): string | null {
-  for (const [fakeTool, realTool] of toolDirMap) {
+  for (const [fakeTool, realTool] of harnessDirMap) {
     const rel = relative(fakeTool, fakeAbs);
     if (rel !== "" && !rel.startsWith("..")) return resolve(realTool, rel);
   }
@@ -51,7 +52,7 @@ async function listGlobalWrites(
   sourceEnv: NodeJS.ProcessEnv,
 ): Promise<readonly PlanWrite[]> {
   return withTemp("rulesync-global-plan", async (tmp) => {
-    const { env } = isolatedGlobalEnv(tmp, sourceEnv);
+    const { env } = isolatedUserScopeEnv(tmp, sourceEnv);
     const { stdout } = await runRulesync(
       { ...rulesync, env: { ...rulesync.env, ...env } },
       ["generate", "--dry-run", "--json"],
@@ -75,13 +76,13 @@ export async function generateGlobalBase(
   if (entries.length === 0 || previousTargets.length === 0) return new Map();
   return withTemp("rulesync-global-base", async (tmp) => {
     const srcDir = join(tmp, "src");
-    const { fakeHome, realHome, env, toolDirMap } = isolatedGlobalEnv(tmp, sourceEnv);
-    const features = [...new Set([...FEATURES, ...shippedFeatures(entries.map(([path]) => path))])];
+    const { fakeHome, realHome, env, harnessDirMap } = isolatedUserScopeEnv(tmp, sourceEnv);
+    const features = generationFeatures(entries.map(([path]) => path));
     await writeFiles(srcDir, [
       ...entries,
       [
         "rulesync.jsonc",
-        `${JSON.stringify(globalConfig([...new Set(previousTargets)], features))}\n`,
+        `${JSON.stringify(buildUserConfig([...new Set(previousTargets)], features))}\n`,
       ],
     ]);
     const { stdout } = await runRulesync(
@@ -91,9 +92,9 @@ export async function generateGlobalBase(
     );
     const byRealPath = new Map<string, string>();
     for (const { path } of planWrites(stdout, "rulesync generate --json")) {
-      for (const fakeAbs of resolveGlobalOutputPaths(path, env)) {
+      for (const fakeAbs of resolveUserOutputPaths(path, env)) {
         if (!existsSync(fakeAbs)) continue;
-        const realAbs = mapFakeToRealPath(fakeAbs, fakeHome, realHome, toolDirMap);
+        const realAbs = mapFakeToRealPath(fakeAbs, fakeHome, realHome, harnessDirMap);
         if (realAbs !== null && !byRealPath.has(realAbs))
           byRealPath.set(realAbs, readFileSync(fakeAbs, "utf8"));
       }
@@ -108,7 +109,7 @@ function collectCurrentGlobal(
 ): Map<string, ObservedEntry> {
   const current = new Map<string, ObservedEntry>();
   for (const { feature, path } of combined) {
-    for (const absPath of resolveGlobalOutputPaths(path, sourceEnv)) {
+    for (const absPath of resolveUserOutputPaths(path, sourceEnv)) {
       if (current.has(absPath) || !existsSync(absPath)) continue;
       current.set(absPath, { sha256: sha256Of(readFileSync(absPath)), feature });
     }
@@ -123,7 +124,7 @@ function collectIsolatedWrites(
 ): Map<string, ObservedEntry> {
   const isolated = new Map<string, ObservedEntry>();
   for (const { feature, path } of templateWrites) {
-    for (const absPath of resolveGlobalOutputPaths(path, sourceEnv)) {
+    for (const absPath of resolveUserOutputPaths(path, sourceEnv)) {
       const observed = current.get(absPath);
       if (observed !== undefined) isolated.set(absPath, observed);
       else if (existsSync(absPath))
@@ -134,7 +135,7 @@ function collectIsolatedWrites(
 }
 
 async function isolateTemplateOwned(options: {
-  readonly previous: ReadonlyMap<string, StoredGeneratedEntry>;
+  readonly previous: ReadonlyMap<string, StoredUserOutputEntry>;
   readonly current: ReadonlyMap<string, ObservedEntry>;
   readonly templateId: string;
   readonly templateBase: ReadonlyMap<string, string> | undefined;
@@ -142,8 +143,8 @@ async function isolateTemplateOwned(options: {
   readonly rulesync: Rulesync;
   readonly sourceEnv: NodeJS.ProcessEnv;
 }): Promise<{
-  readonly nextEntries: Map<string, GeneratedEntry>;
-  readonly dropped: Map<string, GeneratedEntry>;
+  readonly nextEntries: Map<string, UserOutputEntry>;
+  readonly dropped: Map<string, UserOutputEntry>;
 }> {
   const { previous, current, templateId, templateBase, targets, rulesync, sourceEnv } = options;
   const hasOtherOwners = [...previous.values()].some((entry) =>
@@ -156,9 +157,9 @@ async function isolateTemplateOwned(options: {
     });
     ownedByTemplate = collectIsolatedWrites(templateWrites, current, sourceEnv);
   }
-  const updated = updateGeneratedForTemplate(previous, templateId, ownedByTemplate);
+  const updated = updateUserOutputsForTemplate(previous, templateId, ownedByTemplate);
   // Refresh sha256 on surviving entries owned by other templates whose shared file changed on disk.
-  const refreshed = new Map<string, StoredGeneratedEntry>();
+  const refreshed = new Map<string, StoredUserOutputEntry>();
   for (const [absPath, entry] of updated.next) {
     const observed = current.get(absPath);
     refreshed.set(
@@ -172,7 +173,7 @@ async function isolateTemplateOwned(options: {
 }
 
 async function cleanDroppedGlobalEntries(options: {
-  readonly dropped: ReadonlyMap<string, GeneratedEntry>;
+  readonly dropped: ReadonlyMap<string, UserOutputEntry>;
   readonly previousBase: ReadonlyMap<string, string> | undefined;
   readonly previousTargets: readonly string[] | undefined;
   readonly rulesync: Rulesync;
@@ -188,7 +189,7 @@ async function cleanDroppedGlobalEntries(options: {
     needsBase && previousBase !== undefined && previousTargets !== undefined
       ? await generateGlobalBase(previousBase, previousTargets, rulesync, sourceEnv)
       : new Map<string, string>();
-  const result = await cleanDroppedGlobal(dropped, {
+  const result = await cleanDroppedUserOutputs(dropped, {
     env: sourceEnv,
     reverseMerge: (absPath, now, feature) => {
       const base = baseContents.get(absPath);
@@ -234,7 +235,7 @@ export async function syncGlobalGenerated(options: GlobalSyncOptions): Promise<b
     onWarn,
   } = options;
   const sourceEnv: NodeJS.ProcessEnv = { ...process.env, ...rulesync.env };
-  const previous = readGenerated(root);
+  const previous = readUserOutputs(root);
   const directWrites = planWrites(generateStdout, "rulesync generate --json");
   const allWrites = await listGlobalWrites(root, rulesync, sourceEnv);
   const current = collectCurrentGlobal([...allWrites, ...directWrites], sourceEnv);
@@ -250,7 +251,7 @@ export async function syncGlobalGenerated(options: GlobalSyncOptions): Promise<b
           rulesync,
           sourceEnv,
         })
-      : { nextEntries: current, dropped: droppedGenerated(previous, current) };
+      : { nextEntries: current, dropped: droppedUserOutputs(previous, current) };
 
   await cleanDroppedGlobalEntries({
     dropped,
@@ -260,5 +261,5 @@ export async function syncGlobalGenerated(options: GlobalSyncOptions): Promise<b
     sourceEnv,
     onWarn,
   });
-  return writeGenerated(root, nextEntries);
+  return writeUserOutputs(root, nextEntries);
 }

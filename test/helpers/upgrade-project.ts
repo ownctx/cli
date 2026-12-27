@@ -1,20 +1,20 @@
-// The projects of the upgrade tests: the files of one an older template's version initialized, its
-// merge base stored (./upgrade-older.ts); its state; and the folder where upgrade stages its conflicts.
-// The base this version's install would store: ./older-projects.ts.
+// The projects of the upgrade tests: the files of one a previous template version installed, its
+// merge base stored (./upgrade-base.ts); its state; and the folder where upgrade stages its conflicts.
+// The base this version's install would store: ./previous-version-projects.ts.
 import { dirname, join } from "node:path";
 import * as v from "valibot";
 import pkg from "../../package.json" with { type: "json" };
 import { findTemplate, readAllRecords } from "../../src/core/record.ts";
 import { runRulesync } from "../../src/engines/rulesync/rulesync-run.ts";
-import { toProjectRecordView } from "../../src/features/init/init-reconcile.ts";
+import { toTemplateView } from "../../src/features/install/install-reconcile.ts";
 import { FIXTURE_TEMPLATE } from "./fixture-template.ts";
 import { cli } from "./in-process.ts";
 import { contents, filesOf, PROJECT, read } from "./project.ts";
 import { repositoryRulesync } from "./repository-rulesync.ts";
 import { sandbox } from "./sandbox.ts";
 import type { Files, Scratch } from "./scratch.ts";
-import { basePathFor, storeBase } from "./upgrade-older.ts";
-import { OLDER, rendered } from "./upgrade-renders.ts";
+import { basePathFor, storeBase } from "./upgrade-base.ts";
+import { PREVIOUS_VERSION, rendered } from "./upgrade-renders.ts";
 
 // A path of the project in its sandbox's fixture, whose project folder is `project/`.
 const at = (path: string): string => `project/${path}`;
@@ -26,7 +26,7 @@ export function recorded(root: string, id?: string) {
   if (id !== undefined) {
     const entry = findTemplate(records, id);
     if (entry === null) throw new Error(`no recorded template "${id}" in ${root}`);
-    return toProjectRecordView(entry, records);
+    return toTemplateView(entry, records);
   }
   const sole = records.templates.length === 1 ? records.templates[0] : undefined;
   if (sole === undefined) {
@@ -34,18 +34,15 @@ export function recorded(root: string, id?: string) {
       `expected 1 recorded template in ${root}, found ${String(records.templates.length)}`,
     );
   }
-  return toProjectRecordView(sole, records);
+  return toTemplateView(sole, records);
 }
 
 /**
- * The files of a project the older version initialized with `install --yes --generated commit <args>`:
- * this version's install with the sources and version of the older render from `template`, the tool
+ * The files of a project the previous version installed with `install --yes --generated commit <args>`:
+ * this version's install with the sources and version of the previous render from `template`, the harness
  * files generated from them, and that render stored as the merge base.
  */
-export async function initializedBy(
-  template: string,
-  args: readonly string[] = [],
-): Promise<Files> {
+export async function installedBy(template: string, args: readonly string[] = []): Promise<Files> {
   await using project = await sandbox({ files: PROJECT });
   const root = project.project;
   const before = new Set(filesOf(root));
@@ -84,7 +81,7 @@ export async function initializedBy(
   const rawRecord = v.parse(Table, JSON.parse(read(root, ".ownctx/record.json")));
   await project.fs.writeFile(
     at(".ownctx/record.json"),
-    `${JSON.stringify({ ...rawRecord, ownctx: OLDER }, null, 2)}\n`,
+    `${JSON.stringify({ ...rawRecord, ownctx: PREVIOUS_VERSION }, null, 2)}\n`,
   );
   await storeBase(root, new Map(base.map((file) => [file.path, file.content])), templateId);
   await runRulesync(await repositoryRulesync(), ["generate"], {
@@ -101,7 +98,7 @@ export const nextOf = (root: string, id?: string): ReadonlyMap<string, string> =
   new Map(rendered(recorded(root, id).answers).map((file) => [file.path, file.content]));
 
 /** `git status --porcelain --untracked-files=all` stdout in `project`. */
-export const status = async (project: Scratch): Promise<string> =>
+export const gitStatus = async (project: Scratch): Promise<string> =>
   (await project.git("status", "--porcelain", "--untracked-files=all")).stdout;
 
 /** The `template` report of `ownctx upgrade --dry-run --json <args>`. */

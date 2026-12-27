@@ -7,7 +7,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { gitPrefix } from "../../core/git.ts";
 import type { Output } from "../../core/output.ts";
 import { readAllRecords, readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type Answers,
   GENERATED_FILE,
@@ -17,7 +17,7 @@ import {
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import type { Conversion } from "../../engines/engines.ts";
-import { CONFIG_FILE, LOCAL_CONFIG } from "../../engines/rulesync/rulesync-config.ts";
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from "../../engines/rulesync/rulesync-config.ts";
 import { findRulesync, type Rulesync, runRulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared, preserveNativeSharedJson } from "../../engines/rulesync/rulesync-shared.ts";
 import { conversionWarnings, rulesyncRuns } from "../../engines/rulesync/rulesync-start.ts";
@@ -27,18 +27,18 @@ import { syncGlobalGenerated } from "./rulesync-reconcile-global.ts";
 
 /** Shared Rulesync config filenames re-exported for features outside the Rulesync engine boundary. */
 export const RULESYNC_CONFIG_FILE = CONFIG_FILE;
-export const RULESYNC_LOCAL_CONFIG = LOCAL_CONFIG;
+export const RULESYNC_LOCAL_CONFIG_FILE = LOCAL_CONFIG_FILE;
 
 /**
  * A dropped harness's rulesync targets, and the features the base ships, whose generated outputs
  * rulesync deletes.
  */
-export interface Retired {
+export interface RetiredTargets {
   readonly targets: readonly string[];
   readonly features: readonly string[];
 }
 
-export interface RulesyncPlanOptions {
+export interface RulesyncPostWriteOptions {
   readonly root: string;
   readonly tree: Readonly<Tree>;
   readonly answers: Answers;
@@ -52,7 +52,7 @@ export interface RulesyncPlanOptions {
   /** Post-render base files of `templateId` (used for per-template user-scope ownership tracking). */
   readonly templateBase?: ReadonlyMap<string, string> | undefined;
   /** The dropped harnesses' targets rulesync retires before it generates. */
-  readonly retired?: Retired;
+  readonly retired?: RetiredTargets;
   /** The conversion between formats the render took through rulesync, null or absent for none. */
   readonly conversion?: Conversion | null;
   /** Effective target scope (`"user"` skips retirement/gitignore and tracks `.ownctx/generated.json`). */
@@ -69,7 +69,7 @@ export interface RulesyncPlanOptions {
 
 // rulesync's own retirement of `retired`, run by its own call: it deletes each path it manages for
 // them, a hand-edited one included.
-const retirement = (retired: Retired | undefined): string[][] =>
+const retirement = (retired: RetiredTargets | undefined): string[][] =>
   retired === undefined || retired.targets.length === 0
     ? []
     : [
@@ -87,7 +87,7 @@ const retirement = (retired: Retired | undefined): string[][] =>
 // native, where rulesync never runs in the project.
 const afterWrite = (
   answers: Answers,
-  retired?: Retired,
+  retired?: RetiredTargets,
   skipGitignore?: boolean,
   scope?: TargetScope,
 ): string[][] => {
@@ -106,7 +106,7 @@ const afterWrite = (
 async function shouldSkipGitignore(
   root: string,
   answers: Answers,
-  out: Pick<Output, "warn">,
+  out: Pick<Output, "warn" | "warnings">,
   scope?: TargetScope,
 ): Promise<boolean> {
   if (scope === "user") return true;
@@ -114,9 +114,9 @@ async function shouldSkipGitignore(
   const prefix = await gitPrefix(root);
   if (prefix === "") return false;
   if (prefix !== null) {
-    out.warn([
-      "Warning: this folder is inside a git repository but not at its root; skipping rulesync gitignore because writing .git/info/exclude needs the repository root.",
-    ]);
+    const message =
+      "Warning: this folder is inside a git repository but not at its root; skipping rulesync gitignore because writing .git/info/exclude needs the repository root.";
+    if (!out.warnings().includes(message)) out.warn([message]);
   }
   return true;
 }
@@ -132,7 +132,7 @@ async function runGitignorePreservingTracked(
 ) {
   if (
     !preserveGitignore &&
-    !existsSync(join(root, LOCAL_CONFIG)) &&
+    !existsSync(join(root, LOCAL_CONFIG_FILE)) &&
     !existsSync(join(root, RECORD_LOCAL_FILE))
   )
     return runRulesync(rulesync, args, { cwd: root });
@@ -214,7 +214,7 @@ function restoreNativeShared(
  * Builds the `PostWrite` descriptor for `applyPlan` when a command uses rulesync or converts
  * through rulesync (in either mode rulesync or mode native).
  */
-export function rulesyncPostWrite(options: RulesyncPlanOptions): PostWrite {
+export function rulesyncPostWrite(options: RulesyncPostWriteOptions): PostWrite {
   const {
     root,
     answers,
@@ -234,8 +234,10 @@ export function rulesyncPostWrite(options: RulesyncPlanOptions): PostWrite {
   return {
     warnings: () => (conversion === null ? [] : [warningOf(conversion, conversionWarnings())]),
     commands: async (out) => {
-      const skipGitignore = await shouldSkipGitignore(root, answers, out, scope);
-      planned = afterWrite(answers, retired, skipGitignore, scope);
+      if (planned === null) {
+        const skipGitignore = await shouldSkipGitignore(root, answers, out, scope);
+        planned = afterWrite(answers, retired, skipGitignore, scope);
+      }
       return planned.map((args) => `rulesync ${args.join(" ")}`);
     },
     run: async (out) => {
@@ -277,7 +279,7 @@ export function rulesyncPostWrite(options: RulesyncPlanOptions): PostWrite {
 }
 
 /** The files init tells the developer to commit in mode rulesync. */
-export const rulesyncTrackedFiles = (own: string, ignored: boolean): string =>
+export const rulesyncFilesToCommit = (own: string, ignored: boolean): string =>
   ignored
     ? `.rulesync/, ${CONFIG_FILE}, and ${own}`
     : `.rulesync/, ${CONFIG_FILE}, ${own}, and the generated harness files`;

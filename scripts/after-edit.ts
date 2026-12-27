@@ -4,6 +4,7 @@
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import spawn from "nano-spawn";
+import { forwardSlashes } from "../src/core/text.ts";
 
 const SKIP_PREFIXES = [
   ".git/",
@@ -48,7 +49,7 @@ function repoRoot(): string | null {
 function relativeInside(root: string, rawPath: string): string | null {
   const candidate = isAbsolute(rawPath) ? resolve(rawPath) : resolve(root, rawPath);
   if (!existsSync(candidate) || !statSync(candidate).isFile()) return null;
-  const rel = relative(root, realpathSync(candidate)).replaceAll("\\", "/");
+  const rel = forwardSlashes(relative(root, realpathSync(candidate)));
   if (rel === "" || rel.startsWith("../") || rel === ".." || isAbsolute(rel)) return null;
   return rel;
 }

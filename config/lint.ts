@@ -41,10 +41,10 @@ const noRulesyncEngine: Pattern = {
 const noPeerRulesyncEngine: Pattern = {
   group: ["**/engines/rulesync/**", "../rulesync/**"],
   message:
-    "src/engines/harness/ knows no peer engine: share common engine types through src/engines/engine.ts or src/core/",
+    "src/engines/native/ knows no peer engine: share common engine types through src/engines/engine.ts or src/core/",
 };
-const noHarnessEngine: Pattern = {
-  group: ["**/engines/harness/**", "../harness/**"],
+const noNativeEngine: Pattern = {
+  group: ["**/engines/native/**", "../native/**"],
   message:
     "src/engines/rulesync/ knows no peer engine: share common engine types through src/engines/engine.ts or src/core/",
 };
@@ -99,7 +99,7 @@ const belowCommands = [noCli, noCommands, noInProcess, commanderJs, noE2e];
 const featuresPatterns = [...belowCommands, clack];
 const enginesPatterns = [...belowCommands, noFeaturesInEngines, clack];
 const corePatterns = [...belowCommands, noFeatures, noEngines, clack];
-// src/core/prompts.ts, the prompt adapter, is the one core file that loads @clack/prompts.
+// src/core/prompts.ts, the prompt wrapper, is the one core file that loads @clack/prompts.
 const promptsPatterns = [...belowCommands, noFeatures, noEngines];
 // The CLI's own modules, its tests apart; src/core/process.ts alone may start a process.
 const cliCode = [noNetwork, noSpawn];
@@ -189,14 +189,14 @@ export const lint = {
       rules: restrictImports([...enginesPatterns, ...cliCode], commander),
     },
     {
-      files: ["src/engines/harness/**"],
+      files: ["src/engines/native/**"],
       excludeFiles: tests,
       rules: restrictImports([...enginesPatterns, ...cliCode, noPeerRulesyncEngine], commander),
     },
     {
       files: ["src/engines/rulesync/**"],
       excludeFiles: tests,
-      rules: restrictImports([...enginesPatterns, ...cliCode, noHarnessEngine], commander),
+      rules: restrictImports([...enginesPatterns, ...cliCode, noNativeEngine], commander),
     },
     {
       files: ["src/core/**"],

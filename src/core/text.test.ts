@@ -1,6 +1,6 @@
 // Shared text and path normalization helpers.
 import { describe, expect, it } from "vite-plus/test";
-import { forwardSlashes, lf, listed } from "./text.ts";
+import { formatSection, forwardSlashes, lf, listed } from "./text.ts";
 
 describe("lf", () => {
   it("normalizes CRLF line endings to LF while preserving LF text", () => {
@@ -25,5 +25,12 @@ describe("listed", () => {
     expect(listed(["a", "b"])).toBe("a and b");
     expect(listed(["a", "b", "c"])).toBe("a, b, and c");
     expect(listed(["a", "b", "c", "d"])).toBe("a, b, c, and d");
+  });
+});
+
+describe("formatSection", () => {
+  it("omits empty sections and indents title and lines otherwise", () => {
+    expect(formatSection("Items:", [])).toEqual([]);
+    expect(formatSection("Items:", ["one", "two"])).toEqual(["  Items:", "    one", "    two"]);
   });
 });

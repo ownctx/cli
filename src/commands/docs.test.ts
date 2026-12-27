@@ -23,7 +23,7 @@ describe("ownctx docs", () => {
       command: "docs",
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       written: [],
       report: {
         topics: expect.arrayContaining([

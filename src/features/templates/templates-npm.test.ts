@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { fakeBin, prependPath } from "../../../test/helpers/bin.ts";
-import { fetchPackage, NpmFailure, unpack } from "./templates-npm.ts";
+import { fetchPackage, NpmError, unpack } from "./templates-npm.ts";
 
 interface Entry {
   readonly name: string;
@@ -90,7 +90,7 @@ describe("unpack", () => {
   ] as const)("refuses %s", (_, entries) => {
     expect(() => {
       unpack(tarball(...entries), folder());
-    }).toThrow(NpmFailure);
+    }).toThrow(NpmError);
   });
 });
 

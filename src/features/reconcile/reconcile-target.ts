@@ -4,14 +4,14 @@
 import { major, maxSatisfying } from "semver";
 import { isOfficialPin } from "../../core/official.ts";
 import { CliError, type Output } from "../../core/output.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
-import { npxSpec } from "../render/render-manifest.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
+import { npxSpec } from "../template-render/template-render-manifest.ts";
 import { fetchExplicit, rangeOf } from "../templates/templates-fetch.ts";
-import { NpmFailure, OFFLINE, versionsOf } from "../templates/templates-npm.ts";
+import { NpmError, OFFICIAL_NPM_LIMITS, versionsOf } from "../templates/templates-npm.ts";
 import { folderSource } from "../templates/templates-pin.ts";
-import { type Resolved, withFetched } from "../templates/templates-temp.ts";
+import { type ResolvedTemplate, withFetched } from "../templates/templates-temp.ts";
 
-type Pin = ProjectRecord["template"];
+type Pin = TemplatePin;
 
 interface Versions {
   readonly recorded: string;
@@ -19,8 +19,8 @@ interface Versions {
   readonly latest: string | null;
 }
 
-type Target =
-  | { readonly template: Resolved; readonly versions: Versions }
+type UpgradeTarget =
+  | { readonly template: ResolvedTemplate; readonly versions: Versions }
   | {
       readonly template: null;
       readonly versions: Versions & { readonly ownctx: string; readonly command: string };
@@ -100,15 +100,15 @@ export async function upgradeTarget(
   pin: Pin,
   to: string | undefined,
   out: Pick<Output, "note" | "spin">,
-): Promise<Target> {
+): Promise<UpgradeTarget> {
   if (pin.source === "git" || pin.source === "local") return headOf(root, pin, out, to);
   const name = pin.package;
   const official = isOfficialPin(pin);
   let versions: string[];
   try {
-    versions = await versionsOf(root, name, official ? OFFLINE : undefined);
+    versions = await versionsOf(root, name, official ? OFFICIAL_NPM_LIMITS : undefined);
   } catch (error) {
-    if (!(error instanceof NpmFailure)) throw error;
+    if (!(error instanceof NpmError)) throw error;
     throw new CliError(
       "VERSION_LOOKUP",
       `the template source npm:${name} could not list its versions (${error.message}), so whether an update exists is unknown; ${nothing}`,

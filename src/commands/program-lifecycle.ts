@@ -58,13 +58,8 @@ export function defineInstall(root: Command, out: Output): void {
     )
     .action(async (templates, options) => {
       const { install } = await import("./install.ts");
-      const { metadata, rulesyncInstall, ...rest } = withNoInput(options);
-      await install(
-        process.cwd(),
-        templates,
-        { ...rest, rulesync: rulesyncInstall, noMetadata: !metadata },
-        out,
-      );
+      const { metadata, ...rest } = withNoInput(options);
+      await install(process.cwd(), templates, { ...rest, noMetadata: !metadata }, out);
     });
 }
 

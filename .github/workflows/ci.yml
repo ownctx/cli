@@ -114,9 +114,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # No `npm audit signatures`: npm 11.19.1 looks up `vite@8.3.8001`, the version of vite-plus's
-      # alias of `vite` to `@voidzero-dev/vite-plus-core`, under the name `vite` (ETARGET, run
-      # 46153190051), since npm's `getEdgeSpec` maps an alias only on an alias edge.
+      # No `npm audit signatures`: previously npm 11.19.1 looked up `vite@8.3.8001` (vite-plus's
+      # alias of `vite` to `@voidzero-dev/vite-plus-core`, now `vite@8.4.5000`) under the name
+      # `vite` (ETARGET, run 46153190051); keep commented until verified on Node 24's bundled `npm`
+      # on CI.
       - run: npm audit --audit-level=high
   # This workflow's required check: a job skipped by its `if` counts as passed, while one that depends
   # on a failed job is skipped too, so this job runs always and fails on any failure or cancel above.

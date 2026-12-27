@@ -4,20 +4,20 @@ import { filesUnder } from "../../core/files.ts";
 import { isGitRepoRoot } from "../../core/git.ts";
 import { CliError, type Output } from "../../core/output.ts";
 import { readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   type Answers,
   ignoresGenerated,
   type InstalledTemplate,
-  type ProjectRecord,
+  type TemplateRecordView,
 } from "../../core/schemas/record-schema.ts";
 import type { Tree } from "../../core/tree.ts";
 import {
   activeTargets,
   type Config,
   droppedFeatures,
-  LOCAL_CONFIG,
+  LOCAL_CONFIG_FILE,
   readConfig,
   readLocalConfig,
   storedLocalTargets,
@@ -29,8 +29,8 @@ import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import type { PlanWrite } from "../../engines/rulesync/rulesync-paths.ts";
 import { findRulesync, type Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { isShared } from "../../engines/rulesync/rulesync-shared.ts";
-import type { InitPlan } from "../init/init-types.ts";
-import { isRootSource } from "../render/render-entries.ts";
+import type { InstallPlan } from "../install/install-types.ts";
+import { isRootSource } from "../template-render/template-render-entries.ts";
 import { dryRunGeneratedPaths } from "./rulesync-reconcile-copies.ts";
 import { type CheckedRender, checkedRender } from "./rulesync-render-validate.ts";
 
@@ -45,12 +45,12 @@ export interface UpgradeTargetContext {
 /** Resolves stored and active targets for an upgrade before `tree` edits `rulesync.jsonc`. */
 export function upgradeTargetContext(
   tree: Pick<Tree, "read">,
-  state: ProjectRecord,
+  state: TemplateRecordView,
   scope: TargetScope,
 ): UpgradeTargetContext {
   const existingBefore = readConfig(tree);
   const local = readLocalConfig(tree);
-  const hasLocalBefore = tree.read(LOCAL_CONFIG) !== null;
+  const hasLocalBefore = tree.read(LOCAL_CONFIG_FILE) !== null;
   if (scope === "user" || !ignoresGenerated(state.answers)) {
     const targets = [...new Set([...targetsOf(existingBefore), ...state.answers.harnesses])];
     return { existingBefore, hasLocalBefore, stored: targets, active: targets };
@@ -65,7 +65,7 @@ export function upgradeTargetContext(
 }
 
 /** Resolves the effective project or user Rulesync targets for `answers` from `tree`. */
-export function projectTargetsFor(
+export function effectiveTargetsFor(
   tree: Pick<Tree, "read">,
   answers: Answers,
   options: {
@@ -111,37 +111,36 @@ export function carryConfig(options: {
 }): void {
   const { tree, answers, render, dropped, global } = options;
   const isUser = global === true;
-  const isArch2B = !isUser && ignoresGenerated(answers);
-  const targets = isArch2B
+  const usesLocalTargets = !isUser && ignoresGenerated(answers);
+  const targets = usesLocalTargets
     ? []
-    : projectTargetsFor(tree, answers, {
+    : effectiveTargetsFor(tree, answers, {
         scope: isUser ? "user" : "project",
         fallback: true,
       });
   writeConfig(tree, {
     existing: readConfig(tree),
     targets,
-    excluded: [],
     template: {
       shipped: render.features,
       dropped,
     },
     global: isUser,
-    omitTargets: isArch2B,
+    omitTargets: usesLocalTargets,
   });
 }
 
 /**
- * Synchronizes gitignored `rulesync.local.jsonc` after `checkReviewable` on an upgrade in
- * `rulesync` + `ignore` project scope when `rulesync.local.jsonc` already existed or legacy
- * `record.json`/`rulesync.jsonc` targets existed (migrating pre-Arch-2B repos and syncing features
- * without creating `rulesync.local.jsonc` on a fresh clone with none).
+ * Synchronizes gitignored `rulesync.local.jsonc` after `warnIfUnreviewable` on an upgrade in
+ * `rulesync` + `ignore` project scope when `rulesync.local.jsonc` already existed or existing
+ * `record.json`/`rulesync.jsonc` targets existed (migrating repositories with committed targets
+ * and syncing features without creating `rulesync.local.jsonc` on a fresh clone with none).
  */
 export async function syncUpgradeLocalConfig(options: {
   readonly root: string;
   readonly tree: Tree;
   readonly targetCtx: UpgradeTargetContext;
-  readonly state: ProjectRecord;
+  readonly state: TemplateRecordView;
   readonly answers: Answers;
   readonly scope: TargetScope;
 }): Promise<void> {
@@ -203,7 +202,7 @@ export const unionShippedFeatures = (
  */
 export function applyTransferredConflicts(
   tree: Pick<Tree, "read" | "write">,
-  planned: Pick<InitPlan, "plan" | "next">,
+  planned: Pick<InstallPlan, "plan" | "next">,
   transferred: ReadonlyMap<string, string>,
 ): void {
   if (transferred.size === 0 || planned.plan.conflicts.length === 0) return;
@@ -390,6 +389,6 @@ export function carrySources(options: {
   const targets =
     targetsOverride !== undefined && targetsOverride.length > 0
       ? [...targetsOverride]
-      : projectTargetsFor(tree, answers, { scope, fallback: true });
+      : effectiveTargetsFor(tree, answers, { scope, fallback: true });
   return checkedRender(answers, targets, rulesync, { templateDir, importTarget, scope });
 }

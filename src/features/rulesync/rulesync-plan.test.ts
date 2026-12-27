@@ -14,7 +14,7 @@ import {
   withRulesync,
 } from "../../engines/rulesync/rulesync-start.ts";
 import { applyPlan } from "../plan/plan.ts";
-import { rulesyncPostWrite, rulesyncTrackedFiles } from "./rulesync-plan.ts";
+import { rulesyncPostWrite, rulesyncFilesToCommit } from "./rulesync-plan.ts";
 
 const FAKE_RULESYNC: Rulesync = {
   origin: "seam",
@@ -92,6 +92,21 @@ describe("rulesyncPostWrite", () => {
       rulesync: FAKE_RULESYNC,
     });
     expect(await subPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
+    expect(await subPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
+    const rebuiltPostWrite = rulesyncPostWrite({
+      root: sub,
+      tree: subTree,
+      answers: {
+        mode: "rulesync",
+        channel: "repo",
+        generated: "ignore",
+        harnesses: ["antigravity-cli"],
+        modules: [],
+        variables: {},
+      },
+      rulesync: FAKE_RULESYNC,
+    });
+    expect(await rebuiltPostWrite.commands(subOut)).toEqual(["rulesync generate"]);
     expect(subOut.warnings()).toEqual([
       expect.stringMatching(/not at its root; skipping rulesync gitignore/u),
     ]);
@@ -165,7 +180,7 @@ describe("rulesyncPostWrite", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: [],
+      postWriteCommands: [],
       warnings: [
         "Warning: rulesync converts this claudecode template into codexcli's own files; a conversion between formats may lose features.\nrulesync import warned: skipped unsupported key",
       ],
@@ -201,12 +216,12 @@ describe("rulesyncPostWrite", () => {
   });
 });
 
-describe("rulesyncTrackedFiles", () => {
+describe("rulesyncFilesToCommit", () => {
   it("lists .rulesync/ and rulesync.jsonc without .gitignore in ignore mode, or with generated harness files in commit mode", () => {
-    expect(rulesyncTrackedFiles(".ownctx/record.json, .ownctx/base.json", true)).toBe(
+    expect(rulesyncFilesToCommit(".ownctx/record.json, .ownctx/base.json", true)).toBe(
       ".rulesync/, rulesync.jsonc, and .ownctx/record.json, .ownctx/base.json",
     );
-    expect(rulesyncTrackedFiles(".ownctx/record.json, .ownctx/base.json", false)).toBe(
+    expect(rulesyncFilesToCommit(".ownctx/record.json, .ownctx/base.json", false)).toBe(
       ".rulesync/, rulesync.jsonc, .ownctx/record.json, .ownctx/base.json, and the generated harness files",
     );
   });

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { recording } from "../../../test/helpers/recording.ts";
 import { sandbox } from "../../../test/helpers/sandbox.ts";
 import type { WriteFlags } from "../../core/output.ts";
-import { checkReviewable } from "./reconcile-review.ts";
+import { warnIfUnreviewable } from "./reconcile-review.ts";
 
 const FILES = {
   "AGENTS.md": "# Agents\n",
@@ -27,7 +27,7 @@ async function review(
 ) {
   const out = recording(flags.json === true);
   out.setCommand("upgrade");
-  await checkReviewable({ root, paths, flags, out, unignored });
+  await warnIfUnreviewable({ root, paths, flags, out, unignored });
   return { warnings: out.warnings(), said: out.stdout() };
 }
 

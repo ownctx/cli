@@ -61,7 +61,7 @@ describe("multi-template install choice (bare install and duplicate-id guards)",
   it("refuses bare install on an already-initialized directory naming ownctx local, ownctx install <template>, and ownctx reconfigure", () => {
     expect(() => checkBareInstall(emptyRecords)).not.toThrow();
     expect(() => checkBareInstall(withAlphaAndBeta)).toThrow(
-      expect.objectContaining({ code: "ALREADY_INITIALIZED" }),
+      expect.objectContaining({ code: "TEMPLATES_ALREADY_INSTALLED" }),
     );
     expect(() => checkBareInstall(withAlphaAndBeta)).toThrow(
       /ownctx local.*ownctx install <template>.*ownctx reconfigure/u,
@@ -120,7 +120,7 @@ describe("multi-template install choice (bare install and duplicate-id guards)",
     };
     await expect(
       chooseTemplateForInstall(fixture.project, bareChoice, recording()),
-    ).rejects.toMatchObject({ code: "ALREADY_INITIALIZED" });
+    ).rejects.toMatchObject({ code: "TEMPLATES_ALREADY_INSTALLED" });
 
     await using added = await chooseTemplateForInstall(
       fixture.project,

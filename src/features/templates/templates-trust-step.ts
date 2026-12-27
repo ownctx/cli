@@ -3,15 +3,15 @@
 // and refuse `--yes` without `--trust`.
 import { CliError, type Output, previewOnly, type WriteFlags } from "../../core/output.ts";
 import type { ManagedPolicy } from "../../core/schemas/config-schema.ts";
-import type { ProjectRecord } from "../../core/schemas/record-schema.ts";
-import { userSettings } from "./templates-config.ts";
+import type { TemplatePin } from "../../core/schemas/record-schema.ts";
+import { loadSettings } from "./templates-config.ts";
 import { pinName } from "./templates-pin.ts";
 import { checkPolicyUntrusted } from "./templates-policy.ts";
 import { type Trust, type TrustItem, trustText } from "./templates-trust.ts";
 
 const UNTRUSTED = "UNTRUSTED_TEMPLATE";
 
-class UntrustedTemplate extends CliError {
+class UntrustedTemplateError extends CliError {
   readonly report: { readonly trust: Trust };
 
   constructor(trust: Trust) {
@@ -30,7 +30,7 @@ class UntrustedTemplate extends CliError {
 
 /** Input to `trustStep`. */
 export interface TrustStepInput {
-  readonly pin: ProjectRecord["template"];
+  readonly pin: TemplatePin;
   readonly items: readonly TrustItem[];
   readonly flags: WriteFlags;
   readonly out: Pick<Output, "say">;
@@ -47,9 +47,9 @@ export function trustStep(input: TrustStepInput): { readonly trust?: Trust } {
   const trust = { source: pinName(pin), items };
   out.say(trustText(trust));
   if (!previewOnly(flags)) {
-    const activePolicy = policy ?? userSettings().policy;
+    const activePolicy = policy ?? loadSettings().policy;
     checkPolicyUntrusted(true, activePolicy, trust.source);
-    if (flags.yes === true && flags.trust !== true) throw new UntrustedTemplate(trust);
+    if (flags.yes === true && flags.trust !== true) throw new UntrustedTemplateError(trust);
   }
   return { trust };
 }

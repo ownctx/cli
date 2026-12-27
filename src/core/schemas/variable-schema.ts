@@ -4,7 +4,7 @@
 import * as v from "valibot";
 import { isInside } from "./file-entry-schema.ts";
 import { lowerName } from "./record-schema.ts";
-import type { DeepReadonly } from "./validate.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 
 const description = v.optional(v.pipe(v.string(), v.description("What the variable holds.")));
 
@@ -26,22 +26,24 @@ const detect = v.optional(
             v.string(),
             v.check(
               (path) => !path.endsWith("/") && isInside(path),
-              'expected a folder path in the project, "/"-separated, with no "..", ".", or empty segment',
+              'expected a folder path in the target directory, "/"-separated, with no "..", ".", or empty segment',
             ),
           ),
         ),
-        v.description("The project's folders install proposes, the first that exists."),
+        v.description("The target directory's folders install proposes, the first that exists."),
       ),
       names: v.optional(
         v.pipe(
           v.string(),
           v.description(
-            "A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the project's root, when none of the paths exists.",
+            "A regular expression, matched without case, for a folder named otherwise under docs/, doc/, or the target root, when none of the paths exists.",
           ),
         ),
       ),
     }),
-    v.description("Where install looks for the project's own value before proposing the default."),
+    v.description(
+      "Where install looks for the target directory's own value before proposing the default.",
+    ),
   ),
 );
 
@@ -74,7 +76,7 @@ const computedValue = v.optional(
 );
 
 const TYPE_DESCRIPTION =
-  "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the project, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings.";
+  "The variable's type, which its value is checked against: a string; a folder, a relative folder inside the target directory, outside .git, .rulesync, and .ownctx; a number; a boolean; or a list of strings.";
 const type = <const Type extends string>(name: Type) =>
   v.pipe(v.literal(name), v.description(TYPE_DESCRIPTION));
 

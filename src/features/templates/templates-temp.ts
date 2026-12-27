@@ -3,10 +3,10 @@
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Found } from "./templates-fetch.ts";
+import type { FetchedTemplate } from "./templates-fetch.ts";
 
 /** A resolved template: its folder, its manifest, and its pin; disposing of it removes what it fetched. */
-export interface Resolved extends Found, AsyncDisposable {}
+export interface ResolvedTemplate extends FetchedTemplate, AsyncDisposable {}
 
 /**
  * Runs `fetch`, which makes a temporary folder of its own through `temp` only when it fetches, then
@@ -14,8 +14,8 @@ export interface Resolved extends Found, AsyncDisposable {}
  * throws. A local folder makes none: remove leaves the OS temporary folder untouched.
  */
 export async function withFetched(
-  fetch: (temp: () => Promise<string>) => Promise<Found>,
-): Promise<Resolved> {
+  fetch: (temp: () => Promise<string>) => Promise<FetchedTemplate>,
+): Promise<ResolvedTemplate> {
   let made: string | undefined;
   const temp = async (): Promise<string> => {
     made ??= await realpath(await mkdtemp(join(tmpdir(), "ownctx-template-")));

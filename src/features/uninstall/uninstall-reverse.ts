@@ -1,21 +1,21 @@
 // Pure reverse-planning of template-owned files in `.ownctx/bases/<id>.json` for `ownctx uninstall`:
 // reverse-merges shared JSON/JSONC, strips Rulesync fences when no rulesync template remains,
 // deletes unmodified files, and stages modified files in `.ownctx/conflicts/` unless discarding edits.
-import type { Staged } from "../../core/conflicts.ts";
+import type { StagedConflict } from "../../core/conflicts.ts";
 import { mergeEntries, type Shape } from "../../core/entries.ts";
-import { stripRulesyncFence } from "../../core/generated-clean.ts";
+import { stripRulesyncFence } from "../../core/user-outputs-clean.ts";
 import { isBinary } from "../../core/merge.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers, TemplatePin } from "../../core/schemas/record-schema.ts";
-import { DataError } from "../../core/schemas/validate.ts";
+import { DataError } from "../../core/schemas/schema-validate.ts";
 import { lf } from "../../core/text.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
 import { engineFor, usesRulesync } from "../../engines/engines.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
 import { declaredMergeShapes } from "../reconcile/reconcile-entries.ts";
 import { localTemplateDir } from "../reconcile/reconcile-select.ts";
 import type { AllRecords, InstalledTemplate } from "../../core/schemas/record-schema.ts";
-import { isRootSource, mergeRootFile } from "../render/render-entries.ts";
+import { isRootSource, mergeRootFile } from "../template-render/template-render-entries.ts";
 import {
   isEmptyOrSchemaOnly,
   isRulesyncSharedFile,
@@ -62,7 +62,7 @@ interface ReverseOptions {
   readonly readFile?: ((path: string) => Buffer | null) | undefined;
 }
 
-interface UninstallShapeTarget {
+interface ShapeLookupInput {
   readonly template: TemplatePin;
   readonly format: string;
   readonly answers: Answers;
@@ -77,7 +77,7 @@ interface MutableReversePlan {
 
 function loadUninstallShapes(
   root: string,
-  state: UninstallShapeTarget,
+  state: ShapeLookupInput,
   scope: TargetScope,
 ): { readonly shapes: ReadonlyMap<string, Shape>; readonly rulesyncShared: boolean } {
   const { template, answers, format } = state;
@@ -259,7 +259,7 @@ export function planReverse(options: ReverseOptions): ReversePlan {
 }
 
 /** Verified uninstall target with its loaded `.ownctx/bases/<id>.json` map. */
-export interface VerifiedTarget {
+export interface VerifiedTemplate {
   readonly entry: InstalledTemplate;
   readonly metadataOnly: boolean;
   readonly base: ReadonlyMap<string, string>;
@@ -274,14 +274,14 @@ export interface TaggedModified extends ModifiedTemplateFile {
 export function planReverseTargets(options: {
   readonly root: string;
   readonly records: AllRecords;
-  readonly targets: readonly VerifiedTarget[];
+  readonly targets: readonly VerifiedTemplate[];
   readonly remainingBases: readonly ReadonlyMap<string, string>[];
   readonly hasRemainingRulesync: boolean;
   readonly scope: TargetScope;
   readonly discardEdits: boolean;
   readonly tree: Tree;
 }): {
-  readonly staged: Staged[];
+  readonly staged: StagedConflict[];
   readonly modified: TaggedModified[];
   readonly kept: string[];
 } {
@@ -295,7 +295,7 @@ export function planReverseTargets(options: {
     discardEdits,
     tree,
   } = options;
-  const staged: Staged[] = [];
+  const staged: StagedConflict[] = [];
   const modified: TaggedModified[] = [];
   const kept: string[] = [];
   const deletedInTree = new Set<string>();
@@ -308,7 +308,7 @@ export function planReverseTargets(options: {
 
   for (const target of targets) {
     if (target.metadataOnly) continue;
-    const view = toProjectRecordView(target.entry, records);
+    const view = toTemplateView(target.entry, records);
     const reverse = planReverse({
       root,
       base: target.base,
@@ -349,7 +349,7 @@ export function applyReversePlanToTree(
   tree: Pick<Tree, "write" | "delete">,
   keepEdits = true,
   templateId?: string,
-): Staged[] {
+): StagedConflict[] {
   for (const path of plan.toDelete) tree.delete(path);
   for (const { path, content } of plan.toUpdate) tree.write(path, content);
   if (!keepEdits) {

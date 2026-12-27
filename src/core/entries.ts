@@ -4,8 +4,8 @@
 import { isDeepStrictEqual } from "node:util";
 import type { JsonObject, ObjectProp } from "jsonc-morph";
 import * as v from "valibot";
-import { editJsonc, Json, readJsonc, isTable } from "./jsonc.ts";
-import { DataError } from "./schemas/validate.ts";
+import { editJsonc, isJsonRecord, Json, readJsonc } from "./jsonc.ts";
+import { DataError } from "./schemas/schema-validate.ts";
 
 /**
  * Where a file's entries sit: a key's shape, `*` for any other key; `keyed`, the value at that key is
@@ -27,7 +27,7 @@ export interface Entry {
 export function entriesOf(shape: Shape, value: unknown, at: readonly string[] = []): Entry[] {
   if (shape === "items" && Array.isArray(value))
     return value.map((item: unknown) => ({ at, value: item, item: true }));
-  if (typeof shape === "string" || !isTable(value)) return [{ at, value, item: false }];
+  if (typeof shape === "string" || !isJsonRecord(value)) return [{ at, value, item: false }];
   return Object.entries(value).flatMap(([key, item]) =>
     entriesOf(shape[key] ?? shape["*"] ?? "keyed", item, [...at, key]),
   );
@@ -38,7 +38,7 @@ const sameKey = (a: Entry, b: Entry): boolean =>
 const sameItem = (a: Entry, b: Entry): boolean =>
   a.item && b.item && isDeepStrictEqual(a.at, b.at) && isDeepStrictEqual(a.value, b.value);
 const valueAt = (value: unknown, at: readonly string[]): unknown =>
-  at.reduce<unknown>((node, key) => (isTable(node) ? node[key] : undefined), value);
+  at.reduce<unknown>((node, key) => (isJsonRecord(node) ? node[key] : undefined), value);
 
 const notMergeable = (file: string, at: readonly string[]): DataError =>
   new DataError(
@@ -80,12 +80,12 @@ function objectAt(root: JsonObject, at: readonly string[], file: string): JsonOb
   return object;
 }
 
-function remove(root: JsonObject, entry: Entry, project: unknown): void {
+function remove(root: JsonObject, entry: Entry, current: unknown): void {
   const chain = chainOf(root, entry.at);
   if (chain === null) return;
   if (!entry.item) {
-    // An entry the project edited is the project's.
-    if (isDeepStrictEqual(valueAt(project, entry.at), entry.value)) removeChain(chain);
+    // An entry edited on disk stays intact.
+    if (isDeepStrictEqual(valueAt(current, entry.at), entry.value)) removeChain(chain);
     return;
   }
   const list = chain.at(-1)?.valueIfArray();
@@ -145,8 +145,8 @@ export function mergeEntries(input: MergeEntriesInput): string | null {
   const protectedEntries = (protectedBases ?? []).flatMap((text) =>
     entriesOf(shape, readJsonc(text, file)),
   );
-  const project = readJsonc(now, file);
-  const projectEntries = entriesOf(shape, project);
+  const current = readJsonc(now, file);
+  const currentEntries = entriesOf(shape, current);
   const merged = editJsonc(now, file, (root) => {
     for (const old of olds) {
       const kept = news.find((entry) => sameKey(entry, old) || sameItem(entry, old));
@@ -154,20 +154,20 @@ export function mergeEntries(input: MergeEntriesInput): string | null {
         const ownedByOther = protectedEntries.some(
           (entry) => sameKey(entry, old) || sameItem(entry, old),
         );
-        if (!ownedByOther) remove(root, old, project);
+        if (!ownedByOther) remove(root, old, current);
       } else if (
         !old.item &&
         !isDeepStrictEqual(kept.value, old.value) &&
-        isDeepStrictEqual(valueAt(project, old.at), old.value)
+        isDeepStrictEqual(valueAt(current, old.at), old.value)
       )
         update(root, kept);
     }
     for (const entry of news) {
       const known = olds.some((old) => sameKey(old, entry) || sameItem(old, entry));
-      // A key the project holds is the project's; a list entry it holds, add finds and skips.
-      const held = projectEntries.some((own) => sameKey(own, entry));
+      // A key already present on disk stays intact; a list entry it holds, add finds and skips.
+      const held = currentEntries.some((own) => sameKey(own, entry));
       if (!known && !held) add(root, entry, file);
     }
   });
-  return isDeepStrictEqual(readJsonc(merged, file), project) ? now : merged;
+  return isDeepStrictEqual(readJsonc(merged, file), current) ? now : merged;
 }

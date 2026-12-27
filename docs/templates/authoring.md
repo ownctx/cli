@@ -20,7 +20,7 @@ my-template/
 └── setup/          # optional per-module setup prompts declared by modules.<name>.setup
 ```
 
-- `files/` renders under `.rulesync/` for `rulesync` templates or at the output root for native tool templates.
+- `files/` renders under `.rulesync/` for `rulesync` templates or at the output root for native agent templates.
 - `partials/` and `layouts/` are never rendered on their own.
 - `scope` (`"project"`, `"user"`, or `"both"`, defaulting to `"project"`) controls where the template installs:
   installing a `project` template with `--scope user` (or `-u`) or a `user` template in a project refuses unless
@@ -75,7 +75,7 @@ JSON/JSONC files entry by entry while preserving user keys and comments
 Modules are optional bundles of files, shared JSON/JSONC entries, and variables that users turn on at `install` or
 later with `npx ownctx module add <module>` and `npx ownctx module remove <module>` ([Optional modules](https://github.com/ownctx/cli/blob/main/docs/modules.md)).
 
-Modules work identically across `rulesync` and native tool formats and accept any file path: skills, rules,
+Modules work identically across `rulesync` and native agent formats and accept any file path: skills, rules,
 subagents, commands, checks, workflows, TOML/YAML configs, or shared JSON/JSONC configuration files (such as
 `hooks.jsonc`, `models.jsonc`, `.claude/settings.json`, `.mcp.json`, `.agents/hooks.json`, or `.codex/hooks.json`).
 

@@ -31,15 +31,15 @@ flowchart LR
 | `src/cli.ts`          | Bin entry: Node floor check, local `node_modules/ownctx` deferral, boot       | Nothing imports `cli.ts`                        |
 | `src/commands/`       | Commander tree (`program*.ts`), thin command handlers, terminal output/errors | Parses flags, calls one feature, prints         |
 | `src/features/<cap>/` | Domain workflows, one folder per capability (files prefixed `<cap>-*`)        | No terminal UI imports; returns structured data |
-| `src/engines/`        | Per-format renderers: `rulesync/` and standalone `harness/` (`nativeEngine`)  | Peer engines cannot import each other           |
+| `src/engines/`        | Per-format renderers: `rulesync/` and standalone `native/` (`nativeEngine`)   | Peer engines cannot import each other           |
 | `src/core/`           | Product-agnostic primitives, schemas, `official.ts`, `tree.ts`, `process.ts`  | Imports no feature or engine                    |
 | `test/`               | Root tooling/docs tests, shared `test/helpers/`, packed tarball `test/e2e/`   | See `.rulesync/rules/tests.md`                  |
 
 Capabilities under `src/features/`:
 
-- `init` — `install`, `local`, `reconfigure`, `module`, `mode`, `--gitignored`/`--no-metadata`, and interactive prompts.
+- `install` — `install`, `local`, `reconfigure`, `module`, `mode`, `--gitignored`/`--no-metadata`, and interactive prompts.
 - `detect` — project environment detectors (existing agent files, package manager, runner, CI, workspaces).
-- `render` — manifest loading, static Liquid/variable checks, path containment, and pure-Liquid rendering.
+- `template-render` — manifest loading, static Liquid/variable checks, path containment, and pure-Liquid rendering.
 - `reconcile` — 3-way merge against `.ownctx/bases/<id>.json`, entry-level JSON/JSONC merge, conflict staging, `upgrade`.
 - `plan` — Rulesync-free preview, unified diffs, atomic `HostTree` flush, external ignore edits, and `PostWrite` runner.
 - `uninstall` — safe-by-default template removal, reverse-merging shared JSON/JSONC, and conditional Rulesync teardown.
@@ -50,7 +50,7 @@ Capabilities under `src/features/`:
 - `docs` — serving shipped authoring guides (`docs/templates/`) and JSON Schemas (`schemas/`) from `PACKAGE_ROOT`.
 - `rulesync` — Rulesync binary resolution/installation, dry-run validation, `PostWrite` hooks, and teardown helpers.
 - `import` — importing existing project agent files into `.rulesync/`.
-- `preview` — standalone `ownctx render` output without `.ownctx/` metadata or Rulesync.
+- `render` — standalone `ownctx render` output without `.ownctx/` metadata or Rulesync.
 - `templates` — source parsing, official/npm/Git/local resolution, layered `config.json`/`managed.json`, policy, trust.
 - `catalogs` — Git catalog cloning, caching, and role-isolated official (`ownctx/`) vs community entry reads.
 
@@ -58,7 +58,7 @@ Capabilities under `src/features/`:
 
 - **Downward imports only**: `cli.ts` → `commands/` → `features/` → `engines/` → `core/` (including tests); features
   never form import cycles.
-- **Engine and Rulesync isolation**: in production code, `engines/harness/` and `engines/rulesync/` never import each
+- **Engine and Rulesync isolation**: in production code, `engines/native/` and `engines/rulesync/` never import each
   other, and only `features/rulesync/` and `features/import/` import `engines/rulesync/`.
 - **Terminal I/O at the edge**: `commander` and `@clack/prompts` load only in `src/cli.ts`, `src/commands/`, and
   `src/core/prompts.ts`; features write through the `Output` interface (`src/core/output.ts`).

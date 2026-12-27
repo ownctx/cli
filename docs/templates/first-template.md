@@ -191,7 +191,7 @@ that baseline against your current file and the new template render so local edi
 
 - [Author a template](authoring.md): format-agnostic modules, combined `module` + `when`, computed variables, Liquid
   partials, and designing for `ownctx upgrade`.
-- [Template formats](formats.md): native tool formats (any lowercase agent ID) and multi-agent `rulesync` format.
+- [Template formats](formats.md): native agent formats (any lowercase agent ID) and multi-agent `rulesync` format.
 - [Test and publish a template](test-and-publish.md): validate templates, test answer matrices, preview upgrades with
   `--diff`, and ship on npm or Git.
 - [CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md): per-command examples and disk impact (or run

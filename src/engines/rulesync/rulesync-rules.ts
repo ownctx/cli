@@ -1,7 +1,7 @@
 // Identifies rulesync's root rule (`root: true` in its front matter).
 import { parse as parseYaml } from "yaml";
 import { splitFrontMatter, YAML_READ } from "../../core/front-matter.ts";
-import { isTable } from "../../core/jsonc.ts";
+import { isJsonRecord } from "../../core/jsonc.ts";
 import { lf } from "../../core/text.ts";
 
 /**
@@ -12,7 +12,7 @@ export function isRootRule(text: string): boolean {
   if (split === null) return false;
   try {
     const front: unknown = parseYaml(split.yaml, YAML_READ);
-    return isTable(front) && front["root"] === true;
+    return isJsonRecord(front) && front["root"] === true;
   } catch {
     return false;
   }

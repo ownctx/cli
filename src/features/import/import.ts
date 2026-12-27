@@ -1,17 +1,22 @@
 // Orchestrates importing a project's existing agent files into `.rulesync/` via a temporary
 // copy, validating round-trip fidelity and write conflicts before staging into the Tree.
 import { join } from "node:path";
-import { generatedFrom } from "../../engines/rulesync/rulesync-native.ts";
+import { generateFileMap } from "../../engines/rulesync/rulesync-native.ts";
 import { withTemp } from "../../core/temp.ts";
 import type { Tree } from "../../core/tree.ts";
 import { checkRoundTrip, checkWrites } from "./import-checks.ts";
-import { type Collected, type ImportInput, importOne, projectRule } from "./import-collect.ts";
-import type { ImportPlan } from "./import-reasons.ts";
+import {
+  type CollectedImport,
+  type ImportInput,
+  importOne,
+  projectRule,
+} from "./import-collect.ts";
+import type { ImportPlan } from "./import-plan.ts";
 import { trackedOf } from "./import-run.ts";
 import { sharedSources, targetSources } from "./import-sources.ts";
 
 async function planOf(
-  c: Collected,
+  c: CollectedImport,
   input: ImportInput,
   found: Readonly<Record<"roots" | "written", readonly string[]> & { onDisk: readonly boolean[] }>,
 ): Promise<ImportPlan> {
@@ -32,8 +37,8 @@ async function planOf(
       (p) => !c.copied.has(p),
     ),
     derived: written.filter((p, i) => p.includes("/") && !p.startsWith(".") && onDisk[i] !== true),
-    // Untracked only where a selected tool writes the file back, generated files are ignored, and
-    // personal `--gitignored` mode is not active (gitignored mode never runs `git rm --cached`).
+    // Untracked only where a selected harness writes the file back, generated files are ignored,
+    // and personal `--gitignored` mode is not active (gitignored mode never runs `git rm --cached`).
     untrack: input.gitignored === true ? [] : tracked.filter((p) => back.has(p)),
     keptTracked: input.gitignored === true ? tracked : tracked.filter((p) => !back.has(p)),
     notes: c.notes,
@@ -56,7 +61,7 @@ export async function planImport(tree: Tree, input: ImportInput): Promise<Import
   const perTarget = await targetSources(input);
   const shared = await sharedSources(input, notes);
   if (perTarget.length === 0 && shared.length === 0) return null;
-  const c: Collected = {
+  const c: CollectedImport = {
     files: new Map(),
     roots: new Map(),
     imported: new Set(),
@@ -75,8 +80,8 @@ export async function planImport(tree: Tree, input: ImportInput): Promise<Import
       });
     const kept = await projectRule(c, input);
     const made =
-      c.files.size > 0 && input.tools.length > 0
-        ? await generatedFrom(Object.fromEntries(c.files), input.tools, input.rulesync)
+      c.files.size > 0 && input.targets.length > 0
+        ? await generateFileMap(Object.fromEntries(c.files), input.targets, input.rulesync)
         : new Map<string, string>();
     await checkRoundTrip(c, input, made);
     return { roots: kept, back: made };

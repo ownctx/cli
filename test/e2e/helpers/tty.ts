@@ -5,8 +5,8 @@ import type { Env } from "../../helpers/env.ts";
 
 /**
  * How long the CLI's first question may take, in ms: before it, the CLI resolves rulesync (npx may
- * fetch it), runs it once per short-list target to detect the tools, and renders (upgrade renders the
- * older version too, through npx).
+ * fetch it), runs it once per short-list target to detect the harnesses, and renders (upgrade renders the
+ * previous version too, through npx).
  */
 export const FIRST_PROMPT = 150_000;
 

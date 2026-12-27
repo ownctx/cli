@@ -1,17 +1,15 @@
 // Plans deletion of unmodified generated copies when `.rulesync/` sources or local targets drop,
 // reverse-merging shared JSON/JSONC files so project and remaining templates' entries stay intact.
-import { mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { filesUnder, writeFiles } from "../../core/files.ts";
-import { configuredToolHomeEntries } from "../../core/generated.ts";
 import { withTemp } from "../../core/temp.ts";
 import { lf } from "../../core/text.ts";
+import { isolatedUserScopeEnv } from "../../core/harness-homes.ts";
 import { onDisk, type Tree } from "../../core/tree.ts";
-import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
-import { shippedFeatures, SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
-import { checkSourcePaths, generation } from "../../engines/rulesync/rulesync-native.ts";
+import { generationFeatures } from "../../engines/rulesync/rulesync-config.ts";
+import { SOURCES } from "../../engines/rulesync/rulesync-kinds.ts";
+import { checkSourcePaths, runNativeGenerate } from "../../engines/rulesync/rulesync-native.ts";
 import {
   planWrites,
   type PlanWrite,
@@ -31,42 +29,6 @@ export function rulesyncSharedMerge(
   return (now, base, next) => mergeShared({ path, now, base, next, protectedBases });
 }
 
-/** Builds an isolated fake home and tool-home env mapping under `tmp` for global Rulesync dry-runs. */
-export function isolatedGlobalEnv(
-  tmp: string,
-  sourceEnv: NodeJS.ProcessEnv,
-): {
-  readonly fakeHome: string;
-  readonly realHome: string;
-  readonly env: Record<string, string>;
-  readonly toolDirMap: ReadonlyMap<string, string>;
-} {
-  const fakeHome = join(tmp, "home");
-  mkdirSync(fakeHome, { recursive: true });
-  const realHome =
-    sourceEnv === process.env
-      ? homedir()
-      : resolve(sourceEnv["HOME"] ?? sourceEnv["USERPROFILE"] ?? homedir());
-  const env: Record<string, string> = {
-    HOME: fakeHome,
-    USERPROFILE: fakeHome,
-    XDG_CONFIG_HOME: join(fakeHome, ".config"),
-    APPDATA: join(fakeHome, "AppData", "Roaming"),
-    // Clear both Kimchi vars by default so unset/derived host values never leak into the child
-    // and an active override below cannot be neutralized by a colliding derived marker.
-    KIMCHI_CODING_AGENT_DIR: "",
-    KIMCHI_CODING_AGENT_DIR_DERIVED: "",
-  };
-  const toolDirMap = new Map<string, string>();
-  for (const [name, realDir] of configuredToolHomeEntries(sourceEnv)) {
-    const fakeDir = join(tmp, name);
-    mkdirSync(fakeDir, { recursive: true });
-    env[name] = fakeDir;
-    toolDirMap.set(resolve(fakeDir), realDir);
-  }
-  return { fakeHome: resolve(fakeHome), realHome, env, toolDirMap };
-}
-
 /**
  * Derives runtime output paths (and their Rulesync feature) that `sources` (`.rulesync/...`) would
  * generate for `targets` via `rulesync generate --dry-run --json` in a scratch folder.
@@ -82,9 +44,7 @@ export async function dryRunGeneratedPaths(
   if (entries.length === 0 || uniqueTargets.length === 0) return [];
   checkSourcePaths(entries.map(([path]) => path));
   const global = options.global === true;
-  const features = [
-    ...new Set([...FEATURES, "hooks", ...shippedFeatures(entries.map(([path]) => path))]),
-  ];
+  const features = generationFeatures(entries.map(([path]) => path));
   return withTemp("rulesync-dry-paths", async (folder) => {
     await writeFiles(
       join(folder, "input"),
@@ -97,7 +57,7 @@ export async function dryRunGeneratedPaths(
       ...(global ? {} : { deriveSubprojectPathFromGlobs: true }),
     };
     await writeFile(join(folder, "rulesync.jsonc"), `${JSON.stringify(config)}\n`);
-    const env = global ? isolatedGlobalEnv(folder, { ...process.env, ...rulesync.env }).env : {};
+    const env = global ? isolatedUserScopeEnv(folder, { ...process.env, ...rulesync.env }).env : {};
     const args = [
       "generate",
       "--dry-run",
@@ -249,11 +209,11 @@ export async function copiesOf(options: CopiesOfOptions): Promise<DroppedCopies>
   const uniqueTargets = [...new Set(targets)];
   if (Object.keys(sources).length === 0 || uniqueTargets.length === 0)
     return { deleted: [], kept: [] };
-  const generated = await generation(sources, uniqueTargets, rulesync);
+  const generated = await runNativeGenerate(sources, uniqueTargets, rulesync);
   const keptTargets = keepTargets === undefined ? [] : [...new Set(keepTargets)];
   const stillOwned =
     keptTargets.length > 0
-      ? new Set((await generation(sources, keptTargets, rulesync)).files.keys())
+      ? new Set((await runNativeGenerate(sources, keptTargets, rulesync)).files.keys())
       : null;
   const features = featureByPath(generated.written);
   const deleted: string[] = [];

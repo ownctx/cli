@@ -11,9 +11,9 @@ import { FIXTURE_TEMPLATE } from "../../test/helpers/fixture-template.ts";
 import { bareRepo } from "../../test/helpers/git-repos.ts";
 import { cli, documentOf, terminal } from "../../test/helpers/in-process.ts";
 import { contents, has, PROJECT, read } from "../../test/helpers/project.ts";
-import { RECORD, RECORD_LOCAL, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, RECORD_LOCAL, recordedIn } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
-import { basePathFor, hashOf } from "../../test/helpers/upgrade-older.ts";
+import { basePathFor, hashOf } from "../../test/helpers/upgrade-base.ts";
 import { confirm, multiselect, select, text } from "../core/prompts.ts";
 import { withConfigPaths } from "../core/scope.ts";
 
@@ -101,7 +101,7 @@ const PERSONAL_RULESYNC_KIT = {
     '---\nname: personal-helper\ndescription: "Personal helper"\ntargets: ["*"]\n---\n\n# Personal Helper\n',
 };
 
-describe("multi-template install and clean-slate format-3 layout", () => {
+describe("multi-template install and clean-slate metadata layout", () => {
   it("installs two templates via install and init alias, writes bases and setup prompts once, and guards duplicates and bare reruns", async () => {
     await using project = await sandbox({ files: { ...PROJECT, ...PACK_A, ...PACK_B } });
     const root = project.project;
@@ -127,7 +127,7 @@ describe("multi-template install and clean-slate format-3 layout", () => {
     expect(read(root, ".cursor/rules/pack-b.mdc")).toBe("# Pack B\n");
 
     // Record holds both templates with SHA-256 verified bases under `.ownctx/bases/<id>.json`.
-    const rec = v3RecordedIn(root, RECORD);
+    const rec = recordedIn(root, RECORD);
     expect(Object.keys(rec.templates).toSorted()).toEqual(["pack-a", "pack-b"]);
     const baseA = v.parse(BaseFileSchema, JSON.parse(read(root, basePathFor("pack-a"))));
     const baseB = v.parse(BaseFileSchema, JSON.parse(read(root, basePathFor("pack-b"))));
@@ -163,7 +163,10 @@ describe("multi-template install and clean-slate format-3 layout", () => {
     // Bare `install` and `init` on an already-initialized dir refuse naming local, install <template>, reconfigure.
     const expectBareRefusal = async (verb: "install" | "init"): Promise<void> => {
       const bare = cli(root, [verb, "--yes"]);
-      await expect(bare).rejects.toMatchObject({ code: "ALREADY_INITIALIZED", exitCode: 1 });
+      await expect(bare).rejects.toMatchObject({
+        code: "TEMPLATES_ALREADY_INSTALLED",
+        exitCode: 1,
+      });
       await expect(bare).rejects.toThrow("ownctx local");
       await expect(bare).rejects.toThrow("ownctx install <template>");
       await expect(bare).rejects.toThrow("ownctx reconfigure");
@@ -197,7 +200,7 @@ describe("multi-template install and clean-slate format-3 layout", () => {
         { template: "./pack-b", id: "pack-b", ok: true, applied: true },
       ],
     });
-    expect(Object.keys(v3RecordedIn(root, RECORD).templates).toSorted()).toEqual([
+    expect(Object.keys(recordedIn(root, RECORD).templates).toSorted()).toEqual([
       "pack-a",
       "pack-b",
     ]);
@@ -230,7 +233,7 @@ describe("multi-template install and clean-slate format-3 layout", () => {
         },
       ],
     });
-    expect(Object.keys(v3RecordedIn(root, RECORD).templates)).toEqual(["pack-a"]);
+    expect(Object.keys(recordedIn(root, RECORD).templates)).toEqual(["pack-a"]);
   });
 });
 
@@ -268,7 +271,7 @@ describe("native adapterless rendering and canonical harness IDs", () => {
     expect(read(root, "CLAUDE.md")).toBe("# core rules\n");
     expect(read(root, ".claude/skills/helper/SKILL.md")).toBe("# Helper for core\n");
 
-    const rec = v3RecordedIn(root, RECORD);
+    const rec = recordedIn(root, RECORD);
     expect(rec.rulesync).toBeUndefined();
     expect(rec.templates["native-pack"]).toMatchObject({
       format: "claudecode",
@@ -353,7 +356,7 @@ describe("user-scope multi-template and non-Git directories", () => {
     );
     await cli(repo.project, ["install", "./native-user", "-u", "-y"]);
 
-    const rec = v3RecordedIn(userDir, RECORD);
+    const rec = recordedIn(userDir, RECORD);
     expect(rec.scope).toBe("user");
     expect(Object.keys(rec.templates).toSorted()).toEqual(["native-user", "rs-user"]);
     expect(existsSync(join(claudeDir, "skills/user-skill/SKILL.md"))).toBe(true);
@@ -381,7 +384,7 @@ describe("user-scope multi-template and non-Git directories", () => {
     expect(out.exitCode()).toBe(0);
     expect(has(root, RECORD)).toBe(true);
     expect(has(root, ".rulesync/rules/rs-core.md")).toBe(true);
-    expect(v3RecordedIn(root, RECORD)).toMatchObject({ channel: "global" });
+    expect(recordedIn(root, RECORD)).toMatchObject({ channel: "global" });
   });
 });
 
@@ -491,7 +494,7 @@ describe("personal --gitignored mode, coexistence, tracked collisions, and --no-
     // Default `--gitignored` installs personal-rs in single-harness mode native using sole local target `cursor`.
     const out = await cli(root, ["install", "./personal-rs", "--gitignored", "--yes"]);
     expect(out.exitCode()).toBe(0);
-    expect(v3RecordedIn(root, RECORD_LOCAL).templates["personal-rs"]).toMatchObject({
+    expect(recordedIn(root, RECORD_LOCAL).templates["personal-rs"]).toMatchObject({
       mode: "native",
       harnesses: ["cursor"],
     });
@@ -779,7 +782,7 @@ describe("managed defaults, policy enforcement, and config.json combinations", (
     await withConfigPaths({ managedFile, userFile }, () => cli(root, ["install", "--yes"]));
     expect(has(root, RECORD_LOCAL)).toBe(true);
     expect(has(root, RECORD)).toBe(false);
-    expect(v3RecordedIn(root, RECORD_LOCAL).templates["pack-a"]).toBeDefined();
+    expect(recordedIn(root, RECORD_LOCAL).templates["pack-a"]).toBeDefined();
 
     // 2. --no-gitignored overrides defaults.persistence back to committed, and user config overrides defaults.template.
     await using userProject = await sandbox({
@@ -791,7 +794,7 @@ describe("managed defaults, policy enforcement, and config.json combinations", (
     );
     expect(has(userProject.project, RECORD)).toBe(true);
     expect(has(userProject.project, RECORD_LOCAL)).toBe(false);
-    expect(v3RecordedIn(userProject.project, RECORD).templates["pack-b"]).toBeDefined();
+    expect(recordedIn(userProject.project, RECORD).templates["pack-b"]).toBeDefined();
 
     // 3. OWNCTX_TEMPLATE env overrides user config template.
     await using envProject = await sandbox({
@@ -814,7 +817,7 @@ describe("managed defaults, policy enforcement, and config.json combinations", (
     await withConfigPaths({ managedFile }, () =>
       cli(rsRoot, ["install", FIXTURE_TEMPLATE, "--trust", "--no-gitignored", "--yes"]),
     );
-    const rsRecord = v3RecordedIn(rsRoot, RECORD);
+    const rsRecord = recordedIn(rsRoot, RECORD);
     expect(rsRecord.channel).toBe("global");
     expect(rsRecord.generated).toBe("commit");
     expect(rsRecord.templates["fixture"]?.mode).toBe("rulesync");
@@ -837,7 +840,7 @@ describe("managed defaults, policy enforcement, and config.json combinations", (
         "--yes",
       ]),
     );
-    const overrideRecord = v3RecordedIn(cliRoot, RECORD);
+    const overrideRecord = recordedIn(cliRoot, RECORD);
     expect(overrideRecord.channel).toBe("repo");
     expect(overrideRecord.generated).toBe("ignore");
   });
@@ -998,7 +1001,7 @@ describe("managed defaults, policy enforcement, and config.json combinations", (
         cli(userDir, ["detach", "pack-b", "--yes"]),
       );
       expect(detachOut.exitCode()).toBe(0);
-      expect(v3RecordedIn(userDir, RECORD).templates["pack-b"]).toBeUndefined();
+      expect(recordedIn(userDir, RECORD).templates["pack-b"]).toBeUndefined();
 
       const uninstallOut = await withConfigPaths({ managedFile }, () =>
         cli(userDir, ["uninstall", "pack-a", "--yes"]),

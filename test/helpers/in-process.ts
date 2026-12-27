@@ -9,7 +9,7 @@ import { type Recording, recording } from "./recording.ts";
 export interface CliOptions {
   /**
    * `true`, the default: the repository's rulesync, which the global setup hands every worker
-   * (./integration-setup.ts), is the copy found when the project holds none; `false`: the command finds
+   * (./rulesync-global-setup.ts), is the copy found when the project holds none; `false`: the command finds
    * a copy as in a host, the project's or one on PATH, for a test of that lookup or of the install offer.
    */
   readonly seam?: boolean;

@@ -4,13 +4,13 @@ import * as v from "valibot";
 import { TEMPLATE_SCOPES } from "./manifest-schema.ts";
 import { lowerName } from "./record-schema.ts";
 import { VALUE_FLOOR } from "./variable-schema.ts";
-import type { DeepReadonly } from "./validate.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 
 /** The file at a catalog repository's root. */
 export const CATALOG_FILE = "catalog.json";
 
 /** The folder of a catalog's entries, `templates/<namespace>/<format>/<id>.json`. */
-export const ENTRIES_FOLDER = "templates";
+export const CATALOG_ENTRIES_DIR = "templates";
 
 const schemaField = v.optional(v.pipe(v.string(), v.description("The JSON Schema of this file.")));
 

@@ -2,7 +2,7 @@
 import { dirname, join, relative } from "node:path";
 import { LOCKS, resolveCommand } from "package-manager-detector";
 import { detect as detectPackageManager } from "package-manager-detector/detect";
-import { posix } from "../../core/text.ts";
+import { sepToSlash } from "../../core/text.ts";
 import { LOCKFILES } from "./detect-lists.ts";
 import { kindOf, present } from "./detect-read.ts";
 
@@ -40,7 +40,7 @@ export async function lockfilesIn(real: string, stop: string): Promise<string[]>
       chain(real, stop).flatMap((dir) =>
         LOCK_NAMES.map(async (name) =>
           (await kindOf(join(dir, name))) === "file"
-            ? posix(relative(real, join(dir, name)))
+            ? sepToSlash(relative(real, join(dir, name)))
             : null,
         ),
       ),

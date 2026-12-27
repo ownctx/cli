@@ -7,7 +7,7 @@ import { program } from "../src/commands/program.ts";
 import { EXIT } from "../src/core/exit.ts";
 
 describe("docs", () => {
-  it("lists the Hybrid C commands, nested subcommands, flags, v3 state, and exit codes", () => {
+  it("lists the commands, nested subcommands, flags, multi-template state, and exit codes", () => {
     const docs = generate(program());
     expect(Object.keys(docs)).toEqual(["docs/reference.md", "docs/templates/manifest.md"]);
     const text = String(docs["docs/reference.md"]);

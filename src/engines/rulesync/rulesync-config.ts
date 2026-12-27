@@ -2,14 +2,14 @@
 // retired ones once no `.rulesync/` source remains.
 import { isDeepStrictEqual } from "node:util";
 import * as v from "valibot";
-import { editJsonc, readJsonc, setKeys, strings, tableOf } from "../../core/jsonc.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { asJsonRecord, editJsonc, readJsonc, setKeys, strings } from "../../core/jsonc.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { byCodePoint } from "../../core/text.ts";
 import type { Tree } from "../../core/tree.ts";
 import { shippedFeatures } from "./rulesync-kinds.ts";
 
 export const CONFIG_FILE = "rulesync.jsonc";
-export const LOCAL_CONFIG = "rulesync.local.jsonc";
+export const LOCAL_CONFIG_FILE = "rulesync.local.jsonc";
 const NEUTRAL_TARGET = "agentsmd";
 const CONFIG_SCHEMA =
   "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json";
@@ -32,12 +32,14 @@ export const OWNCTX_CONFIG_KEYS: ReadonlySet<string> = new Set([
 ]);
 /** The rulesync features ownctx generates and imports; `commands` carries a project's own commands. */
 export const FEATURES: readonly string[] = ["rules", "skills", "subagents", "commands"];
+
 /**
- * Targets whose ignore entries go to `.git/info/exclude` (`gitignoreDestination: "gitexclude"` in
- * `rulesync.jsonc`), because their files live under shared folders like `.agents/` that should not
- * pollute `.gitignore`.
+ * The complete Rulesync feature list to pass when generating outputs from `sourcePaths`: core
+ * features, `"hooks"`, and every additional feature shipped by `sourcePaths`.
  */
-export const GITEXCLUDE_TARGETS: ReadonlySet<string> = new Set(["antigravity-cli"]);
+export const generationFeatures = (sourcePaths: readonly string[]): string[] => [
+  ...new Set([...FEATURES, "hooks", ...shippedFeatures(sourcePaths)]),
+];
 
 interface TemplateFeatures {
   readonly shipped: readonly string[];
@@ -47,7 +49,6 @@ interface TemplateFeatures {
 export interface WriteConfigInput {
   readonly existing: Config;
   readonly targets: readonly string[];
-  readonly excluded: readonly string[];
   readonly template: TemplateFeatures;
   /** Write user-scope global config (`global: true` + non-destructive preservation flags). */
   readonly global?: boolean | undefined;
@@ -79,17 +80,17 @@ export function droppedFeatures(
   return shippedFeatures(base).filter((feature) => !kept.has(feature));
 }
 
-const Table = v.record(v.string(), v.unknown());
+const ConfigSchema = v.record(v.string(), v.unknown());
 export type Config = Readonly<Record<string, unknown>>;
 
 /** The targets a config names, in its order, from either form of `targets`. */
 export const targetsOf = (config: Config): string[] => {
-  const table = tableOf(config["targets"]);
+  const table = asJsonRecord(config["targets"]);
   return table === null ? strings(config["targets"]) : Object.keys(table);
 };
 
 function switchedOn(value: unknown): string[] {
-  const table = tableOf(value);
+  const table = asJsonRecord(value);
   if (table === null) return strings(value);
   return Object.entries(table)
     .filter(([key, on]) => key !== "gitignoreDestination" && on === true)
@@ -98,7 +99,7 @@ function switchedOn(value: unknown): string[] {
 
 // The features a config enables beyond ownctx's own, from either form of `targets`.
 function ownFeatures(config: Config): string[] {
-  const perTarget = Object.values(tableOf(config["targets"]) ?? {}).flatMap((value) =>
+  const perTarget = Object.values(asJsonRecord(config["targets"]) ?? {}).flatMap((value) =>
     switchedOn(value),
   );
   return [...strings(config["features"]), ...perTarget].filter(
@@ -118,7 +119,7 @@ function templateFeatures(existing: Config, template: TemplateFeatures): string[
  * Builds the canonical user-scope global `rulesync.jsonc` object, keeping `$schema`, any custom
  * user keys, and explicit overrides of the safety flags from `existing`.
  */
-export function globalConfig(
+export function buildUserConfig(
   targets: readonly string[],
   features: readonly string[],
   existing: Config = {},
@@ -141,10 +142,10 @@ export function globalConfig(
   };
 }
 
-function configFor(input: WriteConfigInput): Config {
-  const { existing, targets, excluded, template } = input;
+function buildConfig(input: WriteConfigInput): Config {
+  const { existing, targets, template } = input;
   const features = [...new Set([...FEATURES, ...templateFeatures(existing, template)])];
-  if (input.global === true) return globalConfig(targets, features, existing);
+  if (input.global === true) return buildUserConfig(targets, features, existing);
   const {
     $schema,
     targets: _targets,
@@ -156,7 +157,7 @@ function configFor(input: WriteConfigInput): Config {
   const baseProject = {
     global: false,
     deriveSubprojectPathFromGlobs: true,
-    // rulesync otherwise replaces a tool's hook list wholesale, dropping the project's own hooks;
+    // rulesync otherwise replaces a harness's hook list wholesale, dropping the project's own hooks;
     // a value the project set stays.
     preserveUnownedHooks: true,
     ...rest,
@@ -168,18 +169,10 @@ function configFor(input: WriteConfigInput): Config {
       ...baseProject,
     };
   }
-  const switches = {
-    ...Object.fromEntries(features.map((f) => [f, true])),
-    gitignoreDestination: "gitexclude",
-  };
-  const perTarget = {
-    targets: Object.fromEntries(
-      targets.map((t) => [t, excluded.includes(t) ? switches : features]),
-    ),
-  };
   return {
     $schema: $schema ?? CONFIG_SCHEMA,
-    ...(excluded.length > 0 ? perTarget : { targets, features }),
+    targets,
+    features,
     ...baseProject,
   };
 }
@@ -187,7 +180,7 @@ function configFor(input: WriteConfigInput): Config {
 // Features are a set in either form; the order of the targets counts.
 function sameConfig(a: Config, b: Config): boolean {
   const sorted = (config: Config): Config => {
-    const table = tableOf(config["targets"]);
+    const table = asJsonRecord(config["targets"]);
     return {
       ...config,
       ...(config["features"] === undefined
@@ -199,7 +192,7 @@ function sameConfig(a: Config, b: Config): boolean {
             targets: Object.fromEntries(
               Object.entries(table).map(([t, value]) => [
                 t,
-                tableOf(value) ?? strings(value).toSorted(byCodePoint),
+                asJsonRecord(value) ?? strings(value).toSorted(byCodePoint),
               ]),
             ),
           }),
@@ -208,20 +201,20 @@ function sameConfig(a: Config, b: Config): boolean {
   return isDeepStrictEqual(sorted(a), sorted(b)) && isDeepStrictEqual(targetsOf(a), targetsOf(b));
 }
 
-function readTable(tree: Readonly<Pick<Tree, "read">>, file: string): Config {
+function readConfigFile(tree: Readonly<Pick<Tree, "read">>, file: string): Config {
   const text = tree.read(file);
-  return text === null ? {} : parseData(Table, readJsonc(text, file), file);
+  return text === null ? {} : parseData(ConfigSchema, readJsonc(text, file), file);
 }
 
 export const readConfig = (tree: Readonly<Pick<Tree, "read">>): Config =>
-  readTable(tree, CONFIG_FILE);
+  readConfigFile(tree, CONFIG_FILE);
 
 export const readLocalConfig = (tree: Readonly<Pick<Tree, "read">>): Config =>
-  readTable(tree, LOCAL_CONFIG);
+  readConfigFile(tree, LOCAL_CONFIG_FILE);
 
 /**
  * Previously configured local targets in precedence order:
- * `rulesync.local.jsonc` > legacy `state.answers.harnesses` > `targetsOf(existing)`.
+ * `rulesync.local.jsonc` > recorded `state.answers.harnesses` > `targetsOf(existing)`.
  */
 export function storedLocalTargets(sources: {
   readonly local: Config;
@@ -285,7 +278,7 @@ export function writeConfig(
   tree: Readonly<Pick<Tree, "read" | "write">>,
   input: WriteConfigInput,
 ): void {
-  const config = configFor(input);
+  const config = buildConfig(input);
   // The object form of `targets` takes no top-level features, which setKeys removes.
   writeJsoncConfig(tree, CONFIG_FILE, input.existing, config);
 }
@@ -308,7 +301,7 @@ export function writeLocalConfig(
     gitignoreDestination: _gitignoreDestination,
     ...rest
   } = existingLocal;
-  const mainTable = tableOf(mainConfig["targets"]);
+  const mainTable = asJsonRecord(mainConfig["targets"]);
   let localTargets: readonly string[] | Record<string, string[]>;
   if (mainTable === null) {
     localTargets = [...targets];
@@ -322,5 +315,5 @@ export function writeLocalConfig(
     ...(options.gitexclude === false ? {} : { gitignoreDestination: "gitexclude" }),
     ...rest,
   };
-  writeJsoncConfig(tree, LOCAL_CONFIG, existingLocal, config);
+  writeJsoncConfig(tree, LOCAL_CONFIG_FILE, existingLocal, config);
 }

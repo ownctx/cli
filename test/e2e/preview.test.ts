@@ -8,7 +8,7 @@ import spawn from "nano-spawn";
 import { describe, expect, it } from "vite-plus/test";
 import { FIXTURE_TEMPLATE } from "../helpers/fixture-template.ts";
 import { withExclude as contents } from "../helpers/project.ts";
-import { v3RecordedIn } from "../helpers/record.ts";
+import { recordedIn } from "../helpers/record.ts";
 import { scratch } from "./helpers/scratch.ts";
 import { FIRST_PROMPT, ownctxTty } from "./helpers/tty.ts";
 
@@ -134,7 +134,7 @@ describe("the questions on a terminal, then the confirmation", () => {
     await answer("Change folder", "\r");
     await answer("Write these files?", "y");
     expect(await terminal.exit).toBe(0);
-    const record = v3RecordedIn(project.project);
+    const record = recordedIn(project.project);
     expect(record).toMatchObject({
       channel: "global",
       generated: "ignore",

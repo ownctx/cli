@@ -92,7 +92,7 @@ Then runs:
 
 ## Modules in `native` mode
 
-- **Native agent template on its own tool**: `module add` and `module remove` render directly with no Rulesync run and
+- **Native agent template on its own AI coding agent**: `module add` and `module remove` render directly with no Rulesync run and
   update or remove tracked entries in JSON/JSONC files declaring `merge` in `manifest.json`.
 - **`rulesync`-format template in `native` mode**: `module add` and `module remove` generate files through `rulesync` in
   a temporary folder and reconcile shared configs.

@@ -2,13 +2,14 @@
 // version-range matching, and `$GIT_COMMON_DIR/info/exclude` drift inspection.
 import { satisfies } from "semver";
 import {
+  normalizeExcludePattern,
   OWNCTX_IGNORE_MARKERS,
   readGitExclude,
   readIgnoreBlockEntries,
 } from "../../core/ignore-block.ts";
 import type { Mode } from "../../core/modes.ts";
 import { readVerifiedBase } from "../../core/record.ts";
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import {
   type AllRecords,
   baseFile,
@@ -17,9 +18,9 @@ import {
   RECORD_LOCAL_FILE,
   type TemplatePin,
 } from "../../core/schemas/record-schema.ts";
-import { GITIGNORED_WARNINGS, normalizeExcludePattern } from "../init/init-gitignored.ts";
+import { GITIGNORED_WARNINGS } from "../install/install-gitignored.ts";
 import { localTemplateDir } from "../reconcile/reconcile-select.ts";
-import { templateManifest } from "../render/render-template.ts";
+import { templateManifest } from "../template-render/template-render.ts";
 import { inspectRulesync } from "../rulesync/rulesync-inspect.ts";
 
 type IntegritySeverity = "error" | "warning";

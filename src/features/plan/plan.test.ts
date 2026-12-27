@@ -46,7 +46,7 @@ describe("post-write orchestration", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: [],
+      postWriteCommands: [],
       written: ["AGENTS.md"],
     });
   });
@@ -87,7 +87,7 @@ describe("post-write orchestration", () => {
       command: "ownctx",
       applied: true,
       changes: [{ kind: "create", path: "AGENTS.md" }],
-      rulesync: ["tool generate"],
+      postWriteCommands: ["tool generate"],
       warnings: ["Warning: sample conversion"],
       ran: [{ name: "tool", version: "1.0.0" }],
       written: ["AGENTS.md"],
@@ -214,5 +214,87 @@ describe("template bases, --diff --json, external edits, and batch mode", () => 
     expect(out.stdout()).toBe("");
     // Earlier batch conflict was NOT cleared by --force inside applyPlan.
     expect(await project.exists(".ownctx/conflicts/files/first.md")).toBe(true);
+  });
+
+  it("supports extraChanges, lazy extraDiffs, dryRunMessage, skipPreview, pruneOptions, and afterFlush ordering", async () => {
+    await using project = await createFixture({ "protected/sub/file.md": "old\n" });
+    const dryTree = await openTree(project.path);
+    dryTree.delete("protected/sub/file.md");
+
+    let diffComputed = false;
+    const dryOut = recording(true);
+    await applyPlanDetailed(dryOut, {
+      root: project.path,
+      tree: dryTree,
+      flags: { dryRun: true, json: true },
+      extraChanges: [{ kind: "delete", path: "/global/extra.md" }],
+      extraDiffs: () => {
+        diffComputed = true;
+        return [{ path: "/global/extra.md", patch: "-a\n" }];
+      },
+      dryRunMessage: "Dry run: nothing was deleted.",
+    });
+    expect(diffComputed).toBe(false);
+    expect(dryOut.document()).toMatchObject({
+      applied: false,
+      changes: [
+        { kind: "delete", path: "protected/sub/file.md" },
+        { kind: "delete", path: "/global/extra.md" },
+      ],
+    });
+
+    const diffOut = recording(true);
+    await applyPlanDetailed(diffOut, {
+      root: project.path,
+      tree: dryTree,
+      flags: { diff: true, json: true },
+      extraChanges: [{ kind: "delete", path: "/global/extra.md" }],
+      extraDiffs: () => {
+        diffComputed = true;
+        return [{ path: "/global/extra.md", patch: "-a\n" }];
+      },
+      dryRunMessage: "Dry run: nothing was deleted.",
+    });
+    expect(diffComputed).toBe(true);
+    expect(diffOut.document()).toMatchObject({
+      applied: false,
+      diffs: expect.arrayContaining([{ path: "/global/extra.md", patch: "-a\n" }]),
+    });
+
+    const events: string[] = [];
+    const applyTree = await openTree(project.path);
+    applyTree.delete("protected/sub/file.md");
+    const applyOut = recording(true);
+    const result = await applyPlanDetailed(applyOut, {
+      root: project.path,
+      tree: applyTree,
+      flags: { yes: true, json: true },
+      skipPreview: true,
+      pruned: ["protected/sub/file.md"],
+      pruneOptions: {
+        isProtected: (dir) => dir.endsWith("/protected") || dir.endsWith("\\protected"),
+      },
+      afterFlush: () => {
+        events.push("afterFlush");
+        return ["/global/extra.md"];
+      },
+      postWrite: {
+        warnings: () => [],
+        commands: () => [],
+        run: () => {
+          events.push("postWrite");
+          return Promise.resolve();
+        },
+        ran: () => [],
+      },
+      after: () => {
+        events.push("after");
+      },
+    });
+    expect(result.applied).toBe(true);
+    expect(events).toEqual(["afterFlush", "postWrite", "after"]);
+    expect(result.written).toEqual(["protected/sub/file.md", "/global/extra.md"]);
+    expect(await project.exists("protected/sub")).toBe(false);
+    expect(await project.exists("protected")).toBe(true);
   });
 });

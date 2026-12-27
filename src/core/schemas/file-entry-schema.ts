@@ -4,7 +4,7 @@
 import * as v from "valibot";
 import type { Shape } from "../entries.ts";
 import { lowerName } from "./record-schema.ts";
-import type { DeepReadonly } from "./validate.ts";
+import type { DeepReadonly } from "./schema-validate.ts";
 
 const SEGMENT = /^[^/\\:]+$/u;
 /**

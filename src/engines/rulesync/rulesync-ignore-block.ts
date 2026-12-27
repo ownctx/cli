@@ -62,7 +62,7 @@ function inTreeBlockFiles(
 
 /**
  * In-Tree ignore files rulesync writes its block into: `.gitignore`, plus `.git/info/exclude` when
- * it lies inside `root` (use `withoutRulesyncLines` to include external linked-worktree excludes).
+ * it lies inside `root` (use `stripRulesyncIgnoreBlocks` to include external linked-worktree excludes).
  */
 export async function blockFiles(
   root: string,
@@ -116,7 +116,7 @@ async function externalExcludeEdit(
 }
 
 /** Strips rulesync's marker block from `.gitignore` and git's exclude file (in-Tree or external). */
-export async function withoutRulesyncLines(
+export async function stripRulesyncIgnoreBlocks(
   root: string,
   tree: Pick<Tree, "read">,
   env?: Env,

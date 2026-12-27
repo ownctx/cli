@@ -1,7 +1,7 @@
 // A template's check, render-check.ts, run on a scratch manifest and files (render-check.test.ts).
 import { manifestSchema } from "../../src/core/schemas/manifest-schema.ts";
-import { parseData } from "../../src/core/schemas/validate.ts";
-import { checkTemplate } from "../../src/features/render/render-check.ts";
+import { parseData } from "../../src/core/schemas/schema-validate.ts";
+import { checkTemplate } from "../../src/features/template-render/template-render-check.ts";
 
 const manifestOf = (over: Readonly<Record<string, unknown>> = {}) =>
   parseData(
@@ -30,7 +30,7 @@ export interface CheckOptions {
  * The check of `files`, each by its id under `files/` and held by the manifest's entry `entries[id]`,
  * the last one by default, beside `parts`.
  */
-export const check =
+export const checkTemplateFixture =
   (files: Readonly<Record<string, string>>, options: CheckOptions = {}) =>
   () => {
     const { over = {}, parts = {}, entries = {}, setup, moduleSetups } = options;

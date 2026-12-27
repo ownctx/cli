@@ -4,10 +4,14 @@
 import { CliError } from "../../core/output.ts";
 import type { Manifest } from "../../core/schemas/manifest-schema.ts";
 import { type Answers, answersSchema } from "../../core/schemas/record-schema.ts";
-import { parseData } from "../../core/schemas/validate.ts";
+import { parseData } from "../../core/schemas/schema-validate.ts";
 import { foldersOf } from "../detect/detect-folders.ts";
-import { projectName } from "../render/render-provided.ts";
-import { checkVariables, ownVariables, resolveVariables } from "../render/render-variables.ts";
+import { projectName } from "../template-render/template-render-provided.ts";
+import {
+  checkVariables,
+  ownVariables,
+  resolveVariables,
+} from "../template-render/template-render-variables.ts";
 
 /**
  * `answers`, resolved against `manifest` for the project in `root`: applies `given` (`--var`), drops

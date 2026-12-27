@@ -1,14 +1,14 @@
 // Mode rulesync's render checked by the project's rulesync before anything is written, a harness
 // template's imported into sources first (rulesync-render-sources.ts): a dry-run
 // generate in a temporary folder with the shipped features on (rulesync-validate.ts `checkGenerate`).
-import type { TargetScope } from "../../core/schemas/manifest-schema.ts";
+import type { TargetScope } from "../../core/schemas/record-schema.ts";
 import type { Answers } from "../../core/schemas/record-schema.ts";
 import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
 import { shippedFeatures } from "../../engines/rulesync/rulesync-kinds.ts";
 import type { Rulesync } from "../../engines/rulesync/rulesync-run.ts";
 import { checkGenerate } from "../../engines/rulesync/rulesync-validate.ts";
-import type { RenderedFile } from "../render/render-template.ts";
-import { fileLabel } from "../render/render-template-files.ts";
+import type { RenderedFile } from "../template-render/template-render.ts";
+import { fileLabel } from "../template-render/template-render-files.ts";
 import { templateSources } from "./rulesync-render-sources.ts";
 
 /**

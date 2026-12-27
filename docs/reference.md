@@ -294,18 +294,18 @@ Usage: `ownctx local [options] [harnesses...]`
 
 Promote or demote templates between committed and gitignored
 
-Usage: `ownctx persist [options] <target> [templates...]`
+Usage: `ownctx persist [options] <persistence> [templates...]`
 
 | Argument | Description |
 | --- | --- |
-| `target` | Target persistence mode (choices: "committed", "gitignored") |
+| `persistence` | Target persistence (choices: "committed", "gitignored") |
 | `templates` | Installed template ids to move |
 
 | Option | Description |
 | --- | --- |
 | `--scope <scope>` | Target project or user scope (choices: "project", "user") |
 | `-u, --user` | Target user scope (shorthand for --scope user) |
-| `--all` | Move all templates currently in the opposite persistence mode |
+| `--all` | Move all templates currently with the opposite persistence |
 | `-y, --yes` | Write without asking; unset answers take defaults |
 | `--no-input` | Disable interactive prompts even on a TTY |
 | `-n, --dry-run` | Preview planned changes without writing |
@@ -427,7 +427,7 @@ exit 2 otherwise.
 
 - Success: `ok: true`, `command` (the active subcommand chain, such as `"install"` or
   `"module add"`), `applied` (whether files were written), `changes` (each `kind` and `path`),
-  `rulesync` (commands run after writing files), `diffs` (when `--diff` is passed: list of
+  `postWriteCommands` (commands run after writing files), `diffs` (when `--diff` is passed: list of
   `{ path, patch }`), `warnings` (any warnings emitted on `stderr`, such as conversion notices or
   gitignored risks; absent when none), `ran` (each rulesync `name` and exact `version` that ran;
   absent when none did), `written`, `report` (command-specific data when present, such as
@@ -442,10 +442,11 @@ exit 2 otherwise.
 ## The `.ownctx/record.json` and `.ownctx/record.local.json` records
 
 `.ownctx/record.json` (committed) and `.ownctx/record.local.json` (personal gitignored, fenced inside
-`$GIT_COMMON_DIR/info/exclude`) use format version 3 to record installed templates, their pinned sources,
-answers, and the SHA-256 hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist,
-committed `.ownctx/record.json` governs shared directory-level `channel`, `generated`, and `rulesync`
-settings. ownctx checks each field as it reads the file.
+`$GIT_COMMON_DIR/info/exclude`) record installed templates, their pinned sources, answers, and the SHA-256
+hash of each template's `.ownctx/bases/<id>.json` merge base. When both files exist, committed
+`.ownctx/record.json` governs shared directory-level `channel` (configured via `--rulesync-install` /
+`managed.json` `rulesyncInstall`), `generated`, and `rulesync` settings. ownctx checks each field as it reads
+the file.
 
 | Field | Type | Required | Only when | Description |
 | --- | --- | --- | --- | --- |
@@ -463,10 +464,10 @@ settings. ownctx checks each field as it reads the file.
 | `templates.<name>.template.location` | string matching `^[^\s#]+$` | yes | `source`: `"git"` | The git source, gh:\<org>/\<repo>/\<path> or a git URL, without its ref. |
 | `templates.<name>.template.ref` | string of at least 1 character | yes | `source`: `"git"` | The branch or tag the source follows, the remote's default branch when it named none. |
 | `templates.<name>.template.commit` | string matching `^[0-9a-f]{40}(?:[0-9a-f]{24})?$` | yes | `source`: `"git"` | The commit the ref named at the render. |
-| `templates.<name>.template.path` | string matching `^[^\\]+$` | yes | `source`: `"local"` | The template folder's path, relative to the project root, in forward slashes. |
+| `templates.<name>.template.path` | string matching `^[^\\]+$` | yes | `source`: `"local"` | The template folder's path, relative to the target root, in forward slashes. |
 | `templates.<name>.template.tree` | string matching `^[0-9a-f]{40}(?:[0-9a-f]{24})?$` | yes | `source`: `"local"` | The folder's git tree hash at the render. |
 | `templates.<name>.format` | string matching `^[a-z][a-z0-9-]*$` | yes | — | The format the template is written in, as its manifest declares it: rulesync, or a harness id. |
-| `templates.<name>.mode` | `"rulesync"` or `"native"` | yes | — | What the project keeps: rulesync, the rulesync sources it generates its harness files from; native, one harness's own files. |
+| `templates.<name>.mode` | `"rulesync"` or `"native"` | yes | — | What this directory keeps: rulesync, the rulesync sources it generates its harness files from; native, one harness's own files. |
 | `templates.<name>.harnesses` | list, each a string matching `^[a-z][a-z0-9-]*$` | no | — | The harnesses the context is generated for, by canonical lowercase id; mode native takes one, and project rulesync with generated: ignore omits it (per-developer in rulesync.local.jsonc). |
 | `templates.<name>.importTarget` | string matching `^[a-z][a-z0-9-]*$` | no | — | The Rulesync import target chosen when converting a native template whose format is not a Rulesync target; absent otherwise. |
 | `templates.<name>.modules` | list, each a string matching `^[a-z][a-z0-9-]*$` | yes | — | The modules installed, among those the template's manifest declares. |
@@ -485,21 +486,20 @@ deleting project files on `uninstall` unless `--force` is passed).
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `files` | object, each value string | yes | Each file of the template's side of the last write, by its path from the project root: its text as that write rendered it, before any merge with the project's edits. |
+| `files` | object, each value string | yes | Each file of the template's side of the last write, by its path from the target root: its text as that write rendered it, before any merge with local edits. |
 
 ## The `.ownctx/generated.json` user-scope tracker
 
 `.ownctx/generated.json` stores machine-local paths, SHA-256 hashes, Rulesync feature names, and owning
-template IDs (`templates[]`) for `rulesync --global` outputs in `--scope user` scope so upgrading or removing
-one template deletes only outputs no remaining template owns.
+template IDs (`templates[]`) for `rulesync --global` outputs in user scope so upgrading or removing one
+template deletes only outputs no remaining template owns.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `version` | `1` | yes | Format version of `.ownctx/generated.json` (`1`). |
-| `files` | object | yes | Generated global output files keyed by resolved output path. |
-| `files.<path>.sha256` | string | yes | Lowercase hexadecimal SHA-256 hash of the generated file. |
-| `files.<path>.feature` | string | yes | Rulesync feature name that generated the file. |
-| `files.<path>.templates` | list of strings | yes | Sorted template IDs that currently own this output path. |
+| `files` | object | yes | Each tracked user-scope output file by its absolute path on disk: its post-generate SHA-256, Rulesync feature, and owning template IDs. |
+| `files.<name>.sha256` | string matching `^[0-9a-f]{64}$` | yes | Lowercase hexadecimal SHA-256 digest of the generated file after the last write. |
+| `files.<name>.feature` | string of at least 1 character | yes | Rulesync feature name that produced this user-scope output file. |
+| `files.<name>.templates` | list, each a string matching `^[a-z][a-z0-9-]*$` | yes | Sorted template IDs that currently own this user-scope output file. |
 
 ## The catalog files
 
@@ -564,10 +564,10 @@ organizations](teams.md#configure-and-distribute-settings) gives OS paths, prece
 | `defaults.communityCatalog` | boolean | no | Whether to include community templates from the built-in catalog (defaults to true; set to false for offline or air-gapped workstations). |
 | `defaults.userDir` | string matching `^[^\r\n]*$` of at least 1 character and at most 200 characters | no | Directory storing user-scope templates and `.ownctx/` metadata (supports a leading `~/`). |
 | `defaults.harnesses` | list, each a string matching `^[a-z][a-z0-9-]*$`, at least 1 | no | Default target harnesses (canonical lowercase ids) used when not specified. |
-| `defaults.mode` | `"rulesync"` or `"native"` | no | Default project mode when not specified: "rulesync" or "native". |
+| `defaults.mode` | `"rulesync"` or `"native"` | no | Default mode when not specified: "rulesync" or "native". |
 | `defaults.generated` | `"ignore"` or `"commit"` | no | Default handling of generated harness files in rulesync mode: "ignore" or "commit". |
 | `defaults.rulesyncInstall` | `"repo"` or `"global"` | no | Default Rulesync install channel in rulesync mode: "repo" or "global". |
-| `defaults.persistence` | `"committed"` or `"gitignored"` | no | Default persistence mode for installed templates: "committed" or "gitignored". |
+| `defaults.persistence` | `"committed"` or `"gitignored"` | no | Default persistence for installed templates: "committed" or "gitignored". |
 | `policy` | object | no | Non-overridable enterprise constraints enforced above user config, environment variables, and CLI flags. |
 | `policy.officialCatalog` | `false` | no | Set to false to unconditionally disable the built-in official catalog across all layers. |
 | `policy.communityCatalog` | `false` | no | Set to false to unconditionally disable the built-in community catalog across all layers. |
@@ -575,10 +575,10 @@ organizations](teams.md#configure-and-distribute-settings) gives OS paths, prece
 | `policy.allowedSources` | list, each a string matching `^[^\r\n]*$` of at least 1 character and at most 200 characters | no | Allowlist of permitted template source patterns (keywords "official", "local", or canonical exact/prefix patterns ending in `/`). Filters templates only, never catalog URLs. |
 | `policy.blockedSources` | list, each a string matching `^[^\r\n]*$` of at least 1 character and at most 200 characters | no | Blocklist of forbidden template and non-policy catalog source patterns, evaluated before allowedSources. |
 | `policy.allowedHarnesses` | list, each a string matching `^[a-z][a-z0-9-]*$`, at least 1 | no | Permitted target harness ids; narrows interactive pickers and refuses others. |
-| `policy.allowedModes` | list, each a `"rulesync"` or `"native"`, at least 1 | no | Permitted project modes ("rulesync", "native"). |
+| `policy.allowedModes` | list, each a `"rulesync"` or `"native"`, at least 1 | no | Permitted modes ("rulesync", "native"). |
 | `policy.allowedGenerated` | list, each a `"ignore"` or `"commit"`, at least 1 | no | Permitted generated-file settings in rulesync mode ("ignore", "commit"). |
 | `policy.allowedRulesyncInstall` | list, each a `"repo"` or `"global"`, at least 1 | no | Permitted Rulesync install channels ("repo", "global"). |
-| `policy.allowedPersistence` | list, each a `"committed"` or `"gitignored"`, at least 1 | no | Permitted persistence modes ("committed", "gitignored"). |
+| `policy.allowedPersistence` | list, each a `"committed"` or `"gitignored"`, at least 1 | no | Permitted persistence values ("committed", "gitignored"). |
 | `policy.allowedScopes` | list, each a `"project"` or `"user"`, at least 1 | no | Permitted target scopes for writes ("project", "user"). |
 | `policy.allowNoMetadata` | boolean | no | Whether `--no-metadata` installs are permitted (defaults to true). |
 | `policy.allowUntrusted` | boolean | no | Whether writing non-official templates carrying sensitive artifacts (hooks, MCP, scripts) is permitted (defaults to true; set to false to allow previews while refusing writes). |

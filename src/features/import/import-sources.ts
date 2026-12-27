@@ -2,7 +2,7 @@
 // files, and shared folders imported once.
 import { join } from "node:path";
 import { FEATURES } from "../../engines/rulesync/rulesync-config.ts";
-import { detect, type Report } from "../detect/detect.ts";
+import { detect, type DetectReport } from "../detect/detect.ts";
 import type { Marker } from "../detect/detect-markers.ts";
 import { factsFromTargets, markersOf } from "../rulesync/rulesync-detect.ts";
 import { filesUnder } from "../../core/files.ts";
@@ -18,18 +18,18 @@ const importedMarkers = (paths: TargetPaths): Marker[] =>
   );
 
 /** The files one import reads, for its target, and the places they come from. */
-export interface Sources {
+export interface ImportSources {
   readonly target: string;
   readonly paths: readonly string[];
   readonly roots: readonly string[];
   readonly markers: readonly Marker[];
 }
 
-export interface SourceInput {
+export interface ImportSourceInput {
   readonly root: string;
   readonly known: ReadonlyMap<string, TargetPaths | null>;
-  readonly report: Report;
-  readonly tools: readonly string[];
+  readonly report: DetectReport;
+  readonly targets: readonly string[];
 }
 
 async function filesAt(root: string, markers: readonly Marker[]): Promise<string[]> {
@@ -49,12 +49,12 @@ async function filesAt(root: string, markers: readonly Marker[]): Promise<string
 }
 
 /** Each detected or selected target's files, the shared folders aside, with its nested root files. */
-export async function targetSources(input: SourceInput): Promise<Sources[]> {
-  const { root, known, report, tools } = input;
+export async function targetSources(input: ImportSourceInput): Promise<ImportSources[]> {
+  const { root, known, report, targets: selectedTargets } = input;
   const shared = new Set(report.shared.map((s) => s.path));
-  const targets = [...new Set([...report.tools, ...tools])];
+  const targets = [...new Set([...report.harnesses, ...selectedTargets])];
   const all = await Promise.all(
-    targets.map(async (target): Promise<Sources | null> => {
+    targets.map(async (target): Promise<ImportSources | null> => {
       const paths = known.get(target) ?? null;
       if (paths === null) return null;
       const markers = importedMarkers(paths).filter((m) => !shared.has(m.path));
@@ -69,15 +69,18 @@ export async function targetSources(input: SourceInput): Promise<Sources[]> {
 
 /**
  * Each folder several targets write (`.agents/skills/`), imported once through the first selected
- * tool that writes it, else the first detected one; a folder no such tool writes goes to `notes`.
+ * target that writes it, else the first detected one; a folder no such target writes goes to `notes`.
  */
-export async function sharedSources(input: SourceInput, notes: string[]): Promise<Sources[]> {
-  const { root, known, report, tools } = input;
+export async function sharedSources(
+  input: ImportSourceInput,
+  notes: string[],
+): Promise<ImportSources[]> {
+  const { root, known, report, targets } = input;
   const all = await Promise.all(
-    report.shared.map(async (folder): Promise<Sources | null> => {
+    report.shared.map(async (folder): Promise<ImportSources | null> => {
       const target =
-        tools.find((t) => folder.targets.includes(t)) ??
-        report.tools.find((t) => folder.targets.includes(t));
+        targets.find((t) => folder.targets.includes(t)) ??
+        report.harnesses.find((t) => folder.targets.includes(t));
       const paths = target === undefined ? null : (known.get(target) ?? null);
       if (target === undefined || paths === null) {
         notes.push(
@@ -93,28 +96,31 @@ export async function sharedSources(input: SourceInput, notes: string[]): Promis
   return all.filter((sources) => sources !== null);
 }
 
-async function toolSources(input: Omit<SourceInput, "tools">, tool: string): Promise<Sources> {
-  const found = { ...input, tools: [tool] };
+async function singleTargetSources(
+  input: Omit<ImportSourceInput, "targets">,
+  target: string,
+): Promise<ImportSources> {
+  const found = { ...input, targets: [target] };
   const all = [...(await targetSources(found)), ...(await sharedSources(found, []))].filter(
-    (s) => s.target === tool,
+    (s) => s.target === target,
   );
   return {
-    target: tool,
+    target,
     paths: all.flatMap((s) => s.paths),
     roots: all.flatMap((s) => s.roots),
     markers: all.flatMap((s) => s.markers),
   };
 }
 
-/** `tool`'s sources in the project at `root`, from detection over the paths rulesync writes for it. */
+/** `target`'s sources in the project at `root`, from detection over the paths rulesync writes for it. */
 export async function detectedSources(
   root: string,
-  tool: string,
+  target: string,
   rulesync: Rulesync,
-): Promise<Sources> {
-  const known = await probeTargetPaths([tool], rulesync);
-  return toolSources(
+): Promise<ImportSources> {
+  const known = await probeTargetPaths([target], rulesync);
+  return singleTargetSources(
     { root, known, report: await detect(root, { facts: factsFromTargets(known) }) },
-    tool,
+    target,
   );
 }

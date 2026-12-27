@@ -200,6 +200,13 @@ describe("unified dry-run, --diff JSON patches, and stderr warnings", () => {
     expect(has(project.project, ".ownctx/record.json")).toBe(false);
   });
 
+  it("does not enable JSON mode when --json appears only after --", async () => {
+    const result = await ownctx(["docs", "--", "--json"]);
+    expect(result.exitCode).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("--json");
+  });
+
   it("emits human warnings on stderr while keeping stdout clean", async () => {
     await using project = await sandbox({ files: NATIVE_PACK });
     terminal(false);

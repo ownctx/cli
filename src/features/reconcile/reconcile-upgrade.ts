@@ -14,8 +14,8 @@ import {
   RECORD_FILE,
   RECORD_LOCAL_FILE,
 } from "../../core/schemas/record-schema.ts";
-import { toProjectRecordView } from "../init/init-reconcile.ts";
-import { type UserSettings, userSettings } from "../templates/templates-config.ts";
+import { toTemplateView } from "../install/install-reconcile.ts";
+import { type EffectiveSettings, loadSettings } from "../templates/templates-config.ts";
 import {
   checkPolicyScope,
   checkSourceAllowed,
@@ -32,7 +32,7 @@ import {
   upgradeBatch,
   upgradeReconcileInput,
 } from "./reconcile-upgrade-batch.ts";
-import { planned, type UpgradePlanFlags } from "./reconcile-upgrade-plan.ts";
+import { planSingleUpgrade, type UpgradePlanFlags } from "./reconcile-upgrade-plan.ts";
 
 export interface UpgradeFlags extends UpgradePlanFlags {
   /** The template version to move to, an exact one or `latest`; the latest of its major without. */
@@ -55,7 +55,7 @@ function reportBlocked(
     okDocument(out, {
       applied: false,
       changes: [],
-      rulesync: [],
+      postWriteCommands: [],
       ...(flags.diff === true ? { diffs: [] } : {}),
       report: { from, to: pkg.version, template: target.versions },
     }),
@@ -63,7 +63,7 @@ function reportBlocked(
   return null;
 }
 
-function selectUpgradeTargets(
+function selectTemplatesToUpgrade(
   records: AllRecords,
   requested: readonly string[] | undefined,
 ): readonly InstalledTemplate[] {
@@ -77,7 +77,7 @@ function selectUpgradeTargets(
   return explicit.length === 0 ? records.templates : resolveExplicitTemplates(records, explicit);
 }
 
-function checkMultiTemplateFlags(flags: UpgradeFlags, count: number): void {
+function checkMultiTemplateUpgradeFlags(flags: UpgradeFlags, count: number): void {
   if (count < 2) return;
   if (flags.to !== undefined) {
     throw new CliError(
@@ -105,11 +105,18 @@ async function upgradeSingle(options: {
 }): Promise<string | null> {
   const { root, installed, records, flags, out, policy } = options;
   checkSourceAllowed(pinToSource(installed.record.template, root), policy, root);
-  const state = toProjectRecordView(installed, records);
+  const state = toTemplateView(installed, records);
   const target = await upgradeTarget(root, installed.record.template, flags.to, out);
   if (target.template === null) return reportBlocked(state.ownctx, target, flags, out);
   await using template = target.template;
-  const upgrading = await planned({ root, installed, records, next: template, flags, out });
+  const upgrading = await planSingleUpgrade({
+    root,
+    installed,
+    records,
+    next: template,
+    flags,
+    out,
+  });
   const staging = stagingDir(root);
   sayPlan(upgrading.plan, staging, out);
   const trust = await upgradeTrust(
@@ -152,19 +159,19 @@ export async function runUpgrade(
   root: string,
   flags: UpgradeFlags,
   out: Output,
-  settings?: UserSettings,
+  settings?: EffectiveSettings,
 ): Promise<string | null> {
   const records = readAllRecords(root, pkg.version, {
     onWarn: (message) => {
       out.warn([message]);
     },
   });
-  const policy = (settings ?? userSettings()).policy ?? {};
+  const policy = (settings ?? loadSettings()).policy ?? {};
   const scope = effectiveScope({ scope: flags.scope, user: flags.user }, records);
   checkPolicyScope(scope, policy);
-  const targets = selectUpgradeTargets(records, flags.templates);
-  checkMultiTemplateFlags(flags, targets.length);
-  if (scope !== "user" && targets.some((entry) => entry.persistence === "committed")) {
+  const selectedTemplates = selectTemplatesToUpgrade(records, flags.templates);
+  checkMultiTemplateUpgradeFlags(flags, selectedTemplates.length);
+  if (scope !== "user" && selectedTemplates.some((entry) => entry.persistence === "committed")) {
     await checkNotSplitMode(root);
   }
   checkNoConflicts(root, {
@@ -174,8 +181,8 @@ export async function runUpgrade(
     },
   });
 
-  if (targets.length === 1 && targets[0] !== undefined) {
-    return upgradeSingle({ root, installed: targets[0], records, flags, out, policy });
+  if (selectedTemplates.length === 1 && selectedTemplates[0] !== undefined) {
+    return upgradeSingle({ root, installed: selectedTemplates[0], records, flags, out, policy });
   }
-  return upgradeBatch({ root, targets, flags, out, policy });
+  return upgradeBatch({ root, selectedTemplates, flags, out, policy });
 }

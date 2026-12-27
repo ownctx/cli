@@ -10,23 +10,23 @@ import { cli, terminal } from "../../test/helpers/in-process.ts";
 import {
   committed as committedOnce,
   edit,
-  initialized,
-  initializedOnce,
-  OVERLAY,
+  installed,
+  installedOnce,
+  SETUP_RULESYNC_FILE,
   REFUSED,
   refusal,
-} from "../../test/helpers/modes-project.ts";
+} from "../../test/helpers/installed-project.ts";
 import {
   contents,
   filesOf,
   has,
-  olderRulesync,
+  previousRulesyncVersion,
   PROJECT,
   read,
 } from "../../test/helpers/project.ts";
-import { RECORD, v3RecordedIn } from "../../test/helpers/record.ts";
+import { RECORD, recordedIn } from "../../test/helpers/record.ts";
 import { sandbox } from "../../test/helpers/sandbox.ts";
-import { basePathFor } from "../../test/helpers/upgrade-older.ts";
+import { basePathFor } from "../../test/helpers/upgrade-base.ts";
 import { recorded } from "../../test/helpers/upgrade-project.ts";
 import { confirm, select } from "../core/prompts.ts";
 
@@ -108,11 +108,11 @@ async function withChecks(root: string, review: string): Promise<void> {
 }
 
 // Shared sandboxes initialized once for the file and copied per test.
-const claudeRulesyncOnce = initializedOnce(COMMITTED);
+const claudeRulesyncOnce = installedOnce(COMMITTED);
 const claudeRulesync = () => committedOnce(claudeRulesyncOnce);
-const claudeNativeOnce = initializedOnce([...HARNESS, "claudecode"]);
+const claudeNativeOnce = installedOnce([...HARNESS, "claudecode"]);
 const claudeNative = () => committedOnce(claudeNativeOnce);
-const codexRulesyncOnce = initializedOnce(["--generated", "commit", "--harness", "codexcli"]);
+const codexRulesyncOnce = installedOnce(["--generated", "commit", "--harness", "codexcli"]);
 
 describe("refusals", () => {
   it("refuses without .ownctx/record.json, naming ownctx install, and writes nothing", async () => {
@@ -145,7 +145,7 @@ describe("refusals", () => {
 
   it("refuses several harnesses when switching to mode native", async () => {
     const args = ["--generated", "commit", "--harness", "claudecode,codexcli"];
-    await using project = await initialized(args);
+    await using project = await installed(args);
     const outcome = await refusal(project.project, TO_HARNESS, "one harness, and this project has");
     expect(outcome).toMatchObject(REFUSED);
   });
@@ -200,7 +200,7 @@ describe("refusals", () => {
 
   it("refuses the hooks lock of a target where the generated paths table puts it", async () => {
     const lock = ".github/hooks/.rulesync-hooks-lock.json";
-    await using project = await initialized(["--mode", "native", "--harness", "copilot"]);
+    await using project = await installed(["--mode", "native", "--harness", "copilot"]);
     await mkdir(join(project.project, ".github/hooks"), { recursive: true });
     await writeFile(join(project.project, lock), '{ "lockfileVersion": 1, "owned": [] }\n');
     await project.commit("add hooks lock");
@@ -217,18 +217,18 @@ describe("rulesync channel switches and preview", () => {
     const before = contents(root);
 
     const toRepo = await cli(root, TO_REPO);
-    expect(toRepo.stdout()).toContain(`update ${OVERLAY}`);
+    expect(toRepo.stdout()).toContain(`update ${SETUP_RULESYNC_FILE}`);
     expect(recorded(root).answers).toMatchObject({ mode: "rulesync", channel: "repo" });
     const repo = contents(root);
-    expect(repo[OVERLAY]).not.toBe(before[OVERLAY]);
-    expect(repo[".claude/skills/project-setup/rulesync.md"]).toBe(repo[OVERLAY]);
+    expect(repo[SETUP_RULESYNC_FILE]).not.toBe(before[SETUP_RULESYNC_FILE]);
+    expect(repo[".claude/skills/project-setup/rulesync.md"]).toBe(repo[SETUP_RULESYNC_FILE]);
     expect(coreFiles(repo)).toEqual(coreFiles(before));
 
     await project.commit("switched to repo");
     await cli(root, ["mode", "rulesync", "--rulesync-install", "global", "--yes"]);
     expect(recorded(root).answers).toMatchObject({ mode: "rulesync", channel: "global" });
     expect(coreFiles(contents(root))).toEqual(coreFiles(before));
-    expect(read(root, OVERLAY)).toBe(before[OVERLAY]);
+    expect(read(root, SETUP_RULESYNC_FILE)).toBe(before[SETUP_RULESYNC_FILE]);
   });
 
   it("global → repo records the channel, and the --json report names the copy that ran", async () => {
@@ -260,7 +260,7 @@ describe("rulesync channel switches and preview", () => {
   it("leaves the rulesync version install recorded, whatever copy the switch ran", async () => {
     await using project = await claudeRulesync();
     const root = project.project;
-    const older = olderRulesync();
+    const older = previousRulesyncVersion();
     const ran = recorded(root).rulesync;
     expect(ran).not.toBe(older);
     await writeFile(join(root, RECORD), read(root, RECORD).replace(`"${ran}"`, `"${older}"`));
@@ -274,7 +274,7 @@ describe("rulesync channel switches and preview", () => {
     const root = project.project;
     const before = contents(root);
     const dry = await cli(root, ["mode", "rulesync", "--rulesync-install", "repo", "--dry-run"]);
-    expect(dry.stdout()).toContain(`update ${OVERLAY}`);
+    expect(dry.stdout()).toContain(`update ${SETUP_RULESYNC_FILE}`);
     expect(dry.stdout()).toContain(`update ${RECORD}`);
     expect(dry.stdout()).toContain("rulesync generate");
     expect(contents(root)).toEqual(before);
@@ -334,7 +334,7 @@ describe("rulesync to native transitions and carrying", () => {
     const before = contents(root);
     const dry = await cli(root, ["mode", "native", "--dry-run"]);
     expect(dry.stdout()).toContain("delete rulesync.jsonc");
-    expect(dry.stdout()).toContain(`delete ${OVERLAY}`);
+    expect(dry.stdout()).toContain(`delete ${SETUP_RULESYNC_FILE}`);
     expect(dry.stdout()).toContain(`delete ${LOCK}`);
     expect(dry.stdout()).toContain(
       "The project's own sources, deleted once rulesync generates them into the harness's files:\n  .rulesync/rules/team.md",
@@ -343,7 +343,7 @@ describe("rulesync to native transitions and carrying", () => {
   });
 
   it("deletes a stale hooks lock and the folder it leaves empty when the hooks file was deleted by hand", async () => {
-    await using project = await initialized(["--generated", "commit", "--harness", "copilot"]);
+    await using project = await installed(["--generated", "commit", "--harness", "copilot"]);
     const root = project.project;
     const lock = ".github/hooks/.rulesync-hooks-lock.json";
     await mkdir(join(root, ".github/hooks"), { recursive: true });
@@ -388,21 +388,21 @@ describe("rulesync to native transitions and carrying", () => {
   });
 
   it("leaves the tool's files of a clone with generated: ignore as a fresh init in mode native writes them", async () => {
-    await using project = await initialized(["--generated", "ignore", "--harness", "claudecode"]);
+    await using project = await installed(["--generated", "ignore", "--harness", "claudecode"]);
     const root = project.project;
     await project.commit("ownctx init");
     const ignored = await project.git("ls-files", "--others", "--ignored", "--exclude-standard");
     const generated = ignored.stdout.split("\n").filter((path) => path !== "");
     await Promise.all(generated.map((path) => rm(join(root, path))));
     await cli(root, [...TO_HARNESS, "--harness", "claudecode"]);
-    await using fresh = await initialized(["--mode", "native", "--harness", "claudecode"]);
+    await using fresh = await installed(["--mode", "native", "--harness", "claudecode"]);
     const tool = claudeToolFilesOf(fresh.project);
     expect(Object.keys(tool).length).toBeGreaterThan(0);
     expect(claudeToolFilesOf(root)).toEqual(tool);
   });
 
   it("after a default install with hooks, git tracks the harness files, ignores none, and the hook script exists", async () => {
-    await using project = await initialized(["--harness", "claudecode", "--modules", "hooks"]);
+    await using project = await installed(["--harness", "claudecode", "--modules", "hooks"]);
     const root = project.project;
     expect(recorded(root).answers).toMatchObject({ mode: "rulesync", generated: "ignore" });
     expect(has(root, LOCK)).toBe(true);
@@ -524,7 +524,7 @@ describe("rulesync to native transitions and carrying", () => {
     });
 
     it("stages a colliding REVIEW.md under .ownctx/conflicts/ with PROCEDURE.md when a template check collides, leaving the team file untouched", async () => {
-      await using project = await initialized([
+      await using project = await installed([
         "--generated",
         "commit",
         "--harness",
@@ -554,25 +554,27 @@ describe("native to rulesync transitions", () => {
       "Mode rulesync with --rulesync-install repo. Commit .rulesync/, rulesync.jsonc, and .ownctx/record.json.",
     );
     expect(out.stdout()).not.toContain("run /project-setup");
-    expect(has(root, OVERLAY)).toBe(true);
+    expect(has(root, SETUP_RULESYNC_FILE)).toBe(true);
     expect(has(root, "rulesync.jsonc")).toBe(true);
     expect(recorded(root).answers).toMatchObject({ mode: "rulesync", channel: "repo" });
-    expect(read(root, ".claude/skills/project-setup/rulesync.md")).toBe(read(root, OVERLAY));
+    expect(read(root, ".claude/skills/project-setup/rulesync.md")).toBe(
+      read(root, SETUP_RULESYNC_FILE),
+    );
     expect(read(root, ".claude/skills/project-setup/SKILL.md")).toContain(".rulesync/");
 
-    await using fresh = await initialized([...FRESH_RULESYNC, "--harness", "claudecode"]);
+    await using fresh = await installed([...FRESH_RULESYNC, "--harness", "claudecode"]);
     expect(sourcesOf(root)).toEqual(sourcesOf(fresh.project));
   });
 
   it("switches Codex CLI cleanly when unedited, and stages a conflict with PROCEDURE.md when a folded section in AGENTS.md was edited", async () => {
-    await using clean = await initialized([...HARNESS, "codexcli", "--modules", "ci"]);
+    await using clean = await installed([...HARNESS, "codexcli", "--modules", "ci"]);
     await clean.commit("codex native install");
     await cli(clean.project, TO_REPO);
     expect(has(clean.project, ".rulesync/checks/project-scope.md")).toBe(true);
     expect(has(clean.project, ".ownctx/conflicts")).toBe(false);
     expect(recorded(clean.project).answers).toMatchObject({ mode: "rulesync", channel: "repo" });
 
-    await using edited = await initialized([...HARNESS, "codexcli", "--modules", "ci"]);
+    await using edited = await installed([...HARNESS, "codexcli", "--modules", "ci"]);
     const root = edited.project;
     await edit(root, "AGENTS.md", (text) =>
       text.replace(/^(<!-- Added through \/project-learn only.*)$/mu, `$1\n${LESSON}`),
@@ -615,8 +617,8 @@ describe("native to rulesync transitions", () => {
     await edit(root, toolOverlay, (text) => text.replace(/^.*$/mu, "# Ours"));
     await project.commit("our overlay");
     await expect(cli(root, TO_REPO)).rejects.toMatchObject({ exitCode: 1 });
-    expect(read(root, `.ownctx/conflicts/files/${OVERLAY}`)).toContain("# Ours");
-    expect(read(root, ".ownctx/conflicts/PROCEDURE.md")).toContain(OVERLAY);
+    expect(read(root, `.ownctx/conflicts/files/${SETUP_RULESYNC_FILE}`)).toContain("# Ours");
+    expect(read(root, ".ownctx/conflicts/PROCEDURE.md")).toContain(SETUP_RULESYNC_FILE);
     expect(recorded(root).answers).toMatchObject({ mode: "rulesync", channel: "repo" });
   });
 
@@ -633,7 +635,7 @@ describe("native to rulesync transitions", () => {
       "kit/files/rules/{{prefix}}-house.md":
         '---\nroot: true\ntargets: ["*"]\ndescription: "house"\n---\n# House\n',
     };
-    await using project = await initialized(
+    await using project = await installed(
       [...HARNESS, "claudecode", "--trust", "--var", "prefix=demo", "--modules", "none", "./kit"],
       kit,
     );
@@ -800,12 +802,12 @@ describe("shared guard wiring", () => {
   });
 });
 
-describe("Arch 2B rulesync.local.jsonc and multi-template mode switching", () => {
+describe("harness-neutral local targets (rulesync.local.jsonc) and multi-template mode switching", () => {
   it("resolves target harness from rulesync.local.jsonc on mode native, prunes rulesync.local.jsonc on --prune, refuses multi-target without --harness, and prompts on TTY", async () => {
-    await using single = await initialized(["--generated", "ignore", "--harness", "claudecode"]);
+    await using single = await installed(["--generated", "ignore", "--harness", "claudecode"]);
     const root = single.project;
     expect(has(root, "rulesync.local.jsonc")).toBe(true);
-    await single.commit("install arch 2b");
+    await single.commit("install ignore mode");
 
     await cli(root, TO_HARNESS);
     expect(has(root, "rulesync.local.jsonc")).toBe(false);
@@ -815,7 +817,7 @@ describe("Arch 2B rulesync.local.jsonc and multi-template mode switching", () =>
     expect(recorded(root).answers).toMatchObject({ mode: "native", harnesses: ["claudecode"] });
 
     // Multi-target rulesync.local.jsonc: refuses without --harness off TTY, succeeds on TTY via select.
-    await using multi = await initialized([
+    await using multi = await installed([
       "--generated",
       "ignore",
       "--harness",
@@ -823,7 +825,7 @@ describe("Arch 2B rulesync.local.jsonc and multi-template mode switching", () =>
     ]);
     await multi.commit("install multi");
     await expect(cli(multi.project, TO_HARNESS)).rejects.toMatchObject({
-      code: "SEVERAL_TOOLS",
+      code: "SEVERAL_HARNESSES",
       exitCode: 1,
     });
     expect(has(multi.project, "rulesync.local.jsonc")).toBe(true);
@@ -854,7 +856,7 @@ describe("Arch 2B rulesync.local.jsonc and multi-template mode switching", () =>
       targets: ["claudecode"],
       gitignoreDestination: "gitexclude",
     });
-    const rawRecord = v3RecordedIn(root, RECORD);
+    const rawRecord = recordedIn(root, RECORD);
     expect(rawRecord).toMatchObject({ generated: "ignore" });
     expect(rawRecord.templates["fixture"]?.mode).toBe("rulesync");
     expect(recorded(root).answers.harnesses).toEqual([]);

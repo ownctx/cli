@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { unitFixture } from "../../../test/helpers/unit-fixture.ts";
 import { BUILTIN_CATALOG } from "../../core/official.ts";
 import { userConfigFile, withConfigPaths } from "../../core/scope.ts";
-import { userSettings } from "./templates-config.ts";
+import { loadSettings } from "./templates-config.ts";
 
 async function isolate(): Promise<string> {
   const fixture = await unitFixture({ env: {} });
@@ -29,15 +29,15 @@ describe("the default template and source validation", () => {
   it("reads the configuration's template including ownctx/<id>, OWNCTX_TEMPLATE over it", async () => {
     await isolate();
     configure({ template: "ownctx/spec-driven" });
-    expect(userSettings().template).toBe("ownctx/spec-driven");
+    expect(loadSettings().template).toBe("ownctx/spec-driven");
     vi.stubEnv("OWNCTX_TEMPLATE", "npm:@beta/kit");
-    expect(userSettings().template).toBe("npm:@beta/kit");
+    expect(loadSettings().template).toBe("npm:@beta/kit");
   });
 
   it("refuses invalid template source syntax (including bundled:<id> and malformed ownctx/) naming source and valid forms", async () => {
     await isolate();
     const file = configure({ template: "not a valid source!" });
-    expect(() => userSettings()).toThrow(
+    expect(() => loadSettings()).toThrow(
       new RegExp(
         `${file.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&")}:.*not a valid source!.*pass <id>, ownctx/<id>`,
         "u",
@@ -45,11 +45,11 @@ describe("the default template and source validation", () => {
     );
 
     configure({ template: "bundled:spec-driven" });
-    expect(() => userSettings()).toThrow(/bundled:spec-driven/u);
+    expect(() => loadSettings()).toThrow(/bundled:spec-driven/u);
 
     configure({});
     vi.stubEnv("OWNCTX_TEMPLATE", "ownctx/BadId");
-    expect(() => userSettings()).toThrow(/OWNCTX_TEMPLATE:.*ownctx\/BadId/u);
+    expect(() => loadSettings()).toThrow(/OWNCTX_TEMPLATE:.*ownctx\/BadId/u);
   });
 });
 
@@ -66,7 +66,7 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
     });
 
     withConfigPaths({ systemFile, managedFile }, () => {
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         template: "@managed/kit",
         defaults: { template: "@managed/kit", mode: "native" },
         policy: { allowedModes: ["native"] },
@@ -74,10 +74,10 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
       });
 
       configure({ template: "@user/kit" });
-      expect(userSettings().template).toBe("@user/kit");
+      expect(loadSettings().template).toBe("@user/kit");
 
       vi.stubEnv("OWNCTX_TEMPLATE", "@env/kit");
-      expect(userSettings().template).toBe("@env/kit");
+      expect(loadSettings().template).toBe("@env/kit");
     });
 
     configure({});
@@ -86,9 +86,9 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
       policy: { allowedModes: ["rulesync"] },
     });
     withConfigPaths({ systemFile, managedFile: managedPolicyOnly }, () => {
-      expect(userSettings().template).toBe("@sys/kit");
+      expect(loadSettings().template).toBe("@sys/kit");
       vi.stubEnv("OWNCTX_NO_SYSTEM_CONFIG", "1");
-      const settings = userSettings();
+      const settings = loadSettings();
       expect(settings.template).toBeUndefined();
       expect(settings.policy.allowedModes).toEqual(["rulesync"]);
       expect(settings.managedFile).toBe(managedPolicyOnly);
@@ -99,7 +99,7 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
     const home = await isolate();
     vi.stubEnv("OWNCTX_NO_SYSTEM_CONFIG", undefined);
     const file = configure({ registries: { acme: "npm:@acme/index" }, template: "@acme/web" });
-    expect(() => userSettings()).toThrow(`${file}: registries: unknown key`);
+    expect(() => loadSettings()).toThrow(`${file}: registries: unknown key`);
 
     configure({});
     const systemFile = writeJson(join(home, "etc", "sys.json"), {
@@ -113,7 +113,7 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
     });
 
     withConfigPaths({ systemFile, managedFile }, () => {
-      const settings = userSettings();
+      const settings = loadSettings();
       expect(settings.template).toBe("@sys/kit");
       expect(settings.defaults.mode).toBe("native");
       expect(settings.policy.allowNoMetadata).toBe(false);
@@ -131,7 +131,7 @@ describe("layered precedence, OWNCTX_NO_SYSTEM_CONFIG, and unknown keys", () => 
     vi.stubEnv("OWNCTX_REGISTRIES", "Not an alias=");
     vi.stubEnv("OWNCTX_OFFICIAL_CATALOG", "");
     vi.stubEnv("OWNCTX_COMMUNITY_CATALOG", "");
-    expect(userSettings()).toMatchObject({
+    expect(loadSettings()).toMatchObject({
       template: undefined,
       catalogs: [],
       official: BUILTIN_CATALOG,
@@ -156,7 +156,7 @@ describe("the catalogs declared", () => {
     configure({ catalogs: ["gh:default/cat", "gh:user/cat"] });
 
     withConfigPaths({ systemFile, managedFile }, () => {
-      const merged = userSettings();
+      const merged = loadSettings();
       expect(merged.catalogs).toEqual([
         "gh:sys/cat",
         "gh:shared/cat",
@@ -167,7 +167,7 @@ describe("the catalogs declared", () => {
       expect(merged.policyCatalogs).toEqual(["gh:policy/cat"]);
 
       vi.stubEnv("OWNCTX_CATALOGS", "gh:env/cat, https://git.example.com/c.git#v1");
-      const overridden = userSettings();
+      const overridden = loadSettings();
       expect(overridden.catalogs).toEqual([
         "gh:env/cat",
         "https://git.example.com/c.git#v1",
@@ -180,12 +180,12 @@ describe("the catalogs declared", () => {
   it("refuses a location that is no git repository, naming where it was declared", async () => {
     await isolate();
     const file = configure({ catalogs: ["@acme/catalog"] });
-    expect(() => userSettings()).toThrow(
+    expect(() => loadSettings()).toThrow(
       `${file}: catalogs.0: expected a git repository, gh:<org>/<repo>[#<ref>] or a git URL[#<ref>]`,
     );
     configure({});
     vi.stubEnv("OWNCTX_CATALOGS", "./catalog");
-    expect(() => userSettings()).toThrow(
+    expect(() => loadSettings()).toThrow(
       "OWNCTX_CATALOGS: 0: expected a git repository, gh:<org>/<repo>[#<ref>] or a git URL[#<ref>]",
     );
   });
@@ -208,7 +208,7 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
 
     withConfigPaths({ systemFile, managedFile: managedDefaults }, () => {
       // managed.defaults enables officialCatalog while keeping communityCatalog disabled
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         officialCatalog: true,
         official: BUILTIN_CATALOG,
         communityCatalog: false,
@@ -217,7 +217,7 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
 
       // user overrides managed.defaults independently
       configure({ officialCatalog: false, communityCatalog: true });
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         officialCatalog: false,
         official: "",
         communityCatalog: true,
@@ -227,7 +227,7 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
       // env overrides user with boolean strings or git URL
       vi.stubEnv("OWNCTX_OFFICIAL_CATALOG", "file:///nowhere/official.git");
       vi.stubEnv("OWNCTX_COMMUNITY_CATALOG", "0");
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         officialCatalog: true,
         official: "file:///nowhere/official.git",
         communityCatalog: false,
@@ -236,7 +236,7 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
 
       vi.stubEnv("OWNCTX_OFFICIAL_CATALOG", "false");
       vi.stubEnv("OWNCTX_COMMUNITY_CATALOG", "file:///nowhere/community.git");
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         officialCatalog: false,
         official: "",
         communityCatalog: true,
@@ -252,7 +252,7 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
     vi.stubEnv("OWNCTX_OFFICIAL_CATALOG", "file:///nowhere/official.git");
     vi.stubEnv("OWNCTX_COMMUNITY_CATALOG", "file:///nowhere/community.git");
     withConfigPaths({ managedFile: managedDisabled }, () => {
-      expect(userSettings()).toMatchObject({
+      expect(loadSettings()).toMatchObject({
         officialCatalog: false,
         official: "",
         communityCatalog: false,
@@ -267,14 +267,14 @@ describe("officialCatalog and communityCatalog precedence and policy enforcement
       policy: { officialCatalog: true },
     });
     withConfigPaths({ managedFile: badOfficial }, () => {
-      expect(() => userSettings()).toThrow(`${badOfficial}: policy.officialCatalog`);
+      expect(() => loadSettings()).toThrow(`${badOfficial}: policy.officialCatalog`);
     });
 
     const badCommunity = writeJson(join(home, "etc", "managed-bad-community.json"), {
       policy: { communityCatalog: true },
     });
     withConfigPaths({ managedFile: badCommunity }, () => {
-      expect(() => userSettings()).toThrow(`${badCommunity}: policy.communityCatalog`);
+      expect(() => loadSettings()).toThrow(`${badCommunity}: policy.communityCatalog`);
     });
   });
 });
@@ -283,6 +283,6 @@ describe("userDir in config.json", () => {
   it("accepts userDir in config.json without failing strict schema validation", async () => {
     await isolate();
     configure({ template: "@acme/web", userDir: "~/dotfiles/ownctx" });
-    expect(userSettings().template).toBe("@acme/web");
+    expect(loadSettings().template).toBe("@acme/web");
   });
 });

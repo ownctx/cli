@@ -61,7 +61,7 @@ describe("runtime target layout derivation", () => {
     },
   );
 
-  it("excludes DERIVED pkg/api/ paths from entries and falls back to generic when null", () => {
+  it("excludes SAMPLE_SUBPROJECT_DIR pkg/api/ paths from entries and falls back to generic when null", () => {
     expect(
       layoutFrom({
         ...empty,
