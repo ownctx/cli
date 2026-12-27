@@ -10,7 +10,7 @@ You need Node `24.15.0` or later. For project context, run `ownctx` from your re
 directory; for personal agent configuration shared across projects, pass `--scope user` or `-u`
 ([Teams and organizations](teams.md#user-scope-and-dotfiles-portability)). If you install a `rulesync`-format template
 (including `spec-driven` and `template-author`), interactive `install` offers to install `rulesync` when none is found;
-if you install a native agent template for its own tool, no Rulesync install is needed
+if you install a native agent template for its own AI coding agent, no Rulesync install is needed
 ([Modes and Rulesync](modes.md)).
 
 ## Preview and install your first template
@@ -23,7 +23,7 @@ npx ownctx install --dry-run
 
 `install` inspects your repository (existing agent files, package manager, task runner, CI, and workspaces), asks the
 template's questions with detected defaults, and prints the exact file plan. When no existing AI coding agent is
-detected on a first multi-agent install, `ownctx` defaults to neutral `agentsmd` rather than forcing a vendor tool:
+detected on a first multi-agent install, `ownctx` defaults to neutral `agentsmd` rather than forcing a vendor agent:
 
 ```text
 Preview (14 create):

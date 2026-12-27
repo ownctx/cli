@@ -1,12 +1,12 @@
 # Teams and organizations
 
-Roll out `ownctx` across an organization or mixed-tool engineering team with tool-neutral multi-developer repositories,
+Roll out `ownctx` across an organization or mixed-agent engineering team with agent-neutral multi-developer repositories,
 user-scope dotfiles portability, zero-dependency private mirroring, private templates, layered `config.json` and
 `managed.json` configuration, organization catalogs, and a shared default template. `ownctx` reaches the network only
 through `npm` and `git`, so your existing registry, proxy, and Git credential settings apply. For threat scope and
 vulnerability reporting, see [Security policy](https://github.com/ownctx/.github/blob/main/SECURITY.md).
 
-## Tool-neutral multi-developer repositories
+## Agent-neutral multi-developer repositories
 
 When contributors on the same repository use different AI coding agents, initialize the repository in `rulesync` mode
 with default `--generated ignore`:
@@ -15,8 +15,8 @@ with default `--generated ignore`:
 ownctx install --mode rulesync --generated ignore
 ```
 
-- **Zero committed vendor lock-in**: `ownctx` commits tool-neutral `.rulesync/` sources, `.ownctx/bases/<id>.json`,
-  `.ownctx/record.json` (omitting vendor tools in `ignore` mode), and `rulesync.jsonc` (sharing `features` and omitting
+- **Zero committed vendor lock-in**: `ownctx` commits agent-neutral `.rulesync/` sources, `.ownctx/bases/<id>.json`,
+  `.ownctx/record.json` (omitting vendor agents in `ignore` mode), and `rulesync.jsonc` (sharing `features` and omitting
   `targets` so `rulesync` defaults to `agentsmd` when no local config exists).
 - **Per-developer `rulesync.local.jsonc`**: each developer's active local AI coding agents live in gitignored
   `rulesync.local.jsonc` (with `"gitignoreDestination": "gitexclude"`).
@@ -80,7 +80,7 @@ ownctx uninstall --scope user
   `delete: false` in `rulesync.jsonc`, and skip `rulesync gitignore` and `--retire-targets`.
 - **Portable dotfiles vs machine-local `.ownctx/generated.json`**: `.ownctx/bases/<id>.json` stores only post-render
   template sources so you can track `.ownctx/record.json`, `.ownctx/bases/`, `.rulesync/`, and `rulesync.jsonc` in a
-  dotfiles Git repository across machines. Machine-local output paths and ownership (honoring tool-home variables such
+  dotfiles Git repository across machines. Machine-local output paths and ownership (honoring agent home variables such
   as `CLAUDE_CONFIG_DIR` and `KIRO_HOME`) live in `.ownctx/generated.json` — keep `.ownctx/generated.json` unversioned
   in your dotfiles `.gitignore`.
 

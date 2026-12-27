@@ -7,7 +7,7 @@ import pkg from "../../../package.json" with { type: "json" };
 import { stagingDir } from "../../core/conflicts.ts";
 import { filesUnder } from "../../core/files.ts";
 import { isRecordIgnored } from "../../core/ignored.ts";
-import type { Output } from "../../core/output.ts";
+import { okDocument, type Output } from "../../core/output.ts";
 import { readAllRecords } from "../../core/record.ts";
 import { effectiveScope } from "../../core/scope.ts";
 import type { TargetScope } from "../../core/schemas/record-schema.ts";
@@ -252,16 +252,6 @@ export async function runStatus(
   const report = await inspectStatus(root, { scope: flags.scope, user: flags.user });
   if (report.warnings.length > 0) out.warn(report.warnings);
   out.say(formatStatusLines(report).join("\n"));
-  const warnings = out.warnings();
-  out.print({
-    ok: report.ok,
-    command: out.command(),
-    applied: false,
-    changes: [],
-    postWriteCommands: [],
-    ...(warnings.length === 0 ? {} : { warnings }),
-    written: [],
-    report,
-  });
+  out.print({ ...okDocument(out, { written: [], report }), ok: report.ok });
   return report;
 }

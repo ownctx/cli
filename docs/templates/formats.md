@@ -13,7 +13,7 @@ See [Author a template](authoring.md) for shared manifest, module, variable, Liq
 [CLI commands](https://github.com/ownctx/cli/blob/main/docs/commands.md) (or `npx ownctx <command> --help`) for command
 usage.
 
-## Native tool formats (any lowercase ID)
+## Native agent formats (any lowercase ID)
 
 A native-format template ships an AI coding agent's own files directly at the project root, renders every file
 (including front matter, TOML, YAML, and JSON) through pure Liquid with zero path allowlists or vendor schema
@@ -29,7 +29,7 @@ Later `upgrade`, `module add`, and `module remove` commands never invoke Rulesyn
 `rulesync` with `npx ownctx mode rulesync`.
 
 Any lowercase agent ID works out of the box—whether it matches a canonical Rulesync target (`claudecode`,
-`antigravity-cli`, `codexcli`, `openclaw`, `hermesagent`) or an unlisted tool or agent manager (`windsurf`, `orca`,
+`antigravity-cli`, `codexcli`, `openclaw`, `hermesagent`) or an unlisted AI coding agent or agent manager (`windsurf`, `orca`,
 `paperclip`, `gemini-cli`), and any file path under `files/` (such as `.codex/config.toml`, `.agents/workflows/run.md`,
 `SOUL.md`, `config.yaml`, or `openclaw.json`) renders directly at the project root.
 
@@ -92,7 +92,7 @@ Non-official native templates list every non-Markdown file generically as `file`
 
 A template with `"format": "rulesync"` holds `.rulesync/` sources under `files/`. `ownctx` renders them into
 `.rulesync/` (or a temporary folder in mode `native`), validates them with the installed `rulesync` binary via
-`--dry-run`, and generates files for each selected AI coding agent (project mode, or `rulesync --global` when `scope` is
+`--dry-run`, and generates files for each selected AI coding agent (project scope, or `rulesync --global` when `scope` is
 `"user"` or `"both"` and `--scope user` / `-u` is passed). In contrast, native user templates (`scope: "user"` or
 `"both"` with a native format) render directly in pure Liquid at the user-scope directory with zero `rulesync` dependency.
 Preview either scope with `npx ownctx render <source> --out <dir> --scope <project|user>`.

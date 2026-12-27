@@ -22,7 +22,7 @@ Browse documentation by tier: start fast, look up any command, follow a workflow
 - [Upgrade, uninstall, and detach](upgrade.md): understand `.ownctx/` metadata, inspect state with
   `ownctx status`, merge upstream updates with `ownctx upgrade`, resolve staged conflicts, move persistence with
   `ownctx persist`, uninstall safely with `ownctx uninstall`, and detach cleanly with `ownctx detach`.
-- [Teams and organizations](teams.md): configure tool-neutral multi-developer repositories, `--scope user`
+- [Teams and organizations](teams.md): configure agent-neutral multi-developer repositories, `--scope user`
   dotfiles portability, private registries and zero-dependency mirroring, private templates, layered `config.json` and
   `managed.json` settings, organization catalogs, and air-gapped defaults.
 

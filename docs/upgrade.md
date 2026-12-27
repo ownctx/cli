@@ -184,7 +184,7 @@ npx ownctx uninstall --scope user               # uninstall user-scope template(
 
 - **Missing-base guard**: if `.ownctx/bases/<id>.json` is missing or altered, `uninstall` refuses to delete project
   files; pass `--force` to drop only that template's `.ownctx/` metadata.
-- **User-scope safety**: in `--scope user`, `uninstall` never deletes shared user config files or home/tool directories
+- **User-scope safety**: in `--scope user`, `uninstall` never deletes shared user config files or home/agent directories
   such as `~/.claude`, `~/.codex`, `~/.gemini`, `~/.agents`, or `~/.config`.
 
 See the [Command guide](commands.md#uninstall) and [CLI reference](reference.md#ownctx-uninstall).
